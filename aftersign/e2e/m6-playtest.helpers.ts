@@ -1,4 +1,5 @@
 import { expect, type Browser, type Page } from "@playwright/test";
+import { playToDoor as sharedPlayToDoor } from "./helpers/playToDoor";
 
 export const WAIT = 15_000;
 export const MOBILE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
@@ -27,38 +28,8 @@ async function visibleStory(page: Page): Promise<string> {
       .join("\n"));
 }
 
-async function beat(page: Page, id: string): Promise<void> {
-  await expect(page.locator(`[data-beat-id="${id}"]`)).toBeVisible({ timeout: WAIT });
-}
-
-async function deliverOffered(page: Page, jobId: string, route?: "safe" | "risky"): Promise<void> {
-  await beat(page, "packet-offered");
-  await tap(page, `#offeredJobs button[data-offered-job-id="${jobId}"]`);
-  await tapAdvance(page, "#packetButton");
-  await beat(page, "packet-choice");
-  if (route) {
-    await tapAdvance(page, 'button[data-aftersign-tap-choice="take-the-long-way"]');
-    if (route === "risky") await tapAdvance(page, 'button[data-aftersign-tap-choice="take-the-shortcut"]');
-  }
-  await tapAdvance(page, 'button[data-choice-id="acknowledge-kiosk"]');
-  await tapAdvance(page, 'button[data-choice-id="deliver-packet"]');
-  await beat(page, "io-return-recognition");
-}
-
 export async function playToDoor(page: Page, door: string, route: "safe" | "risky"): Promise<void> {
-  await deliverOffered(page, "job-safe-delivery", route);
-  await tapAdvance(page, 'button[data-return-reason="blunt"]:not([disabled])');
-  await beat(page, "return-tone-choice");
-  await tapAdvance(page, 'button[data-choice-id="ask-for-next-job"]');
-  await beat(page, "io-next-job");
-  await tapAdvance(page, 'button[data-choice-id="accept-second-packet"]');
-  await tapAdvance(page, 'button[data-choice-id="deliver-packet"]');
-  await deliverOffered(page, "job-night-transfer");
-  await tapAdvance(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]');
-  await tapAdvance(page, 'button[data-maud-name-choice="archive-decoy"]');
-  await tapAdvance(page, 'button[data-choice-id="open-unlit-door"]');
-  await tapAdvance(page, `button[data-choice-id="${door}"]`);
-  await tapAdvance(page, "#beginEpisodeTwo");
+  await sharedPlayToDoor(page, door, { route, advance: tapAdvance });
 }
 
 export async function assertEnding(page: Page, jobName: string, answer: "take" | "refuse"): Promise<void> {
