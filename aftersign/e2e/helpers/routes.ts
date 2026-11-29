@@ -14,11 +14,15 @@ export type DoorChoice = "keep-official-record" | "protect-private-lie" | "hang-
 export type NikoAnswer = "take" | "refuse";
 export type VigilChoice = "light-vigil" | "spare-vigil";
 
-const firstDelivery = (reason: ReturnReason): RouteStep[] => [
+const toPacketChoice = (): RouteStep[] => [
   beat("packet-offered"),
   tap('#offeredJobs button[data-offered-job-id="job-safe-delivery"]'),
   tap("#packetButton"),
   beat("packet-choice"),
+];
+
+const firstDelivery = (reason: ReturnReason): RouteStep[] => [
+  ...toPacketChoice(),
   choice("acknowledge-kiosk"),
   choice("deliver-packet"),
   beat("io-return-recognition"),
@@ -88,6 +92,14 @@ const toActTwoEnd = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice, n
   see('[data-act-two-continuation="to-be-continued"]'),
 ];
 
+/** Episode 1, the safe delivery is picked and the packet tapped: the packet
+ *  choice is on screen. Nothing is saved yet at this beat, so it has no
+ *  checkpoint fixture; specs tap it with playSteps(route.steps). */
+export const packetChoice = (): Route => ({
+  name: "e1-packet-choice",
+  steps: toPacketChoice(),
+});
+
 /** Episode 1, first delivery returned with `reason`: Io offers the next job. */
 export const nextJob = (reason: ReturnReason): Route => ({
   name: `e1-next-job--${reason}`,
@@ -133,6 +145,7 @@ export const actTwoEnd = (reason: ReturnReason, maud: MaudChoice, door: DoorChoi
 /** The routes the specs use. checkpoints.spec.ts checks each one that has a
  *  committed fixture. Add a route here when a spec starts using it. */
 export const USED_ROUTES: Route[] = [
+  packetChoice(),
   nextJob("kind"),
   nextJob("evasive"),
   nextJob("blunt"),
