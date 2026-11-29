@@ -1777,6 +1777,13 @@ const lineForBeat = () => {
           renderText();
           publishState();
         },
+        onReplayActTwo: async () => {
+          state.story.unaddressedChildAnswer = null;
+          markStateDirty();
+          await persistAuthoritative({ dirty: true });
+          renderText();
+          publishState();
+        },
       });
       scrollDialogueToNewestSection(document.getElementById("episodeOneEnding"));
     }

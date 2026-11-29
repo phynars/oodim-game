@@ -48,6 +48,21 @@ describe("Episode 2 Act I ending → Act II opening", () => {
     },
   );
 
+  it("renders a Return to Act II control that resumes the visible answer choices", () => {
+    let replayed = 0;
+    const opening = actTwoOpeningForStory({
+      beat: ACT_TWO_OPENING_BEATS.take,
+      story: { nikoShortcutAnswer: "take", unaddressedChildAnswer: "i-know-where-to-begin" },
+    });
+    const card = renderEpisodeTwoActTwoOpening(document, opening, undefined, () => {
+      replayed += 1;
+    });
+    const button = card.querySelector('[data-act-two-continuation="return-to-act-two"]');
+    expect(button.textContent).toBe("Return to Act II");
+    button.click();
+    expect(replayed).toBe(1);
+  });
+
   it("only resolves an Act II opening when its saved beat matches its saved answer", () => {
     expect(
       actTwoOpeningForStory({

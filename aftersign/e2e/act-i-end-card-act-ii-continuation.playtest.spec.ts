@@ -48,16 +48,12 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
           : "Then we begin by listening together.",
       );
       await expect(opening.locator('[data-act-two-continuation="to-be-continued"]')).toHaveText("To be continued — this chapter is complete.");
-      const review = opening.getByRole("button", { name: "Review this chapter" });
-      await tapVisible(page, review);
-      await expect(opening.getByRole("button", { name: `Chapter review: Shortcut answer: ${answer}. Your answer: ${selectedAnswerCopy}` })).toBeVisible({ timeout: WAIT });
       const endCard = opening.locator('[data-act-two-end-card="true"]');
       await expect(endCard).toContainText(`Shortcut answer: ${answer}`);
       await expect(endCard).toContainText("Where do you begin?");
       await expect(endCard).toContainText(selectedAnswerCopy);
       await expectVisibleInViewport(page, childResponse);
       await expectVisibleInViewport(page, endCard);
-
       // A new browser context has no in-memory game state, so this distinguishes
       // slot restoration from reusing the original page's in-memory state.
       const restoredContext = await page.context().browser()!.newContext({
@@ -73,6 +69,14 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await expect(restoredEndCard).toContainText(selectedAnswerCopy);
       await expectVisibleInViewport(restoredPage, restoredEndCard);
       await restoredContext.close();
+
+      const review = opening.getByRole("button", { name: "Review this chapter" });
+      await tapVisible(page, review);
+      await expect(opening.getByRole("button", { name: `Chapter review: Shortcut answer: ${answer}. Your answer: ${selectedAnswerCopy}` })).toBeVisible({ timeout: WAIT });
+      const replay = opening.getByRole("button", { name: "Return to Act II" });
+      await tapVisible(page, replay);
+      await expect(opening.getByRole("button", { name: "I don't know." })).toBeVisible({ timeout: WAIT });
+      await expect(opening.getByRole("button", { name: /I know where to begin/ })).toBeVisible({ timeout: WAIT });
     });
   }
 
