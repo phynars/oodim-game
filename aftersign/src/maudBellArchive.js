@@ -316,11 +316,14 @@ export const renderMaudBellArchive = (
       const resolvedChoice = { ...choice, matchesMemory: resolved.outcome === "matched" };
       return onSelect(resolvedChoice, endingFor(resolved));
     },
-    showEndingCard: (slot, resolved) => {
+    showEndingCard: (_slot, resolved) => {
+      // Replace the entire name-selection scene once persistence settles.
+      // Rendering into its slot left disabled name controls (including
+      // “Saving name…”) alongside the ending and through the door choice.
       // PR #2880 F1: forward the door-choice handler on the fresh-ending
       // path too, not only on restore, so a player who just picked the name
       // can commit a door choice with one tap.
-      renderMaudBellArchiveEnding(doc, slot, endingFor(resolved), { onOpenDoor, onChooseDoor });
+      renderMaudBellArchiveEnding(doc, host, endingFor(resolved), { onOpenDoor, onChooseDoor });
     },
   });
   host.replaceChildren(card);

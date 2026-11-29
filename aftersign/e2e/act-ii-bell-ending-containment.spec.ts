@@ -3,6 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 // Served gameplay coverage; `aftersign/playwright.config.ts` runs this file
 // against the Worker-backed page and `check:served` recognizes the marker.
 // @served
+// #3161: this spec visibly selects a Bell Archive name then opens and decides
+// the Unlit Door, proving the committed name scene is replaced.
 const PHONE = { width: 390, height: 844 } as const;
 const WAIT_MS = 15_000;
 type Ending = { choice: "remembered-name" | "archive-decoy"; id: string };
@@ -67,6 +69,20 @@ test.describe("Act II bell ending containment (#2870)", () => {
           && Boolean(hit && (hit === node || node.contains(hit)));
       }), { timeout: WAIT_MS }).toBe(true);
     }
+  });
+
+  test("replaces the saved name scene before opening the Unlit Door", async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.goto(`/aftersign/?slot=${unique("bell-name-scene")}&player=${unique("player")}`, { waitUntil: "load" });
+    const card = await endingByVisibleTaps(page, endings[1]);
+
+    await expect(page.locator("button[data-maud-name-choice]")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Saving name…" })).toHaveCount(0);
+    await tap(page, 'button[data-choice-id="open-unlit-door"]');
+    await tap(page, 'button[data-choice-id="hang-new-sign"]');
+    await expect(card).toContainText("You chose: Hang a new sign.");
+    await expect(page.locator("button[data-maud-name-choice]")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Saving name…" })).toHaveCount(0);
   });
 
   test("keeps a completed bell ending after taps on every visible earlier-stage control, and Ask for next job never returns", async ({ page }) => {
