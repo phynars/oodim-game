@@ -87,7 +87,11 @@ test.describe("Unaddressed Child answer (#3055, moved to Act II by #3067)", () =
     const review = page.locator('button[data-act-two-continuation="review-chapter"]');
     await expect(review).toBeVisible({ timeout: WAIT_MS });
     await review.tap();
-    await expect(review).toHaveText("Chapter review: Shortcut answer: take. Your answer: I don't know.");
+    // #3179: the review tap replaces the control with a distinct chapter-review surface.
+    const chapterReview = page.locator('[data-act-two-chapter-review="true"]');
+    await expect(chapterReview).toBeVisible({ timeout: WAIT_MS });
+    await expect(chapterReview).toContainText("Chapter review");
+    await expect(chapterReview).toContainText("Shortcut answer: take. Your answer: I don't know.");
   });
 
   test("restores the selected Unaddressed Child answer on the Act II end card in a fresh browser context", async ({ page, browser }) => {
