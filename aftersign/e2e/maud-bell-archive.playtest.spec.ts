@@ -156,12 +156,11 @@ test.describe("Maud Bell Archive endings (#2652)", () => {
       const unlitDoor = page.getByRole("button", { name: "Go to the Unlit Door" });
       await expect(unlitDoor).toBeInViewport({ ratio: 1 });
 
-      // Bell Archive outcome: the scene module stamps matched/unmatched on
-      // the scene once the real touch resolves the name against memory.
-      await expect(page.locator('[data-beat="maud-bell-archive"]')).toHaveAttribute(
-        "data-bell-archive-outcome",
-        light === "lit" ? "matched" : "unmatched",
-      );
+      // Bell Archive outcome (#3161): once the name saves, the ending card
+      // replaces the whole name-selection scene, so the matched/unmatched
+      // outcome is read off the ending card and no name control survives.
+      await expect(page.locator('[data-beat="maud-bell-archive"]')).toHaveCount(0);
+      await expect(page.locator("button[data-maud-name-choice]")).toHaveCount(0);
       const liveCard = page.locator(`[data-ending-id="${endingId}"]`);
       await expect(liveCard).toBeVisible({ timeout: WAIT_MS });
       await expect(liveCard).toHaveAttribute("data-district-light", light);

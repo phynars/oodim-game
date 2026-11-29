@@ -245,9 +245,10 @@ test.describe("Durable Act II ending (#2726)", () => {
     const ending = page.locator('[data-ending-id="maud-bell-archive-lit"]');
     await expect(ending).toBeVisible({ timeout: WAIT_MS });
     const outcome = (await ending.locator(".episode-one-ending__outcome").textContent())?.trim() ?? "";
+    // #3161: the saved ending replaces the name scene, so no Act II name
+    // control (disabled or otherwise) is left to tap after the first choice.
     const nameControls = page.locator("button[data-maud-name-choice]");
-    await expect(nameControls).toHaveCount(3);
-    expect(await nameControls.evaluateAll((controls) => controls.every((control) => control.disabled))).toBe(true);
+    await expect(nameControls).toHaveCount(0);
     await expect(ending).toHaveAttribute("data-district-light", "lit");
     await expect(ending.locator(".episode-one-ending__outcome")).toHaveText(outcome);
     await assertRestored(browser, slot, player, LIT, outcome);

@@ -980,25 +980,17 @@
         will-change: transform;
       }
 
-      /* #2389 touch-target floor. The generic `padding: 11px 14px`
-         on the shared `button` rule leaves text buttons at ~38px tall
-         on a 390px phone — below the WCAG 2.5.5 / Apple HIG 44px
-         minimum, and the exact failure the aftersign-live-verify-
-         controls geometry baseline catches on acknowledge / sound /
-         Start-fresh.
+      /* Story decisions are the player-facing controls in this HUD.
+         Their labels can be short, so padding alone can leave the hit
+         area below the 44px phone touch-target floor. Scope the floor to
+         the story-choice marker rather than every utility button: this
+         includes packet, route, delivery, offered-job, route-risk, and
+         vigil decisions without changing sound or save controls. */
+      button[data-aftersign-tap-choice] {
+        min-height: 44px;
+        min-width: 44px;
+      }
 
-         SCOPED to the three controls the geometry baseline measures.
-         Earlier revision applied `min-width: 44px` on the shared
-         `button` rule; that floor is harmless on the three controls
-         below but ALSO lands on `#offeredJobs button[data-offered-
-         job-id]`, whose labels can be long enough that the min-width
-         is already exceeded by content — EXCEPT the row's flex layout
-         plus the 44px min-width floor pushed total row width past the
-         390px viewport, flunking `aftersign-mloop-two-round
-         .playtest.spec.ts`'s `expectFullyInsidePhone` (right edge 683
-         against width 390). Scoping to IDs keeps the floor exactly
-         where the geometry test asserts it and nowhere else. */
-      #acknowledgeRouteButton,
       #soundButton,
       .slice-save-controls #resetButton {
         min-height: 44px;
@@ -1491,7 +1483,7 @@
              document-level delegate in main.js can route the tap through
              the canonical `choose()` seam a tap-played spec drives. -->
         <div id="vigilChoice" class="route-choice" data-visible="false" aria-label="Choose Saint Orra's vigil action">
-          <span class="route-choice-label">Saint Orra's vigil</span>
+          <span class="route-choice-label">Not the job — or end Episode 1 at Saint Orra's vigil</span>
           <span class="scroll-cue">Scroll the page to see every choice</span>
           <button id="meetOrraButton" type="button" data-choice-id="meet-orra" data-aftersign-tap-choice="meet-orra">Meet Saint Orra</button>
           <button id="lightVigilButton" type="button" data-choice-id="light-vigil" data-aftersign-tap-choice="light-vigil">Light the vigil — end Episode 1; Orra remembers the light you kept</button>

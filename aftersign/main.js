@@ -9,6 +9,7 @@
 import * as THREE from "three";
 import { createKioskScene } from "./src/kioskScene.js";
 import { resolveIoDialogue } from "./src/ioDialogueResolver.js";
+import { selectDialogueBranch } from "./src/dialogueSelection.js";
 import { EPISODE_TWO_JOBS } from "./src/episodeTwoJobs.js";
 import {
   ACT_TWO_OPENING_BEATS,
@@ -920,13 +921,19 @@ const skipRouteButton = document.querySelector("#skipRouteButton");
 // just tapped, surviving the action-set divergence that happens
 // immediately after.
 let routeMemoryConfirmation = null;
+// The receipt is scoped to the packet whose route button was tapped. Route
+// memory itself carries between deliveries; a visible acknowledgement does not.
+let routeMemoryConfirmationDeliveryId = null;
 const ROUTE_MEMORY_CONFIRMATION_ATTR =
   "data-aftersign-route-memory-confirmation";
 const stampRouteMemoryConfirmation = () => {
   if (typeof document === "undefined") return;
   const host = document.querySelector("#routeRiskChoice");
   if (!host) return;
-  if (!routeMemoryConfirmation) {
+  if (
+    !routeMemoryConfirmation ||
+    routeMemoryConfirmationDeliveryId !== state.delivery.id
+  ) {
     const stale = host.querySelector(`[${ROUTE_MEMORY_CONFIRMATION_ATTR}]`);
     if (stale) stale.remove();
     return;
@@ -941,8 +948,11 @@ const stampRouteMemoryConfirmation = () => {
   } else if (node.parentElement !== host) {
     host.appendChild(node);
   }
-  if (node.textContent !== routeMemoryConfirmation) {
-    node.textContent = routeMemoryConfirmation;
+  node.setAttribute("role", "status");
+  node.setAttribute("aria-live", "polite");
+  const confirmation = `Selected route: ${routeMemoryConfirmation}. Route recorded for this delivery.`;
+  if (node.textContent !== confirmation) {
+    node.textContent = confirmation;
   }
 };
 if (typeof document !== "undefined" && typeof MutationObserver !== "undefined") {
@@ -1746,10 +1756,14 @@ const lineForBeat = () => {
     story: state.story,
     delivery: state.delivery,
   });
+  const dialogueBranch = selectDialogueBranch({
+    episodeTwoActOne,
+    story: state.story,
+  });
   // #3032 — Act II beat gate runs BEFORE the episodeTwoActOneEnded gate so a
   // reload that restores an Act II beat renders the opening, not the Act I
   // ending card (which still has `episodeTwoActOneEnded === true` beneath it).
-  if (episodeTwoActOne.actTwoOpening) {
+  if (dialogueBranch.kind === "act-two-opening") {
     if (typeof document !== "undefined") {
       renderEpisodeTwoActOneOrchestration({
         doc: document,
@@ -1769,7 +1783,7 @@ const lineForBeat = () => {
     state.npcs.io.lastLine = "";
     return "";
   }
-  if (state.story.episodeTwoActOneEnded && episodeTwoActOne.ending) {
+  if (dialogueBranch.kind === "act-one-ending") {
     if (typeof document !== "undefined") {
       renderEpisodeTwoActOneOrchestration({
         doc: document,
@@ -1797,7 +1811,7 @@ const lineForBeat = () => {
   });
   if (nightPostLine !== null) return nightPostLine;
   // Ending cards remain DOM-owned composition concerns.
-  if (state.story.maudBellArchiveEndingId) {
+  if (dialogueBranch.kind === "maud-ending") {
     if (
       typeof document !== "undefined"
       && !hasLiveMaudChoices(document)
@@ -1823,7 +1837,7 @@ const lineForBeat = () => {
     state.npcs.io.lastLine = "";
     return "";
   }
-  if (state.story.endingId) {
+  if (dialogueBranch.kind === "episode-one-ending") {
     const resolvedEnding = resolveEpisodeOneEnding({
       packetSealed: state.packet.sealed,
       redTagCarried: state.player.redTagAccepted === true,
@@ -3175,6 +3189,11 @@ const renderText = () => {
     // #2976: the tray is offered at io-next-job alongside the packet
     // loop's controls; index.html keeps it in flow after `.controls` so
     // it never covers "Deliver next packet" / "Ask what changed".
+    // #3144: the tray stays offered here (#2577 / #2724 AC-5). Every
+    // io-next-job entry resets delivery.outcome to "unknown", so gating on it
+    // would hide the ending for good. index.html labels the tray as a
+    // separate "Or end Episode 1" decision instead, so it does not read as a
+    // job step.
     const vigilVisible =
       isNextJobBeat
       && !state.story.endingId;
@@ -3279,6 +3298,7 @@ const renderText = () => {
           // data-aftersign-route-memory-confirmation>` child on every
           // subsequent `renderRouteRiskChoice` pass.
           routeMemoryConfirmation = labelForRouteRiskAction(action);
+          routeMemoryConfirmationDeliveryId = state.delivery.id;
           routeRiskChoice.dataset.routeMemoryConfirmation = routeMemoryConfirmation;
           routeRiskChoice.dataset.aftersignSelectedAction = action;
           stampRouteMemoryConfirmation();
@@ -4886,9 +4906,28 @@ const choose = async (choiceId) => {
 
   if (choiceId === "carry-red-tag-to-saint-orra") {
     if (!state.story.endingId || state.player.redTagDeliveredToSaintOrra) return;
+    // A durable save can take a network round-trip. Commit the visible control
+    // first so a tap has immediate feedback and cannot submit twice.
+    const carryControl = document.querySelector(
+      'button[data-choice-id="carry-red-tag-to-saint-orra"]',
+    );
+    if (carryControl instanceof HTMLButtonElement) {
+      carryControl.disabled = true;
+      carryControl.setAttribute("aria-busy", "true");
+      carryControl.setAttribute("data-pending", "true");
+    }
     state.player.redTagDeliveredToSaintOrra = true;
     markStateDirty();
-    await forceSave();
+    try {
+      await forceSave();
+    } catch (error) {
+      if (carryControl instanceof HTMLButtonElement) {
+        carryControl.disabled = false;
+        carryControl.removeAttribute("aria-busy");
+        carryControl.removeAttribute("data-pending");
+      }
+      throw error;
+    }
     renderSaintOrraEndingRecall();
     publishState();
     return;
@@ -5990,6 +6029,7 @@ const resetSliceSave = async ({ coldRecognition = false } = {}) => {
   // every tray rebuild, and the acknowledge/skip tap writes aria-pressed +
   // inline highlight on the reused route buttons; neither lives in `state`.
   routeMemoryConfirmation = null;
+  routeMemoryConfirmationDeliveryId = null;
   delete routeRiskChoice.dataset.routeMemoryConfirmation;
   delete routeRiskChoice.dataset.aftersignSelectedAction;
   stampRouteMemoryConfirmation();

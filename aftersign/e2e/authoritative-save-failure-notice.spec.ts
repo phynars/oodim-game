@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { deliverAndReturnToIo } from "./helpers/returnToIo";
 
 const WAIT_MS = 30_000;
 
@@ -46,8 +47,7 @@ test.describe("AFTERSIGN authoritative save failure notice", () => {
         response.url().includes("/aftersign/save/") && response.request().method() === "PUT" && response.ok(),
       { timeout: WAIT_MS },
     );
-    await tap(page, 'button[data-choice-id="deliver-packet"]');
-    await expect(page.locator('[data-beat-id="packet-delivered"]')).toBeVisible();
+    await deliverAndReturnToIo(page);
     await deliveredWrite;
     // A restore never reopens on `packet-delivered`: `restoreFlagshipBeat`
     // (#2747) promotes a delivered save to `io-return-recognition`, so that

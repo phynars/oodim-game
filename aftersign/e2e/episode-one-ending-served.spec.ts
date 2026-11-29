@@ -476,6 +476,39 @@ async function carryRedTagToSaintOrra(page: Page): Promise<void> {
   await carry.click();
 }
 
+async function tapCarryRedTagWithPendingFeedback(page: Page): Promise<void> {
+  const carry = page.locator('button[data-choice-id="carry-red-tag-to-saint-orra"]');
+  await expect(carry).toBeVisible({ timeout: WAIT_MS });
+  const recall = page.locator("#saintOrraRedTagRecall");
+  let releaseSave!: () => void;
+  const saveReleased = new Promise<void>((resolve) => { releaseSave = resolve; });
+  let saveIntercepted!: () => void;
+  const savePending = new Promise<void>((resolve) => { saveIntercepted = resolve; });
+  let saveContinued!: () => void;
+  const saveContinuedPromise = new Promise<void>((resolve) => { saveContinued = resolve; });
+  const saveUrl = "**/aftersign/save/**";
+  let heldCarrySave = false;
+  await page.route(saveUrl, async (route) => {
+    if (heldCarrySave || !route.request().postData()?.includes('"redTagDeliveredToSaintOrra":true')) {
+      await route.continue();
+      return;
+    }
+    heldCarrySave = true;
+    saveIntercepted();
+    await saveReleased;
+    await route.continue();
+    saveContinued();
+  });
+  await carry.tap();
+  await savePending;
+  await expect(carry).toHaveAttribute("data-pending", "true");
+  await expect(carry).toBeDisabled();
+  releaseSave();
+  await saveContinuedPromise;
+  await page.unroute(saveUrl);
+  await expect(recall).toBeVisible({ timeout: WAIT_MS });
+}
+
 /**
  * After the red-tag recall, Saint Orra offers the archive control
  * (`data-orra-payback-action`, not a `data-choice-id` choice), then Maud
@@ -513,7 +546,7 @@ test.describe("Saint Orra red-tag recall", () => {
       await waitForVersion(page);
 
       await runToEnding(page, "sealed", true, choiceId);
-      await carryRedTagToSaintOrra(page);
+      await tapCarryRedTagWithPendingFeedback(page);
       await expect(page.locator("#saintOrraRedTagRecall")).toHaveText(expectedLine);
 
       const freshContext = await browser.newContext({
