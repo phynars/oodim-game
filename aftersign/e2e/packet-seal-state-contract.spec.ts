@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { dropDeliveryAutoAdvance } from "./helpers/deliveryTimer";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // The real game surface exposes `packet.sealed: boolean` and `scene.beat`
 // via publishState() in aftersign/index.html. This spec asserts the
@@ -95,6 +96,7 @@ test.describe("packet seal state contract", () => {
     // restore, so `packet-delivered` is unreachable after the reload. Wait
     // for the promoted beat directly — no advance() needed.
     await page.goto(`/aftersign/?slot=${slot}`);
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
 
     expect(await readSealed(page)).toBe(true);

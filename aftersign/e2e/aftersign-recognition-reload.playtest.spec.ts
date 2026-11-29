@@ -113,6 +113,7 @@ test.describe("AFTERSIGN recognition reload playtest", () => {
     // deliverPacket()'s ~1180ms setTimeout — the SECOND auto-save fires
     // AFTER `setBeat("io-return-recognition")` so reload will restore
     // to this beat, not `packet-delivered`.
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await expect(page.locator("#line")).toHaveText(SEALED_RECOGNITION_LINE, {
       timeout: WAIT_MS,
@@ -128,6 +129,7 @@ test.describe("AFTERSIGN recognition reload playtest", () => {
     // "Kind return" tone control intact — no "Return to Io" tap.
     await page.reload({ waitUntil: "load" });
 
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await expect(page.locator("#line")).toHaveText(SEALED_RECOGNITION_LINE, {
       timeout: WAIT_MS,
@@ -174,6 +176,7 @@ test.describe("AFTERSIGN recognition reload playtest", () => {
 
     await page.reload({ waitUntil: "load" });
 
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await expect(page.locator("#line")).toHaveText(deepLine, { timeout: WAIT_MS });
   });

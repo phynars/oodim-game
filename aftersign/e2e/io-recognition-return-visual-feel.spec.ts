@@ -150,6 +150,7 @@ async function playToRecognition(
 
   // The runtime auto-advances into the recognition beat after
   // deliverPacket()'s ~1180ms setTimeout — no additional tap needed.
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
 }
 

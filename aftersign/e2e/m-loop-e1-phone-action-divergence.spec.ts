@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // M2-E1 continuous cold-boot playtest. Player input is exclusively through
 // visible controls; __game is read only for state assertions.
@@ -138,6 +139,7 @@ async function completeReturn(
   page: Page,
   tone: "#acknowledgeRouteButton" | "#skipRouteButton",
 ): Promise<FlagshipSnapshot> {
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await expect(page.locator("#acknowledgeRouteButton")).toContainText(/kind return/i);
   await expect(page.locator("#skipRouteButton")).toContainText(/evasive return/i);

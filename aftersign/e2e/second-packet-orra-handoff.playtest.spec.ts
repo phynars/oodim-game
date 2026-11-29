@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // #2217 (daily playtest, June Hallow) — AFTERSIGN round 2 promised the
 // red tag to Saint Orra, then the next packet surface replayed the
@@ -75,6 +76,7 @@ test.describe("AFTERSIGN second-packet Saint Orra handoff (#2217)", () => {
     // Same walk as `red-tag-second-packet-served.spec.ts` and
     // `m-loop-second-packet-continuation.playtest.spec.ts`.
     await tap(page, "#deliverButton");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await tap(page, "#acknowledgeRouteButton");
     await waitForBeat(page, "return-tone-choice");

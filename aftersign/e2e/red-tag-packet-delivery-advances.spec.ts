@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // #2829 — the round-two red tag retains its packet gesture. The served
 // spec reaches it through the visible touch flow and proves its tap gives a
@@ -70,6 +71,7 @@ async function installDeliverLabelRecorder(page: Page): Promise<void> {
 async function tapDeliverAndReachIo(page: Page): Promise<ReturnBeat> {
   await installDeliverLabelRecorder(page);
   await tap(page, "#deliverButton");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   const labels = await page.evaluate(() => {
     const w = window as unknown as { __deliverLabels: string[]; __deliverLabelObserver?: MutationObserver };

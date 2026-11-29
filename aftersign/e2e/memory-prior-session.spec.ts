@@ -1,5 +1,6 @@
 import { test, expect, Page } from "@playwright/test";
 import { dropDeliveryAutoAdvance } from "./helpers/deliveryTimer";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // Cold-start budget: SwiftShader init + first WebGL context can exceed
 // Playwright's default timeout in CI even when story/state logic is correct.
@@ -125,6 +126,7 @@ test.describe("AFTERSIGN prior-session memory contract", () => {
 
     await page.evaluate(() => window.__game!.input.forceReload());
     await page.evaluate(() => window.__game!.input.advance());
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
 
     const returning = await game(page);
@@ -223,6 +225,7 @@ test.describe("AFTERSIGN prior-session memory contract", () => {
 
     await page.evaluate(() => window.__game!.input.forceReload());
     await page.evaluate(() => window.__game!.input.advance());
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
 
     const slotAState = await game(page);

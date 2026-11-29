@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN served-page spec for #2174.
 //
@@ -184,6 +185,7 @@ test.describe("AFTERSIGN #2174 — Return to Io does not silently record a blunt
     // on main would synthesise a native click against the re-rendered
     // node and commit `returnReason = "blunt"` right here. The gate
     // this spec pins:
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     const afterReturnToIo = await snapshot(page);
     expect(

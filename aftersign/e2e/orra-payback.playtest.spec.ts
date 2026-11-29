@@ -364,6 +364,7 @@ async function expectCommittedPaybackRestored(page: Page): Promise<void> {
   if (!(await recognition.isVisible())) {
     await returnToIo.tap();
   }
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await page.waitForFunction(
     () => {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN red-tag retention through `packet-choice` and the following
 // `io-return-recognition` beat (#2201 live-verify follow-up to #2192).
@@ -47,6 +48,7 @@ async function tap(page: Page, selector: string): Promise<void> {
 
 async function reachNextJob(page: Page): Promise<void> {
   await tap(page, "#deliverButton");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await tap(page, "#acknowledgeRouteButton");
   await waitForBeat(page, "return-tone-choice");
@@ -88,6 +90,7 @@ test.describe("AFTERSIGN red-tag packet retention (#2201, #2258)", () => {
 
     await tap(page, "#deliverButton");
     await waitForBeat(page, "packet-delivered");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     const lineEl = page.locator("#line");
     await expect(lineEl).toContainText(/red tag/i);
@@ -110,6 +113,7 @@ test.describe("AFTERSIGN red-tag packet retention (#2201, #2258)", () => {
     await expect(packetButton).toHaveText("Red tag — Saint Orra · seal confirmed");
     await expect(page.locator("#routeRiskChoice")).toContainText("Long way — past the kiosk");
     await tap(page, "#deliverButton");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     // Both accepted-red-tag return lines (the fallback and the
     // job-keyed one from ioServedDialogue.redTagReturnAcknowledgement)
