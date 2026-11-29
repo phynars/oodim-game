@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { deliverAndReturnToIo } from "./helpers/returnToIo";
 
 const WAIT = 15_000;
 
@@ -134,5 +135,8 @@ async function deliverOffered(page: Page, jobId: string): Promise<void> {
   await expect(routeChoices.first()).toBeVisible({ timeout: WAIT });
   await routeChoices.first().tap();
   await tap(page, 'button[data-choice-id="acknowledge-kiosk"]');
-  await tap(page, 'button[data-choice-id="deliver-packet"]');
+  // #3170: deliver through the shared helper, then wait for Io's beat so the
+  // return-reason / Orra controls exist before the caller taps them.
+  await deliverAndReturnToIo(page);
+  await expect(page.locator('[data-beat-id="io-return-recognition"]')).toBeVisible({ timeout: WAIT });
 }
