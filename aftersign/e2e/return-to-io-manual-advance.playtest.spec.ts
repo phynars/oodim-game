@@ -17,6 +17,7 @@ test.describe("Return to Io manual advance (#3147)", () => {
 
     const returnToIo = page.getByRole("button", { name: "Return to Io" });
     await expect(returnToIo).toBeVisible({ timeout: WAIT });
+    // allowed: #3147 requires the control to hold for 3000 ms with no auto-advance
     await page.waitForTimeout(3_000);
     await expect(returnToIo).toBeVisible();
     await expect(page.locator('button[data-return-reason]')).toHaveCount(0);
