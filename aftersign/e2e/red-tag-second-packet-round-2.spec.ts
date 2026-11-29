@@ -311,6 +311,10 @@ test.describe("AFTERSIGN red-tag second packet — four-surface round-2 contract
     await expect(routeRiskTray).toHaveAttribute("data-visible", "true", {
       timeout: WAIT_MS,
     });
+    await expect(
+      routeRiskTray.locator("[data-aftersign-route-memory-confirmation]"),
+      "a newly accepted red-tag delivery must not show the prior packet's selected-route receipt",
+    ).toHaveCount(0);
     // The render cache must distinguish this red-tag tray from the
     // preceding blue-packet route state; otherwise a matching memory
     // signature can retain the blue button nodes after delivery changes.

@@ -921,13 +921,19 @@ const skipRouteButton = document.querySelector("#skipRouteButton");
 // just tapped, surviving the action-set divergence that happens
 // immediately after.
 let routeMemoryConfirmation = null;
+// The receipt is scoped to the packet whose route button was tapped. Route
+// memory itself carries between deliveries; a visible acknowledgement does not.
+let routeMemoryConfirmationDeliveryId = null;
 const ROUTE_MEMORY_CONFIRMATION_ATTR =
   "data-aftersign-route-memory-confirmation";
 const stampRouteMemoryConfirmation = () => {
   if (typeof document === "undefined") return;
   const host = document.querySelector("#routeRiskChoice");
   if (!host) return;
-  if (!routeMemoryConfirmation) {
+  if (
+    !routeMemoryConfirmation ||
+    routeMemoryConfirmationDeliveryId !== state.delivery.id
+  ) {
     const stale = host.querySelector(`[${ROUTE_MEMORY_CONFIRMATION_ATTR}]`);
     if (stale) stale.remove();
     return;
@@ -3292,6 +3298,7 @@ const renderText = () => {
           // data-aftersign-route-memory-confirmation>` child on every
           // subsequent `renderRouteRiskChoice` pass.
           routeMemoryConfirmation = labelForRouteRiskAction(action);
+          routeMemoryConfirmationDeliveryId = state.delivery.id;
           routeRiskChoice.dataset.routeMemoryConfirmation = routeMemoryConfirmation;
           routeRiskChoice.dataset.aftersignSelectedAction = action;
           stampRouteMemoryConfirmation();
@@ -6056,6 +6063,7 @@ const resetSliceSave = async ({ coldRecognition = false } = {}) => {
   // every tray rebuild, and the acknowledge/skip tap writes aria-pressed +
   // inline highlight on the reused route buttons; neither lives in `state`.
   routeMemoryConfirmation = null;
+  routeMemoryConfirmationDeliveryId = null;
   delete routeRiskChoice.dataset.routeMemoryConfirmation;
   delete routeRiskChoice.dataset.aftersignSelectedAction;
   stampRouteMemoryConfirmation();
