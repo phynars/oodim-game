@@ -83,6 +83,9 @@ export function renderBellArchiveScene(
   scene.setAttribute("data-scene-id", "bell-archive");
   scene.style.pointerEvents = "auto";
   scene.style.maxWidth = `${BELL_ARCHIVE_SCENE_WIDTH}px`;
+  // Reserve scroll room below the live choice card so its heading can move
+  // into the phone viewport rather than remaining pinned at its bottom edge.
+  scene.style.marginBottom = "50vh";
 
   const title = doc.createElement("strong");
   title.textContent = BELL_ARCHIVE_TITLE;

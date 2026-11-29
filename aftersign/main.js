@@ -835,13 +835,16 @@ const dialogueController = createDialogueController({ line, speaker });
 // the panel so the newest section's bottom edge is visible, now and on
 // every panel/section resize for a short settle window (the scene card
 // can still grow after the first frame, which a single rAF scroll misses).
-const scrollDialogueToNewestSection = (section) => {
+const scrollDialogueToNewestSection = (section, { alignStart = false } = {}) => {
   const panel = document.querySelector(".hud .panel");
   if (!panel) return;
   const host = section || panel.lastElementChild;
   // Prefer the row of live choices inside the newest section: if the
   // section is taller than the card, its controls are what must show.
   const resolveTarget = () => {
+    // A start-aligned reveal needs the new section itself, not its final
+    // control row, so its heading is immediately readable on phones.
+    if (alignStart) return host;
     // Do not keep route-specific control names here. The final enabled button
     // in the rendered section is the scroll anchor for its current content.
     const controls = host?.querySelectorAll?.("button:not([disabled])");
@@ -851,14 +854,22 @@ const scrollDialogueToNewestSection = (section) => {
   const pin = () => {
     const target = resolveTarget();
     if (target && target.isConnected && panel.contains(target)) {
+      if (alignStart) {
+        target.scrollIntoView({ block: "start", inline: "nearest" });
+        return;
+      }
       const panelRect = panel.getBoundingClientRect();
       const targetRect = target.getBoundingClientRect();
       const overflowBottom = targetRect.bottom - panelRect.bottom;
       const roomAbove = targetRect.top - panelRect.top;
-      if (overflowBottom > 0) panel.scrollTop += Math.min(overflowBottom + 4, Math.max(0, roomAbove));
+      if (overflowBottom > 0) {
+        panel.scrollTop += Math.min(overflowBottom + 4, Math.max(0, roomAbove));
+      }
       // #3020: the panel no longer scrolls on its own; the page does. Bring
       // the newest section into the viewport by page scroll too.
-      if (typeof target.scrollIntoView === "function") target.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (typeof target.scrollIntoView === "function") {
+        target.scrollIntoView({ block: alignStart ? "start" : "nearest", inline: "nearest" });
+      }
       return;
     }
     panel.scrollTop = panel.scrollHeight;
@@ -4902,7 +4913,10 @@ const choose = async (choiceId) => {
             .finally(() => publishState());
         },
       });
-      scrollDialogueToNewestSection(document.getElementById("episodeOneEnding"));
+      // The name-card heading is the player's next decision context. Put it
+      // at the top of the visible phone surface rather than only revealing
+      // the final choice row at the bottom.
+      scrollDialogueToNewestSection(document.getElementById("episodeOneEnding"), { alignStart: true });
     }
     // The Orra choice remains terminal on this beat. Bell Archive instead
     // replaces the surface with Maud's name selection; the chosen Act II

@@ -53,6 +53,9 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
 
     await tap(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])');
     const name = page.locator('button[data-maud-name-choice="remembered-name"]');
+    const heading = page.getByText("Maud Underbell — Bell Archive", { exact: true });
+    await expect(heading).toBeInViewport({ ratio: 1 });
+    await expect.poll(async () => (await heading.boundingBox())?.y ?? Infinity).toBeLessThan(PHONE.height / 2);
     await expect(name).toBeInViewport({ ratio: 1 });
     await name.tap();
 
