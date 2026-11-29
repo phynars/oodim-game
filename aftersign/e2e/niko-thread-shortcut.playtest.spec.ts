@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const WAIT = 15_000;
 
@@ -107,6 +108,7 @@ async function deliverOffered(page: Page, jobId: string, route?: "safe" | "risky
   }
   await tap(page, 'button[data-choice-id="acknowledge-kiosk"]');
   await tap(page, 'button[data-choice-id="deliver-packet"]');
+  await returnToIoAfterDelivery(page);
   await beat(page, "io-return-recognition");
 }
 

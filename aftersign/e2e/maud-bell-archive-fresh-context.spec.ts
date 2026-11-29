@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // #2651 fail-to-pass: Maud's Bell Archive selection is a durable Act II
 // terminal result. After the player taps a visible name button, a fresh
@@ -43,6 +44,7 @@ async function reachOrraPayback(page: Page): Promise<void> {
   await waitForBeat(page, "packet-choice");
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await tapVisible(page, 'button[data-return-reason="blunt"]:not([disabled])');
   await waitForBeat(page, "return-tone-choice");
@@ -56,6 +58,7 @@ async function reachOrraPayback(page: Page): Promise<void> {
   await waitForBeat(page, "packet-choice");
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
 }
 

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { AFTERSIGN_JOB_OFFER_COPY } from "../../apps/web/src/aftersign/aftersignJobOfferCopy.js";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN #2544 — the trusted (sealed-packet) offer's Io line must be
 // VISIBLE on the served page, inside `#offeredJobs`, as the
@@ -92,6 +93,7 @@ test.describe("AFTERSIGN job-offer Io line — played, sealed packet (#2544)", (
     await waitForBeat(page, "packet-choice");
     await tapChoice(page, "acknowledge-kiosk");
     await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await tapReturnReason(page, "blunt");
     await waitForBeat(page, "return-tone-choice");

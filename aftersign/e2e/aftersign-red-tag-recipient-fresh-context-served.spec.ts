@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN's third NPC recognition must be restored from the durable slot,
 // not storage retained by the browser context that delivered the red tag.
@@ -39,6 +40,7 @@ async function reachNextJobFromBoot(page: Page): Promise<void> {
   await waitForBeat(page, "packet-choice");
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await page
     .locator('button[data-return-reason="blunt"]:not([disabled])')

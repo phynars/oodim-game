@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN #1765 — Io's round-to-round consequence line must render
 // AT THE SERVED PAGE as a player-visible paragraph inside the
@@ -123,6 +124,7 @@ test.describe("AFTERSIGN Io loop consequence line — played divergence (#1765)"
     await waitForBeat(page, "packet-choice");
     await tapChoice(page, "acknowledge-kiosk");
     await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await tapReturnReason(page, "blunt");
     await waitForBeat(page, "return-tone-choice");

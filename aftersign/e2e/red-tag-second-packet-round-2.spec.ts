@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN red-tag second packet — four-surface round-2 contract (#2243,
 // decomposed from #2240; blocked-by #2242).
@@ -284,6 +285,7 @@ test.describe("AFTERSIGN red-tag second packet — four-surface round-2 contract
     // the sibling spec keeps round-1 drivable without the fork.
     await tapChoice(page, "acknowledge-kiosk");
     await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await tapReturnReason(page, "blunt");
     await waitForBeat(page, "return-tone-choice");

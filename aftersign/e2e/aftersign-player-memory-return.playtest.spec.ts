@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Locator, type Route } from "@playwright/test";
 
 import { expectedIoRecognitionLine } from "../src/ioRecognitionDialogue";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // #2612 — visible-control coverage for the player-memory flow.
 // Taps only (no window.__game state creation): play to io-return-recognition,
@@ -99,6 +100,7 @@ test.describe("AFTERSIGN player-memory returning-player playtest", () => {
     await tapChoice(page, "skip-kiosk-acknowledge");
     await tapChoice(page, "deliver-packet");
     await waitForBeat(page, "packet-delivered");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await expect(page.locator("#line")).toHaveText(SEALED_RECOGNITION_LINE, { timeout: WAIT_MS });
 

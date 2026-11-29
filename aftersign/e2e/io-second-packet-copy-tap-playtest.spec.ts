@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { selectIoSecondPacketCopyForReturnReason, type IoReturnReason } from "../src/ioSecondPacketCopy";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const SPEC_TIMEOUT_MS = 120_000;
 const WAIT_MS = 60_000;
@@ -52,6 +53,7 @@ async function playToToneFork(page: Page, slot: string): Promise<void> {
   await waitForBeat(page, "packet-delivered");
 
   // Auto-advance to recognition (~1180ms setTimeout in deliverPacket()).
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
 }
 

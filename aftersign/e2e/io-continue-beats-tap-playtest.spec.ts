@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN io-continue-beats tap-driven playtest (#1234; supersedes
 // the single-tone PR #1236 spec).
@@ -111,6 +112,7 @@ async function playToToneFork(page: Page, slot: string): Promise<void> {
   await waitForBeat(page, "packet-delivered");
 
   // Auto-advance to recognition (~1180ms setTimeout in deliverPacket()).
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
 }
 

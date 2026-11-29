@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { performPacketGesture } from "./helpers/packetGesture";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const WAIT_MS = 60_000;
 
@@ -29,6 +30,7 @@ async function playToSpareVigil(page: Page): Promise<void> {
   await waitForBeat(page, "packet-choice");
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   const kind = page.locator('button[data-return-reason="kind"]:not([disabled])').first();
   await expect(kind).toBeVisible({ timeout: WAIT_MS });

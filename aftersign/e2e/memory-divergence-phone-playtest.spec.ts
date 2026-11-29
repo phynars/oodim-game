@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN — memory-divergence phone playtest (#1384).
 //
@@ -255,6 +256,7 @@ test.describe("AFTERSIGN memory divergence — phone playtest", () => {
 
     await tapChoice(page, "acknowledge-kiosk");
     await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await tapReturnReason(page, "kind");
     await waitForBeat(page, "return-tone-choice");
@@ -311,6 +313,7 @@ test.describe("AFTERSIGN memory divergence — phone playtest", () => {
 
     await tapChoice(page, "acknowledge-kiosk");
     await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await tapReturnReason(page, "kind");
     await waitForBeat(page, "return-tone-choice");

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const PHONE = { width: 390, height: 844 } as const;
 const WAIT_MS = 15_000;
@@ -18,6 +19,7 @@ async function reachNextJob(page: Page): Promise<void> {
   await page.locator("#packetButton").tap();
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await page.locator('button[data-return-reason="blunt"]:not([disabled])').tap();
   await waitForBeat(page, "return-tone-choice");

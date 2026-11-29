@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { performPacketGesture } from "./helpers/packetGesture";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // Verbatim from `aftersign/src/packetChoiceAffordance.js` (same literal as
 // packet-choice-affordance-served.spec.ts AFFORDANCE_LINE).
@@ -31,6 +32,7 @@ async function runOpenedPacketToEnding(page: Page): Promise<void> {
   await expect(page.locator("body")).toContainText(STALE_PROMPT, { timeout: WAIT_MS });
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   const returnTone = page.locator('button[data-return-reason="kind"]:not([disabled])').first();
   await expect(returnTone).toBeVisible({ timeout: WAIT_MS });

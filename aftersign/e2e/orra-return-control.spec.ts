@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { performPacketGesture } from "./helpers/packetGesture";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // Served-only funnel, mirroring episode-one-ending-served.spec.ts:
 // the boot beat is `packet-offered` (#packetButton), NOT a
@@ -39,6 +40,7 @@ async function playToVigil(page: Page): Promise<void> {
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
   await waitForBeat(page, "packet-delivered");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   const kind = page.locator('button[data-return-reason="kind"]:not([disabled])').first();
   await expect(kind).toBeVisible({ timeout: WAIT_MS });

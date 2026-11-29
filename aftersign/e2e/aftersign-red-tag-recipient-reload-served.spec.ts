@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN third remembering NPC — acknowledgment survives a real
 // served-page reload (#2448).
@@ -66,6 +67,7 @@ async function reachNextJobFromBoot(page: Page): Promise<void> {
   await waitForBeat(page, "packet-choice");
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await page
     .locator('button[data-return-reason="blunt"]:not([disabled])')
@@ -111,6 +113,7 @@ test.describe("AFTERSIGN third remembering NPC — acknowledgment after served r
     await waitForBeat(page, "packet-choice");
     await tapChoice(page, "acknowledge-kiosk");
     await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await expect(page.locator("#line")).toContainText(
       "Night transfer reached Saint Orra",
