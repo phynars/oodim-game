@@ -855,9 +855,20 @@ const scrollDialogueToNewestSection = (section, { alignStart = false } = {}) => 
     const target = resolveTarget();
     if (target && target.isConnected && panel.contains(target)) {
       if (alignStart) {
-        target.scrollIntoView({ block: "start", inline: "nearest" });
+        // Scroll only the page: scrollIntoView would also scroll clipped
+        // HUD ancestors and push the card's top above the document top.
+        const top = Math.max(0, window.scrollY + target.getBoundingClientRect().top - 8);
+        // The card is bottom-anchored, so the page may lack scroll room to
+        // lift the heading. Add it below the HUD, never inside the panel:
+        // growing the 3D-transformed panel pushes its top above the page.
+        const body = document.body;
+        const currentPad = parseFloat(body.style.paddingBottom) || 0;
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        if (top > maxScroll) body.style.paddingBottom = `${Math.ceil(currentPad + top - maxScroll)}px`;
+        window.scrollTo({ top, left: window.scrollX });
         return;
       }
+      if (document.body.style.paddingBottom) document.body.style.paddingBottom = "";
       const panelRect = panel.getBoundingClientRect();
       const targetRect = target.getBoundingClientRect();
       const overflowBottom = targetRect.bottom - panelRect.bottom;
