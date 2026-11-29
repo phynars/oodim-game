@@ -480,6 +480,9 @@ async function tapCarryRedTagWithPendingFeedback(page: Page): Promise<void> {
   const carry = page.locator('button[data-choice-id="carry-red-tag-to-saint-orra"]');
   await expect(carry).toBeVisible({ timeout: WAIT_MS });
   const recall = page.locator("#saintOrraRedTagRecall");
+  // The withheld ending must not reveal Saint Orra's recall until the
+  // player taps the visible carry control.
+  await expect(recall).toBeHidden();
   let releaseSave!: () => void;
   const saveReleased = new Promise<void>((resolve) => { releaseSave = resolve; });
   let saveIntercepted!: () => void;
