@@ -64,7 +64,12 @@ export const actTwoOpeningForStory = ({ beat, story } = {}) => {
   return Object.freeze({ id: beat, answer, copy: ACT_TWO_OPENING_COPY[answer], unaddressedChildAnswer });
 };
 
-export const renderEpisodeTwoActTwoOpening = (doc, opening, onUnaddressedChildAnswer) => {
+export const renderEpisodeTwoActTwoOpening = (
+  doc,
+  opening,
+  onUnaddressedChildAnswer,
+  onReplayActTwo,
+) => {
   const host = doc?.getElementById("episodeOneEnding");
   if (!host || !opening) return null;
   const childAnswer = UNADDRESSED_CHILD_ANSWER_COPY[opening.unaddressedChildAnswer]
@@ -114,7 +119,14 @@ export const renderEpisodeTwoActTwoOpening = (doc, opening, onUnaddressedChildAn
       chapterReview.append(heading, summary);
       review.replaceWith(chapterReview);
     });
-    child.append(response, endCard, continuation, review);
+    const replay = doc.createElement("button");
+    replay.type = "button";
+    replay.textContent = "Return to Act II";
+    replay.setAttribute("data-act-two-continuation", "return-to-act-two");
+    replay.style.pointerEvents = "auto";
+    replay.style.minHeight = "44px";
+    replay.addEventListener("click", () => onReplayActTwo?.());
+    child.append(response, endCard, continuation, review, replay);
   } else {
     const question = doc.createElement("p");
     question.textContent = "Unaddressed Child: Where do you begin?";
