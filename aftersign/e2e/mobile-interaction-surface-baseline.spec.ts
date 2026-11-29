@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const PHONE_VIEWPORT = { width: 390, height: 844 } as const;
 const WAIT_MS = 15_000;
@@ -18,6 +19,7 @@ test.describe("AFTERSIGN served mobile interaction baseline", () => {
     await expect.poll(() => line.getAttribute("data-beat-id"), { timeout: WAIT_MS }).toBe("packet-choice");
 
     await page.locator("#deliverButton").tap();
+    await returnToIoAfterDelivery(page);
     await expect.poll(() => line.getAttribute("data-beat-id"), { timeout: WAIT_MS }).toBe("io-return-recognition");
   });
 });

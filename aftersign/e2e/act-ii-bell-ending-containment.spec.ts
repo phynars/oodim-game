@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // Served gameplay coverage; `aftersign/playwright.config.ts` runs this file
 // against the Worker-backed page and `check:served` recognizes the marker.
@@ -25,6 +26,7 @@ async function endingByVisibleTaps(page: Page, ending: Ending) {
   await tap(page, "#packetButton");
   await tap(page, 'button[data-choice-id="acknowledge-kiosk"]');
   await tap(page, 'button[data-choice-id="deliver-packet"]');
+  await returnToIoAfterDelivery(page);
   await tap(page, 'button[data-return-reason="blunt"]');
   await tap(page, 'button[data-choice-id="ask-for-next-job"]');
   await tap(page, 'button[data-choice-id="accept-second-packet"]');
@@ -33,6 +35,7 @@ async function endingByVisibleTaps(page: Page, ending: Ending) {
   await tap(page, "#packetButton");
   await tap(page, 'button[data-choice-id="acknowledge-kiosk"]');
   await tap(page, 'button[data-choice-id="deliver-packet"]');
+  await returnToIoAfterDelivery(page);
   await tap(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]');
   await tap(page, `button[data-maud-name-choice="${ending.choice}"]`);
   const card = page.locator(`[data-ending-id="${ending.id}"]`);

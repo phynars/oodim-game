@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // Tap-driven proof that `findAftersignNpcMemoryRecallLine` — the
 // module PR #1343 landed — reaches the shipped `#line` DOM element
@@ -77,6 +78,7 @@ async function walkToNextJob(page: Page): Promise<FlagshipSnapshot> {
   // Deliver → wait for recognition → acknowledge return → ask for
   // next job. Same tap sequence as `npc-memory-dialogue-served.spec.ts`.
   await page.locator("#deliverButton").click();
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await page.locator("#acknowledgeRouteButton").click();
   await waitForBeat(page, "return-tone-choice");
