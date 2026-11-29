@@ -113,6 +113,7 @@ async function openAftersign(page: Page, slot: string): Promise<void> {
 
 async function tapDeliverToRecognition(page: Page): Promise<void> {
   await page.locator("#deliverButton").tap();
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
 }
 
