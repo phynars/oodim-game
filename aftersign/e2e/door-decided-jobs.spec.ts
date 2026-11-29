@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { deliverAndReturnToIo } from "./helpers/returnToIo";
 
 // #2920: each Unlit Door choice decides a distinct Episode 2 job at the Night
 // Post. Plays to it with visible taps at 390x844, accepts, reloads. Ids mirror
@@ -50,7 +51,8 @@ async function deliverOffered(page: Page, jobId: string): Promise<void> {
   await tap(page, "#packetButton");
   await beat(page, "packet-choice");
   await tap(page, 'button[data-choice-id="acknowledge-kiosk"]');
-  await tap(page, 'button[data-choice-id="deliver-packet"]');
+  // #3170: the shared helper taps Deliver and drives the visible return flow.
+  await deliverAndReturnToIo(page);
   await beat(page, "io-return-recognition");
 }
 
