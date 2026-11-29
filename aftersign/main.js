@@ -3183,6 +3183,11 @@ const renderText = () => {
     // #2976: the tray is offered at io-next-job alongside the packet
     // loop's controls; index.html keeps it in flow after `.controls` so
     // it never covers "Deliver next packet" / "Ask what changed".
+    // #3144: the tray stays offered here (#2577 / #2724 AC-5). Every
+    // io-next-job entry resets delivery.outcome to "unknown", so gating on it
+    // would hide the ending for good. index.html labels the tray as a
+    // separate "Or end Episode 1" decision instead, so it does not read as a
+    // job step.
     const vigilVisible =
       isNextJobBeat
       && !state.story.endingId;
