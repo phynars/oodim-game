@@ -56,10 +56,11 @@ import { recordSaveRequests, waitForLandedClear } from "./helpers/saveRequests";
 //   • The vigil tray's visibility is gated on
 //     `isNextJobBeat && !endingId` (aftersign/main.js renderText).
 //     There is NO `meet-orra` prerequisite and, since #2577, no
-//     acceptance prerequisite. The ending's red-tag axis reads only
-//     `player.redTagAccepted`, set solely by `accept-second-packet`.
-//     The spec therefore taps straight from the handoff into
-//     `#lightVigilButton`; no dispatch of `meet-orra` through the
+//     acceptance prerequisite. The ending's red-tag axis reads
+//     `player.redTagAccepted`: the visible `accept-second-packet` tap and
+//     the visible `light-vigil` tap each establish that fact for their
+//     respective player commitments. The spec therefore taps straight from
+//     the handoff into `#lightVigilButton`; no dispatch of `meet-orra` through the
 //     harness input seam is required or performed (fixes Soren's
 //     iter-6 blocker on PR #2265: the played-acceptance guard
 //     `playedAcceptanceNoHarnessInput.test.ts` forbids any
@@ -156,6 +157,9 @@ async function expectVigilChoicesReachableOnPhone(page: Page): Promise<void> {
   for (const id of ["meetOrraButton", "lightVigilButton", "spareVigilButton"]) {
     const button = page.locator(`#${id}`);
     await expect(button, `${id} must be visible in the phone viewport`).toBeVisible({ timeout: WAIT_MS });
+    // #2976: the tray is in flow inside the scrollable panel (#2800);
+    // a player reaches it by scrolling the panel, as this does.
+    await button.scrollIntoViewIfNeeded();
     await expect(button, `${id} must not be cut off below the phone viewport`).toBeInViewport();
     const box = await button.boundingBox();
     expect(box, `${id} must have a rendered phone bounding box`).not.toBeNull();
@@ -164,8 +168,16 @@ async function expectVigilChoicesReachableOnPhone(page: Page): Promise<void> {
     );
   }
 
-  const vigil = page.locator("#vigilChoice");
-  await expect(vigil, "vigil choices must not share the stale controls strip").toHaveCSS("position", "fixed");
+  // #2976: the tray must sit below the controls strip, never over it, so
+  // it cannot intercept the packet-loop taps that share io-next-job.
+  const vigilBox = await page.locator("#vigilChoice").boundingBox();
+  const controlsBox = await page.locator(".controls").boundingBox();
+  expect(vigilBox, "vigil tray must render").not.toBeNull();
+  expect(controlsBox, "controls strip must render").not.toBeNull();
+  expect(
+    vigilBox!.y,
+    "vigil choices must not overlap the controls strip",
+  ).toBeGreaterThanOrEqual(controlsBox!.y + controlsBox!.height);
 }
 
 /**
@@ -283,6 +295,9 @@ async function runToEnding(
   outcome: "sealed" | "opened",
   acceptRedTag = true,
   secondPacketChoice: "accept-second-packet" | "ask-what-changed" = "accept-second-packet",
+  // #3100: lighting the vigil is itself the visible acceptance of the red
+  // tag, so a run that must end with the tag withheld spares the vigil.
+  vigilChoice: "light-vigil" | "spare-vigil" = acceptRedTag ? "light-vigil" : "spare-vigil",
 ): Promise<{ x: number; y: number }> {
   await waitForBeat(page, "packet-offered");
   await performPacketGesture(page, outcome);
@@ -336,11 +351,11 @@ async function runToEnding(
   if (!oldNextJobBox) {
     throw new Error("Deliver next packet must have a phone-tappable location before the ending");
   }
-  const vigilControl = page.locator('button[data-choice-id="light-vigil"]:not([disabled])');
+  const vigilControl = page.locator(`button[data-choice-id="${vigilChoice}"]:not([disabled])`);
   await expect(vigilControl, "the visible vigil control must accept the player's tap").toBeVisible({
     timeout: WAIT_MS,
   });
-  await page.locator("#lightVigilButton").click();
+  await page.locator(vigilChoice === "light-vigil" ? "#lightVigilButton" : "#spareVigilButton").click();
 
   await waitForEndingPublished(page);
   return {
@@ -349,12 +364,149 @@ async function runToEnding(
   };
 }
 
+test("taking the second packet visibly retires Take while leaving its next steps reachable (#3063)", async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize(PHONE_VIEWPORT);
+  await page.goto(`/aftersign/?slot=take-second-packet-${Date.now()}&player=take-second-packet-${Date.now()}`, { waitUntil: "load" });
+  await waitForVersion(page);
+  await waitForBeat(page, "packet-offered");
+  await performPacketGesture(page, "sealed");
+  await waitForBeat(page, "packet-choice");
+  await tapChoice(page, "acknowledge-kiosk");
+  await tapChoice(page, "deliver-packet");
+  await waitForBeat(page, "io-return-recognition");
+  await tapReturnTone(page, "kind");
+  await waitForBeat(page, "return-tone-choice");
+  await tapChoice(page, "ask-for-next-job");
+  await waitForBeat(page, "io-next-job");
+
+  await tapChoice(page, "accept-second-packet");
+
+  // The handoff pre-labels the packet, so retirement of the tapped Take
+  // control is the distinct visible acknowledgement.
+  await expect(page.locator('button[data-choice-id="accept-second-packet"]')).toBeHidden();
+  await expect(page.locator("#deliverButton")).toBeVisible();
+  await expect(page.locator('button[data-choice-id="light-vigil"]')).toBeVisible();
+});
+
+test("asking what changed retires that button but keeps the red tag takeable (#2981)", async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize(PHONE_VIEWPORT);
+  await page.goto(`/aftersign/?slot=ask-what-changed-${Date.now()}&player=ask-what-changed-${Date.now()}`, { waitUntil: "load" });
+  await waitForVersion(page);
+  await waitForBeat(page, "packet-offered");
+  await performPacketGesture(page, "sealed");
+  await waitForBeat(page, "packet-choice");
+  await tapChoice(page, "acknowledge-kiosk");
+  await tapChoice(page, "deliver-packet");
+  await waitForBeat(page, "io-return-recognition");
+  await tapReturnTone(page, "kind");
+  await waitForBeat(page, "return-tone-choice");
+  await tapChoice(page, "ask-for-next-job");
+  await waitForBeat(page, "io-next-job");
+  await tapChoice(page, "ask-what-changed");
+
+  await expect(page.locator("#deliverButton")).toBeVisible({ timeout: WAIT_MS });
+  // The answered question is spent: tapping it again would only repeat Io.
+  await expect(page.locator('button[data-choice-id="ask-what-changed"]')).toBeHidden();
+  // Asking must not cost the player the red tag.
+  const take = page.locator('button[data-choice-id="accept-second-packet"]');
+  await expect(take).toBeVisible();
+  await expect(take).toBeEnabled();
+  // The vigil stays offered: lighting it after asking is the
+  // ask-what-changed Episode 1 path Saint Orra later recalls.
+  await expect(page.locator('button[data-choice-id="light-vigil"]')).toBeVisible();
+  await tapChoice(page, "accept-second-packet");
+  await tapChoice(page, "deliver-packet");
+  await waitForBeat(page, "packet-offered");
+  await expect(page.locator("#packetButton")).toHaveText("Red tag — Saint Orra");
+});
+
+test("asking what changed then lighting the vigil visibly ends Episode 1 with the light on and red tag accepted (#3100)", async ({ page }) => {
+  test.setTimeout(COLD_START_MS);
+  await page.setViewportSize(PHONE_VIEWPORT);
+  const player = `light-vigil-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  await page.goto(
+    `/aftersign/?slot=light-vigil-accepts-tag-${Date.now()}&player=${player}`,
+    { waitUntil: "load" },
+  );
+  await waitForVersion(page);
+  await waitForBeat(page, "packet-offered");
+  await performPacketGesture(page, "sealed");
+  await waitForBeat(page, "packet-choice");
+  await tapChoice(page, "acknowledge-kiosk");
+  await tapChoice(page, "deliver-packet");
+  await waitForBeat(page, "io-return-recognition");
+  await tapReturnTone(page, "kind");
+  await waitForBeat(page, "return-tone-choice");
+  await tapChoice(page, "ask-for-next-job");
+  await waitForBeat(page, "io-next-job");
+  await tapChoice(page, "ask-what-changed");
+  const vigil = page.locator('button[data-choice-id="light-vigil"]:not([disabled])');
+  await expect(vigil).toBeVisible({ timeout: WAIT_MS });
+  await expect(vigil).toHaveText(
+    "Light the vigil — end Episode 1; Orra remembers the light you kept",
+  );
+  await vigil.click();
+  await waitForEndingPublished(page);
+
+  const endingCard = await readEndingCard(page);
+  await expect(endingCard).toContainText("red tag for Saint Orra");
+  await expect(endingCard).toContainText("South district light: lit");
+
+  const freshContext = await page.context().browser()!.newContext({
+    viewport: PHONE_VIEWPORT,
+    hasTouch: true,
+    isMobile: true,
+  });
+  const freshPage = await freshContext.newPage();
+  await freshPage.goto(page.url(), { waitUntil: "load" });
+  await waitForVersion(freshPage);
+  const restoredEnding = await readEndingCard(freshPage);
+  await expect(restoredEnding).toContainText("red tag for Saint Orra");
+  await expect(restoredEnding).toContainText("South district light: lit");
+  await freshContext.close();
+});
+
 async function carryRedTagToSaintOrra(page: Page): Promise<void> {
   const carry = page.locator(
     'button[data-choice-id="carry-red-tag-to-saint-orra"]:not([disabled])',
   );
   await expect(carry).toBeVisible({ timeout: WAIT_MS });
   await carry.click();
+}
+
+async function tapCarryRedTagWithPendingFeedback(page: Page): Promise<void> {
+  const carry = page.locator('button[data-choice-id="carry-red-tag-to-saint-orra"]');
+  await expect(carry).toBeVisible({ timeout: WAIT_MS });
+  const recall = page.locator("#saintOrraRedTagRecall");
+  let releaseSave!: () => void;
+  const saveReleased = new Promise<void>((resolve) => { releaseSave = resolve; });
+  let saveIntercepted!: () => void;
+  const savePending = new Promise<void>((resolve) => { saveIntercepted = resolve; });
+  let saveContinued!: () => void;
+  const saveContinuedPromise = new Promise<void>((resolve) => { saveContinued = resolve; });
+  const saveUrl = "**/aftersign/save/**";
+  let heldCarrySave = false;
+  await page.route(saveUrl, async (route) => {
+    if (heldCarrySave || !route.request().postData()?.includes('"redTagDeliveredToSaintOrra":true')) {
+      await route.continue();
+      return;
+    }
+    heldCarrySave = true;
+    saveIntercepted();
+    await saveReleased;
+    await route.continue();
+    saveContinued();
+  });
+  await carry.tap();
+  await savePending;
+  await expect(carry).toHaveAttribute("data-pending", "true");
+  await expect(carry).toBeDisabled();
+  releaseSave();
+  await saveContinuedPromise;
+  await page.unroute(saveUrl);
+  await expect(recall).toBeVisible({ timeout: WAIT_MS });
 }
 
 /**
@@ -394,7 +546,7 @@ test.describe("Saint Orra red-tag recall", () => {
       await waitForVersion(page);
 
       await runToEnding(page, "sealed", true, choiceId);
-      await carryRedTagToSaintOrra(page);
+      await tapCarryRedTagWithPendingFeedback(page);
       await expect(page.locator("#saintOrraRedTagRecall")).toHaveText(expectedLine);
 
       const freshContext = await browser.newContext({
@@ -451,14 +603,75 @@ test.describe("Saint Orra red-tag recall", () => {
     await carryRedTagToSaintOrra(page);
 
     const recall = page.locator("#saintOrraRedTagRecall");
-    await expect(recall).toHaveText("You brought the red tag to my door. I remember the courier.");
+    await expect(recall).toHaveText("You turned the tag down at the vigil, and still brought it to my door. I remember the courier.");
     await expect(recall).not.toContainText("at once");
     await expect(recall).not.toContainText("asked what changed");
+  });
+
+  test("does not pair the withheld ending with the unreconciled delivery recall", async ({ page }) => {
+    test.setTimeout(150_000);
+    const slot = `orra-recall-withheld-${Date.now()}`;
+    await page.setViewportSize(PHONE_VIEWPORT);
+    await page.goto(`/aftersign/?slot=${slot}`, { waitUntil: "load" });
+    await waitForVersion(page);
+
+    await runToEnding(page, "sealed", false);
+    await carryRedTagToSaintOrra(page);
+
+    const ending = page.locator('[data-ending-cause="red-tag-withheld"]');
+    await expect(ending).toContainText("The red tag was not accepted");
+    await expect(ending).toContainText("You turned the tag down at the vigil, and still brought it to my door. I remember the courier.");
+    await expect(ending).not.toContainText("You brought the red tag to my door. I remember the courier.");
   });
 });
 
 test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
   test.describe.configure({ mode: "serial" });
+
+  test("keeps the spare-vigil mercy outcome distinct after a visible phone tap (#3131)", async ({ page }) => {
+    test.setTimeout(COLD_START_MS);
+    await page.setViewportSize(PHONE_VIEWPORT);
+    await page.goto(`/aftersign/?slot=spare-vigil-mercy-${Date.now()}`, { waitUntil: "load" });
+    await waitForVersion(page);
+
+    await runToEnding(page, "sealed", true, "accept-second-packet", "spare-vigil");
+
+    const card = await readEndingCard(page);
+    await expect(card).toHaveAttribute("data-ending-id", "ending-vigil-spared");
+    await expect(card).toHaveAttribute("data-ending-cause", "vigil-spared");
+    await expect(card).toContainText("Saint Orra remembers your mercy");
+    await expect(card).toContainText("South district light: out");
+    await expect(card).not.toContainText("red tag for Saint Orra");
+  });
+
+  test("keeps Light and Spare vigil memories distinct on the phone ending card after reload (#3138)", async ({ page, browser }) => {
+    test.setTimeout(COLD_START_MS);
+
+    const expectedByChoice = {
+      "light-vigil": "You lit the vigil. Its light crossed the marsh after you left; I remember the hand that kept it alive.",
+      "spare-vigil": "You spared the vigil. I carried its mercy through the night; I remember the weight you chose not to leave behind.",
+    } as const;
+
+    for (const [choiceId, expectedRecall] of Object.entries(expectedByChoice) as Array<
+      [keyof typeof expectedByChoice, string]
+    >) {
+      const slot = `vigil-ending-memory-${choiceId}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const context = await browser.newContext({ viewport: PHONE_VIEWPORT, hasTouch: true, isMobile: true });
+      const phone = await context.newPage();
+      await phone.goto(`/aftersign/?slot=${slot}&player=${slot}`, { waitUntil: "load" });
+      await waitForVersion(phone);
+
+      // runToEnding clicks the visible #lightVigilButton/#spareVigilButton,
+      // never a window.__game input hook.
+      await runToEnding(phone, "sealed", choiceId === "light-vigil", "accept-second-packet", choiceId);
+      await expect(phone.locator("#saintOrraVigilRecall")).toHaveText(expectedRecall);
+
+      await phone.reload({ waitUntil: "load" });
+      await waitForVersion(phone);
+      await expect(phone.locator("#saintOrraVigilRecall")).toHaveText(expectedRecall);
+      await context.close();
+    }
+  });
 
   test("shows Episode 1 completion and the visibly tapped door choice", async ({ page }) => {
     test.setTimeout(COLD_START_MS);
@@ -473,7 +686,7 @@ test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
     await tapChoice(page, "hang-new-sign");
 
     const card = await readEndingCard(page);
-    await expect(card.getByRole("heading", { name: "Episode 1 has ended" })).toBeVisible();
+    await expect(card.getByRole("heading", { name: "End of Episode 1" })).toBeVisible();
     await expect(card).toContainText("hung a new sign");
     const box = await card.boundingBox();
     expect(box).not.toBeNull();
@@ -549,6 +762,47 @@ test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
     await page.locator("#resetButton").click();
     await expect(page.locator("#episodeOneEnding [data-ending-id]")).toHaveCount(0);
     await expect(page.locator('[data-ending-hidden="true"]')).toHaveCount(0);
+  });
+
+  test("Start fresh clears the prior delivery before replaying Episode 1", async ({ page }) => {
+    test.setTimeout(COLD_START_MS);
+    await page.setViewportSize(PHONE_VIEWPORT);
+    const slot = `episode-one-start-fresh-memory-${Date.now()}`;
+    await page.goto(`/aftersign/?slot=${slot}`, { waitUntil: "load" });
+    await waitForVersion(page);
+
+    await runToEnding(page, "sealed");
+    // #2962: Start fresh is a two-tap confirm; the first tap only arms it.
+    await page.locator("#resetButton").click();
+    await expect(page.locator("#resetButton")).toHaveText("Confirm start fresh");
+    await page.locator("#resetButton").click();
+
+    await expect(page.locator("#packetButton")).toContainText("Blue packet");
+    await expect(page.locator("#packetButton")).not.toContainText("Red tag");
+    await expect(page.locator("#line")).toHaveText(
+      "Keep it sealed if you want the city to trust you. I will remember which version of you touches that blue kiosk.",
+    );
+
+    // Replay through visible controls: Start fresh must suppress the earlier
+    // run's recognition when Io first sees this new delivery.
+    await page.locator("#packetButton").click();
+    await tapChoice(page, "skip-kiosk-acknowledge");
+    await tapChoice(page, "deliver-packet");
+    await waitForBeat(page, "io-return-recognition");
+    await expect(page.locator("#line")).toHaveText(
+      "I don't know your pattern yet. Stand where the rain can see you.",
+    );
+
+    // Reload verifies that the fresh projection persists beyond this page's
+    // in-memory reset; this spec does not independently inspect save requests.
+    await page.reload({ waitUntil: "load" });
+    await waitForVersion(page);
+    await expect(page.locator("#packetButton")).toContainText("Blue packet");
+    await expect(page.locator("#packetButton")).not.toContainText("Red tag");
+    await waitForBeat(page, "io-return-recognition");
+    await expect(page.locator("#line")).toHaveText(
+      "I don't know your pattern yet. Stand where the rain can see you.",
+    );
   });
 
   test("offered red tag without an acceptance tap never becomes an accepted-memory ending", async ({ page }) => {

@@ -137,7 +137,7 @@ test.describe("Durable Act II ending (#2726)", () => {
     await tapVisible(page, 'button[data-choice-id="open-unlit-door"]');
 
     const card = page.locator(`[data-ending-id="${DIM.endingId}"]`);
-    await expect(card.getByRole("heading", { name: "Unlit Door" })).toBeVisible();
+    await expect(card.getByRole("heading", { name: "The Unlit Door", exact: true })).toBeVisible();
     await expect(card).not.toContainText("Act II — Bell Archive");
     // The door tap makes the terminal renderer hide every earlier story
     // control. #deliverButton must exist so the loop cannot pass vacuously.
@@ -168,9 +168,46 @@ test.describe("Durable Act II ending (#2726)", () => {
       await expect(choice).toBeVisible();
       const box = await choice.boundingBox();
       expect(box).not.toBeNull();
-      if (box) expect(box.y + box.height).toBeLessThanOrEqual(PHONE_VIEWPORT.height);
+      if (box) {
+        expect(box.y + box.height).toBeLessThanOrEqual(PHONE_VIEWPORT.height);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+      }
       await expect(choice.locator("xpath=following-sibling::*[1]")).toBeVisible();
     }
+  });
+
+  test("renders only the three door choices on the opened Unlit Door card (#2992 AC-2)", async ({ page }) => {
+    test.setTimeout(240_000);
+    const { player, slot } = ids("unlit-door-only-choices");
+    await completeEnding(page, slot, player, DIM);
+    await tapVisible(page, 'button[data-choice-id="open-unlit-door"]');
+
+    const card = page.locator(`[data-ending-id="${DIM.endingId}"]`);
+    await expect(card.getByRole("heading", { name: "The Unlit Door", exact: true })).toBeVisible();
+    const buttons = card.locator("button");
+    await expect(buttons).toHaveCount(3);
+    const buttonIds = await buttons.evaluateAll((els) => els.map((el) => el.getAttribute("data-choice-id")));
+    expect(buttonIds).toEqual(["keep-official-record", "protect-private-lie", "hang-new-sign"]);
+    await expect(card.locator("[data-maud-name-choice]")).toHaveCount(0);
+    for (const text of ["Carry the name to the Bell Archive", "Red tag — Saint Orra", "Go to the Unlit Door"]) {
+      await expect(card).not.toContainText(text);
+    }
+  });
+
+  test("describes every door choice and names the private lie (#2992 AC-3)", async ({ page }) => {
+    test.setTimeout(240_000);
+    const { player, slot } = ids("unlit-door-private-lie");
+    await completeEnding(page, slot, player, DIM);
+    await tapVisible(page, 'button[data-choice-id="open-unlit-door"]');
+
+    const card = page.locator(`[data-ending-id="${DIM.endingId}"]`);
+    for (const id of ["keep-official-record", "protect-private-lie", "hang-new-sign"]) {
+      const description = card.locator(`button[data-choice-id="${id}"] + .maud-bell-archive__door-consequence`);
+      await expect(description).toBeVisible();
+      expect((await description.innerText()).trim().length).toBeGreaterThan(0);
+    }
+    const privateLie = card.locator('button[data-choice-id="protect-private-lie"] + .maud-bell-archive__door-consequence');
+    await expect(privateLie).toContainText("false name Mara Vell in Mara Vell's record");
   });
 
   test("restores the same Act II ending outcome and name in a fresh browser context", async ({ page, browser }) => {
@@ -208,9 +245,10 @@ test.describe("Durable Act II ending (#2726)", () => {
     const ending = page.locator('[data-ending-id="maud-bell-archive-lit"]');
     await expect(ending).toBeVisible({ timeout: WAIT_MS });
     const outcome = (await ending.locator(".episode-one-ending__outcome").textContent())?.trim() ?? "";
+    // #3161: the saved ending replaces the name scene, so no Act II name
+    // control (disabled or otherwise) is left to tap after the first choice.
     const nameControls = page.locator("button[data-maud-name-choice]");
-    await expect(nameControls).toHaveCount(3);
-    expect(await nameControls.evaluateAll((controls) => controls.every((control) => control.disabled))).toBe(true);
+    await expect(nameControls).toHaveCount(0);
     await expect(ending).toHaveAttribute("data-district-light", "lit");
     await expect(ending.locator(".episode-one-ending__outcome")).toHaveText(outcome);
     await assertRestored(browser, slot, player, LIT, outcome);

@@ -17,6 +17,16 @@ export const createTerminalEndingRenderer = ({
     if (state.player.redTagFirstTap === "ask-what-changed") {
       return "You asked what changed before you carried it. I remember the question.";
     }
+    // #3123: with no first tap, a withheld-tag card must not be paired with
+    // the unreconciled neutral delivery line.
+    // Read the cause from story state (stamped by episodeOneEnding.js and
+    // restored by persistence.js), not the DOM, so render order can't skew it.
+    const endingCause = state.story.endingCause
+      ?? document.getElementById("episodeOneEnding")?.querySelector("[data-ending-cause]")?.dataset.endingCause
+      ?? null;
+    if (endingCause === "red-tag-withheld") {
+      return "You turned the tag down at the vigil, and still brought it to my door. I remember the courier.";
+    }
     return "You brought the red tag to my door. I remember the courier.";
   };
 
@@ -34,13 +44,54 @@ export const createTerminalEndingRenderer = ({
     maudEntry.dataset.orraPaybackAction = "carry-name-to-bell-archive";
     maudEntry.style.pointerEvents = "auto";
     maudEntry.textContent = "Carry the name to the Bell Archive";
-    maudEntry.addEventListener("click", () => choose("carry-name-to-bell-archive"));
+    // The handoff starts an async restore/render path that replaces this scene.
+    // Show the pending state first, then call choose on the next animation frame
+    // so the pending state paints. choose is called directly; no synthetic click
+    // goes to the disabled button, because browsers handle that differently.
+    maudEntry.addEventListener("click", () => {
+      if (maudEntry.disabled) return;
+      maudEntry.disabled = true;
+      maudEntry.setAttribute("data-pending", "true");
+      maudEntry.setAttribute("aria-busy", "true");
+      maudEntry.textContent = "Opening Bell Archive…";
+      const restore = () => {
+        maudEntry.disabled = false;
+        maudEntry.removeAttribute("data-pending");
+        maudEntry.removeAttribute("aria-busy");
+        maudEntry.textContent = "Carry the name to the Bell Archive";
+      };
+      requestAnimationFrame(() => {
+        try {
+          const result = choose("carry-name-to-bell-archive");
+          if (result && typeof result.catch === "function") result.catch(restore);
+        } catch (error) {
+          restore();
+          throw error;
+        }
+      });
+    });
     host.append(maudEntry);
   };
 
   const renderSaintOrraEndingRecall = () => {
     const ending = document.getElementById("episodeOneEnding")?.querySelector("[data-ending-id]");
     if (!ending) return;
+
+    // The terminal card replaces the ordinary dialogue surface, so surface
+    // the Orra line the runtime provides where the player can still read it.
+    const vigilRecall = state.npcs.orra.lastLine;
+    let vigilRecallNode = document.getElementById("saintOrraVigilRecall");
+    if (vigilRecall) {
+      if (!vigilRecallNode) {
+        vigilRecallNode = document.createElement("p");
+        vigilRecallNode.id = "saintOrraVigilRecall";
+        ending.appendChild(vigilRecallNode);
+      }
+      setTextContentIfChanged(vigilRecallNode, vigilRecall);
+    } else {
+      vigilRecallNode?.remove();
+    }
+
     let control = document.getElementById("carryRedTagToSaintOrra");
     let recall = document.getElementById("saintOrraRedTagRecall");
     if (state.player.redTagDeliveredToSaintOrra) {

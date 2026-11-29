@@ -17,6 +17,7 @@ declare global {
       scene?: { ready?: boolean; beat?: string };
       getSnapshot?: () => FlagshipReadOnlySnapshot;
     };
+    __returnSurfaceDownLabel?: string;
   }
 }
 
@@ -45,6 +46,51 @@ async function waitForBeat(page: Page, beat: string): Promise<void> {
     .toBe(beat);
 }
 
+type ReturnBeat = "io-return-recognition" | "return-tone-choice";
+
+// #3068: after a live delivery deliverPacket()'s ~1180ms timer moves the
+// scene to Io's recognition beat by itself. "Return to Io" must therefore
+// never be drawn in that window (it would show, then vanish before a phone
+// tap). Record every label #deliverButton carries from the delivery until
+// the recognition beat, then assert "Return to Io" was never one of them.
+async function installDeliverLabelRecorder(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const button = document.getElementById("deliverButton")!;
+    const w = window as unknown as { __deliverLabels: string[]; __deliverLabelObserver?: MutationObserver };
+    w.__deliverLabelObserver?.disconnect();
+    w.__deliverLabels = [button.textContent?.trim() ?? ""];
+    const observer = new MutationObserver(() => {
+      w.__deliverLabels.push(button.textContent?.trim() ?? "");
+    });
+    observer.observe(button, { childList: true, characterData: true, subtree: true });
+    w.__deliverLabelObserver = observer;
+  });
+}
+
+async function tapDeliverAndReachIo(page: Page): Promise<ReturnBeat> {
+  await installDeliverLabelRecorder(page);
+  await tap(page, "#deliverButton");
+  await waitForBeat(page, "io-return-recognition");
+  const labels = await page.evaluate(() => {
+    const w = window as unknown as { __deliverLabels: string[]; __deliverLabelObserver?: MutationObserver };
+    w.__deliverLabelObserver?.disconnect();
+    return w.__deliverLabels;
+  });
+  expect(labels, "Return to Io must not be drawn while the scene auto-advances").not.toContain("Return to Io");
+  expect(labels, "the delivered control names the pending return").toContain("Io is reading the packet…");
+  return "io-return-recognition";
+}
+
+// From Io's recognition beat, strike the blunt tone; a no-op when the
+// recognition beat was not reached (see tapDeliverAndReachIo).
+async function chooseBluntReturn(page: Page, reached: ReturnBeat): Promise<void> {
+  if (reached === "io-return-recognition") {
+    await expect(page.locator("#deliverButton")).toHaveText("Blunt return");
+    await tap(page, "#deliverButton");
+  }
+  await waitForBeat(page, "return-tone-choice");
+}
+
 async function reachRoundTwoRedTag(page: Page, slotPrefix: string) {
     const slot = `${slotPrefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     await page.goto(`/aftersign/?slot=${slot}`, { waitUntil: "load" });
@@ -57,14 +103,11 @@ async function reachRoundTwoRedTag(page: Page, slotPrefix: string) {
     // pointer-driven taps. The regression is on the round-two red-tag
     // seal, not the first-packet funnel.
     await tap(page, "#packetButton");
-    await tap(page, "#deliverButton");
-    await waitForBeat(page, "io-return-recognition");
+    const reached = await tapDeliverAndReachIo(page);
 
     // Choose a tone and return to Io so the round-two red-tag beat
     // renders. Blunt via `#deliverButton` is the shortest return path.
-    await expect(page.locator("#deliverButton")).toHaveText("Blunt return");
-    await tap(page, "#deliverButton");
-    await waitForBeat(page, "return-tone-choice");
+    await chooseBluntReturn(page, reached);
 
     await expect(page.locator("#deliverButton")).toHaveText("Ask for next job");
     await tap(page, "#deliverButton");
@@ -82,15 +125,52 @@ async function reachRoundTwoRedTag(page: Page, slotPrefix: string) {
 
 test.describe("AFTERSIGN red-tag round-two confirmation (#2829, #2356)", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  // Each test plays two full deliveries through real taps; on a contended
+  // CI runner that alone can pass the 30s default before any assertion runs.
+  test.describe.configure({ timeout: 90_000 });
 
   // #2829 — tap the visible red-tag tile. Main keeps the original label
   // after this gesture, so the confirmation assertion fails there; the fix
   // names the successful seal on the tile.
-  test("round-two red-tag tap visibly confirms the seal", async ({ page }) => {
+  test("round-two red-tag delivery never flashes Return to Io and has no stale listened receipt", async ({ page }) => {
     const packetButton = await reachRoundTwoRedTag(page, "red-tag-tap");
     await tap(page, "#packetButton");
     await expect(packetButton).toHaveText("Red tag — Saint Orra · seal confirmed");
     await waitForBeat(page, "packet-choice");
+    await expect(page.getByText("You listened", { exact: true })).toHaveCount(0);
+    await tapDeliverAndReachIo(page);
+    await expect(page.getByText("You listened", { exact: true })).toHaveCount(0);
+  });
+
+  // #3068 — the playtest path: tap "I listened" on the blue packet, then at
+  // Io's next job touch the red tag directly (no "Deliver next packet").
+  // Main carried round one's route choice into the red-tag tray, so it
+  // rendered "You listened" before the player touched it on this delivery.
+  test("red tag tapped straight from Io's next job shows no stale You listened", async ({ page }) => {
+    const slot = `red-tag-stale-listen-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    await page.goto(`/aftersign/?slot=${slot}`, { waitUntil: "load" });
+    await waitForReady(page);
+
+    await tap(page, "#packetButton");
+    await waitForBeat(page, "packet-choice");
+    await tap(page, "#acknowledgeRouteButton");
+    await expect(page.locator("#acknowledgeRouteButton")).toHaveText("You listened");
+    const reached = await tapDeliverAndReachIo(page);
+    await chooseBluntReturn(page, reached);
+    await tap(page, "#deliverButton");
+    await waitForBeat(page, "io-next-job");
+
+    const packetButton = page.locator("#packetButton");
+    await expect(packetButton).toHaveText("Red tag — Saint Orra");
+    await tap(page, "#packetButton");
+    await waitForBeat(page, "packet-choice");
+    await expect(packetButton).toHaveText("Red tag — Saint Orra · seal confirmed");
+    await expect(page.locator("#acknowledgeRouteButton")).toHaveText("I listened");
+    await expect(page.locator("#acknowledgeRouteButton")).not.toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("You listened", { exact: true })).toHaveCount(0);
+
+    await tapDeliverAndReachIo(page);
+    await expect(page.getByText("You listened", { exact: true })).toHaveCount(0);
   });
 
   // #2356 — NON-POINTER activation. Playwright's tap/click dispatch a

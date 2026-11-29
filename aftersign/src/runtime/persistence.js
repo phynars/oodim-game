@@ -78,11 +78,25 @@ export const createPersistHelpers = ({
       doorChoice: state.story?.doorChoice ?? null,
       firstPacketSealed:
         typeof state.story?.firstPacketSealed === "boolean" ? state.story.firstPacketSealed : null,
+      firstPacketInteracted: state.story?.firstPacketInteracted === true,
+      freshStartRecognition: state.story?.freshStartRecognition === true,
       episodeTwoNightPost: state.story?.episodeTwoNightPost === true,
       episodeTwoActOneEnded: state.story?.episodeTwoActOneEnded === true,
+      episodeTwoAcceptedJobId:
+        typeof state.story?.episodeTwoAcceptedJobId === "string"
+          ? state.story.episodeTwoAcceptedJobId
+          : null,
       nikoShortcutAnswer:
         state.story?.nikoShortcutAnswer === "take" || state.story?.nikoShortcutAnswer === "refuse"
           ? state.story.nikoShortcutAnswer
+          : null,
+      // #3055 — the Unaddressed Child's exact answer is a separate durable
+      // field from Niko's take/refuse; the authoritative save whitelists
+      // the two valid ids so an unknown string never persists.
+      unaddressedChildAnswer:
+        state.story?.unaddressedChildAnswer === "i-dont-know"
+        || state.story?.unaddressedChildAnswer === "i-know-where-to-begin"
+          ? state.story.unaddressedChildAnswer
           : null,
     },
     memory: clone(state.npcs.io.memory),

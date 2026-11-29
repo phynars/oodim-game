@@ -7,9 +7,10 @@ test.describe("Niko Thread shortcut continuation (#2953)", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   for (const [route, routeText, answer, answerText, door, jobName] of [
-    ["safe", "safe route", "take", "Take the shortcut", "keep-official-record", "The Ledger Run"],
-    ["risky", "risky route", "refuse", "Refuse the shortcut", "protect-private-lie", "The Quiet Envelope"],
-    ["safe", "safe route", "take", "Take the shortcut", "hang-new-sign", "The New Sign"],
+    // #2988: Niko names the authored first-run route label, not a class.
+    ["safe", "You kept to Lit stair — under Io's window.", "take", "Take the shortcut", "keep-official-record", "The Ledger Run"],
+    ["risky", "You took Cut past the bell rope.", "refuse", "Refuse the shortcut", "protect-private-lie", "The Quiet Envelope"],
+    ["safe", "You kept to Lit stair — under Io's window.", "take", "Take the shortcut", "hang-new-sign", "The New Sign"],
   ] as const) {
     test(`names the ${route} route and ends ${jobName} after Niko ${answer}s`, async ({ page, browser }) => {
       test.setTimeout(240_000);
@@ -33,9 +34,30 @@ test.describe("Niko Thread shortcut continuation (#2953)", () => {
       await expect(ending.locator('[data-npc="niko-thread"]')).toContainText(
         answer === "take" ? "registry clerk" : "long way",
       );
-      const nextStep = ending.locator('[data-episode-two-next-step="night-post-kiosk"]');
+      const nextStep = ending.locator('[data-episode-two-next-step="act-two-continuation"]');
       await expect(nextStep).toBeVisible();
-      const box = await ending.boundingBox();
+      await expect(nextStep).toHaveText("Continue to Act II");
+      await expect(nextStep).toBeEnabled();
+      await nextStep.tap();
+      const opening = page.locator(`[data-act-two-opening-id="episode-two-act-two-${answer}-opening"]`);
+      await expect(opening).toBeVisible({ timeout: WAIT });
+      await expect(opening).toHaveAttribute("data-niko-shortcut-answer", answer);
+      // lineForBeat() runs every frame; the opening must survive many frames.
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            let frames = 30;
+            const step = () => (--frames <= 0 ? resolve() : requestAnimationFrame(step));
+            requestAnimationFrame(step);
+          }),
+      );
+      await expect(opening).toBeVisible();
+      await expect(page.locator('#episodeOneEnding [data-ending-id="episode-two-act-one"]')).toHaveCount(0);
+      await expect(page.locator("#episodeOneEnding")).toHaveAttribute(
+        "data-continuation",
+        "episode-two-act-two-opening",
+      );
+      const box = await opening.boundingBox();
       expect(box).not.toBeNull();
       expect(box!.y + box!.height).toBeLessThanOrEqual(844);
       const freshContext = await browser.newContext({
@@ -45,14 +67,13 @@ test.describe("Niko Thread shortcut continuation (#2953)", () => {
       });
       const freshPage = await freshContext.newPage();
       await freshPage.goto(page.url(), { waitUntil: "load" });
-      const restoredEnding = freshPage.locator('[data-ending-id="episode-two-act-one"]');
-      await expect(restoredEnding).toBeVisible({ timeout: WAIT });
-      await expect(restoredEnding).toContainText(jobName);
-      await expect(restoredEnding).toHaveAttribute("data-niko-shortcut-answer", answer);
+      const restoredOpening = freshPage.locator(`[data-act-two-opening-id="episode-two-act-two-${answer}-opening"]`);
+      await expect(restoredOpening).toBeVisible({ timeout: WAIT });
+      await expect(restoredOpening).toHaveAttribute("data-niko-shortcut-answer", answer);
+      await expect(freshPage.locator('[data-ending-id="episode-two-act-one"]')).toHaveCount(0);
       await freshContext.close();
-      await nextStep.tap();
-      await expect(page.locator('#episodeOneEnding[data-continuation="night-post"]')).toBeVisible({ timeout: WAIT });
-      await expect(page.locator("[data-niko-shortcut-choice]")).toHaveCount(2);
+      await expect(page.locator('#episodeOneEnding[data-continuation="night-post"]')).toHaveCount(0);
+      await expect(page.locator("[data-niko-shortcut-choice]")).toHaveCount(0);
       const reset = page.locator("#resetButton");
       await expect(reset).toBeVisible();
       await expect(reset).toBeEnabled();

@@ -47,12 +47,22 @@ export default defineConfig({
       "aftersign/src/aftersignPacketRecallLegacy.test.js",
       // #2517 — Episode 1 ending card renders bell, outcome line, recall
       "aftersign/src/episodeOneEnding.test.js",
+      // PR #3015 F1 — Act I current-content message survives per-frame renders
+      "aftersign/src/episodeTwoActOneEnding.test.js",
+      // #3058 — job selection and Act I ending share one orchestration boundary
+      "aftersign/src/episodeTwoActOneOrchestrator.test.js",
       // Io's final Act III line keyed by first-packet seal + door choice
       "aftersign/src/ioFinalDialogue.test.js",
+      // #2988 — Niko names the route label the player tapped
+      "aftersign/src/nikoThread.test.js",
+      // #3095 — Night Post DOM composition extracted from main.js
+      "aftersign/src/nightPostRenderer.test.js",
       // #2710 — return-action feedback controller extracted from main.js
       "aftersign/src/presentation/ioReturnActionFeedbackController.test.js",
       // #2766 — per-player memory replica must not seed a cold slot
       "aftersign/src/runtime/playerMemory.test.js",
+      // Return-surface swipe guard — a 300px drag-release never commits
+      "aftersign/src/runtime/returnSurfaceSwipeGuard.test.js",
       // #2910 — runs tsc over aftersign/tsconfig.apps-web.json inside vitest
       "aftersign/test/appsWebTypecheck.test.ts",
     ],

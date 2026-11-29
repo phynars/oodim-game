@@ -7,7 +7,8 @@ import { ROUTE_RISK_CHOICE_LOCK_MS } from "../../apps/web/src/aftersign/routeRis
 //
 // These mobile, tap-driven checks prove the line at `packet-delivered`
 // acknowledges the route the player actually took, rather than only a
-// preloaded snapshot fact.
+// preloaded snapshot fact. The SAFE line names the lit stair the player
+// tapped (#3146).
 
 const WAIT_MS = 10_000;
 const COLD_START_MS = 45_000;
@@ -91,11 +92,17 @@ test.describe("AFTERSIGN packet-delivered route-outcome line (#1963)", () => {
     await expect(safeRouteButton).toBeVisible({ timeout: WAIT_MS });
     await safeRouteButton.tap();
     await expect.poll(() => snapshotRouteRisk(page), { timeout: WAIT_MS }).toEqual({ lastRoute: "safe", succeeded: true, lastAction: "take-the-long-way" });
+    const receipt = tray.locator('[data-aftersign-route-memory-confirmation]');
+    await expect(receipt).toHaveAttribute("role", "status");
+    await expect(receipt).toHaveText(
+      "Selected route: Lit stair — under Io's window. Route recorded for this delivery.",
+    );
 
     await deliverFromRouteChoice(page);
     const line = page.locator("#line");
     await expect(line).toBeVisible({ timeout: WAIT_MS });
     await expect(line).toHaveText(SAFE_OUTCOME_LINE, { timeout: WAIT_MS });
+    await expect(line).toContainText(/lit stair/i, { timeout: WAIT_MS });
     expect((await line.textContent()) ?? "").not.toBe(FRESH_DELIVERED_LINE);
     expect(await snapshotIoLine(page)).toBe(SAFE_OUTCOME_LINE);
   });

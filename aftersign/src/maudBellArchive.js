@@ -77,7 +77,7 @@ export const renderMaudBellArchiveEnding = (
   card.setAttribute("data-bell-ringing", "true");
   card.style.pointerEvents = "auto";
   const title = doc.createElement("h2");
-  title.textContent = doorOpen && !doorChoice ? "Unlit Door" : doorChoice ? "Episode 1 has ended" : "Act II — Bell Archive";
+  title.textContent = doorOpen && !doorChoice ? "The Unlit Door" : doorChoice ? "End of Episode 1" : "Act II — Bell Archive";
   const bell = doc.createElement("p");
   bell.className = "episode-one-ending__bell";
   bell.textContent = "The Bell Archive rings.";
@@ -99,14 +99,19 @@ export const renderMaudBellArchiveEnding = (
   door.style.pointerEvents = "auto";
   const doorChoices = [
     { id: "keep-official-record", label: "Keep the official record", consequence: `Record ${ending.name} in the official archive; Maud carries the district's darkness.` },
-    { id: "protect-private-lie", label: "Protect the private lie", consequence: `Seal ${ending.name}'s private record; Maud loses the district light.` },
+    { id: "protect-private-lie", label: "Protect the private lie", consequence: `Place the false name Mara Vell in ${ending.name}'s record and seal the true name away; Maud loses the district light.` },
     { id: "hang-new-sign", label: "Hang a new sign", consequence: `Replace ${ending.name}'s record with a new sign; Maud bears its false name.` },
   ];
   const showDoorChoices = () => {
-    title.textContent = doorChoice ? "Episode 1 has ended" : "Unlit Door";
+    title.textContent = doorChoice ? "End of Episode 1" : "The Unlit Door";
     dialogue.textContent = ending.doorDialogue;
     card.setAttribute("data-unlit-door-open", "true");
     door.remove();
+    if (!doorChoice) {
+      bell.remove();
+      outcome.remove();
+      light.remove();
+    }
     if (doorChoice) {
       card.setAttribute("data-door-choice", doorChoice);
       const selected = doorChoices.find((choice) => choice.id === doorChoice);
@@ -139,18 +144,22 @@ export const renderMaudBellArchiveEnding = (
         beginEpisodeTwo.style.minHeight = "56px";
         beginEpisodeTwo.style.fontSize = "1.1rem";
         beginEpisodeTwo.style.fontWeight = "700";
-        beginEpisodeTwo.addEventListener("click", onBeginEpisodeTwo);
+        beginEpisodeTwo.addEventListener("click", () => {
+          if (beginEpisodeTwo.disabled) return;
+          beginEpisodeTwo.disabled = true;
+          beginEpisodeTwo.setAttribute("data-pending", "true");
+          beginEpisodeTwo.setAttribute("aria-busy", "true");
+          beginEpisodeTwo.textContent = "Opening Night Post…";
+          onBeginEpisodeTwo();
+        });
         card.append(continuation, beginEpisodeTwo);
       }
       return;
     }
-    // PR #2880 F3: one compact row in the slot the door button vacated, so
-    // the card (through its district-light line) still fits the HUD panel
-    // without a swipe (#2824).
     const choices = doc.createElement("div");
     choices.className = "maud-bell-archive__door-choices";
     choices.style.display = "grid";
-    choices.style.gap = "4px";
+    choices.style.gap = "8px";
     choices.style.marginTop = "4px";
     for (const choice of doorChoices) {
       const pair = doc.createElement("div");
@@ -159,11 +168,18 @@ export const renderMaudBellArchiveEnding = (
       button.setAttribute("data-choice-id", choice.id);
       button.textContent = choice.label;
       button.style.pointerEvents = "auto";
-      button.style.minHeight = "32px";
-      button.style.padding = "2px 4px";
-      button.style.fontSize = "12px";
-      button.style.lineHeight = "1.15";
-      button.addEventListener("click", () => onChooseDoor?.(choice.id));
+      button.style.minHeight = "44px";
+      button.style.padding = "4px 8px";
+      button.style.fontSize = "14px";
+      button.style.lineHeight = "1.2";
+      button.addEventListener("click", () => {
+        if (button.disabled) return;
+        button.disabled = true;
+        button.setAttribute("data-pending", "true");
+        button.setAttribute("aria-busy", "true");
+        button.textContent = "Saving choice…";
+        onChooseDoor?.(choice.id);
+      });
       const consequence = doc.createElement("p");
       consequence.className = "maud-bell-archive__door-consequence";
       consequence.textContent = choice.consequence;
@@ -172,12 +188,13 @@ export const renderMaudBellArchiveEnding = (
       pair.append(button, consequence);
       choices.append(pair);
     }
-    light.after(choices);
+    dialogue.after(choices);
     pinCardInPanel(card);
   };
   door.addEventListener("click", () => {
     onOpenDoor?.();
     showDoorChoices();
+    pinCardInPanel(card);
   });
   card.append(title, bell, outcome, dialogue, light, door);
   // A restored save whose door was already opened shows Maud's door line
@@ -209,6 +226,8 @@ const pinCardInPanel = (card) => {
   const toTop = cardRect.top - panelRect.top;
   const delta = Math.min(toBottom, toTop);
   if (toBottom > 0 || toTop < 0) panel.scrollTop += delta;
+  // #3020: the panel grows with the page, so page-scroll the card in too.
+  if (typeof card.scrollIntoView === "function") card.scrollIntoView({ block: "nearest", inline: "nearest" });
 };
 
 // Bell ring: a short WAAPI swing on the bell line. Skipped when the
@@ -297,11 +316,14 @@ export const renderMaudBellArchive = (
       const resolvedChoice = { ...choice, matchesMemory: resolved.outcome === "matched" };
       return onSelect(resolvedChoice, endingFor(resolved));
     },
-    showEndingCard: (slot, resolved) => {
+    showEndingCard: (_slot, resolved) => {
+      // Replace the entire name-selection scene once persistence settles.
+      // Rendering into its slot left disabled name controls (including
+      // “Saving name…”) alongside the ending and through the door choice.
       // PR #2880 F1: forward the door-choice handler on the fresh-ending
       // path too, not only on restore, so a player who just picked the name
       // can commit a door choice with one tap.
-      renderMaudBellArchiveEnding(doc, slot, endingFor(resolved), { onOpenDoor, onChooseDoor });
+      renderMaudBellArchiveEnding(doc, host, endingFor(resolved), { onOpenDoor, onChooseDoor });
     },
   });
   host.replaceChildren(card);

@@ -455,7 +455,8 @@
       body {
         margin: 0;
         min-height: 100vh;
-        overflow: hidden;
+        overflow-x: hidden;
+        overflow-y: auto;
         background: radial-gradient(circle at 50% 20%, #182033 0%, #05070c 65%);
         touch-action: manipulation;
       }
@@ -501,6 +502,11 @@
 
       canvas {
         display: block;
+        /* #3020: the scene is a fixed backdrop so the in-flow .hud (page-
+           scrollable, bottom-anchored by its min-height flex) starts in the
+           first viewport instead of below a 100vh canvas. */
+        position: fixed;
+        inset: 0;
         width: 100vw;
         height: 100vh;
         cursor: pointer;
@@ -508,7 +514,10 @@
       }
 
       .hud {
-        position: fixed;
+        min-height: 100vh;
+        display: flex;
+        align-items: flex-end;
+        position: relative;
         /* The scene-transition vignette is a scene layer, not tray
            chrome. Keep every live control above it so a narrow-phone
            drift cannot darken or visually cut off a pill's right edge. */
@@ -571,10 +580,8 @@
            be scrolled back) and let it scroll by touch. 36px = the .hud's
            18px top + bottom padding. vh first as a fallback for engines
            without dvh. */
-        max-height: calc(100vh - 36px);
-        max-height: calc(100dvh - 36px);
-        overflow-y: auto;
-        overscroll-behavior: contain;
+        max-height: none;
+        overflow-y: visible;
         touch-action: pan-y;
         pointer-events: auto;
         border: 1px solid rgba(119, 232, 255, 0.34);
@@ -732,21 +739,58 @@
         pointer-events: auto;
       }
 
+      /* At Io's next-job beat, optional replies and the vigil tray share the
+         screen with the single control that continues the packet loop. Make
+         that existing primary designation readable before a player scans the
+         unrelated branches. */
+      #deliverButton[data-aftersign-choice-kind="primary"] {
+        border-color: #ffd36a;
+        box-shadow: 0 0 0 3px rgba(255, 211, 106, 0.42);
+        /* Every button is already 750; the continuing control must read
+           heavier than the optional replies beside it. */
+        font-weight: 850;
+      }
+
+      /* #3020: the page scrolls now, so a scrolled-to control keeps a small
+         gap above the phone bottom instead of landing on a sub-pixel edge. */
+      .hud button {
+        scroll-margin-bottom: 8px;
+      }
+
+      /* #3020: each Io remark at io-next-job is its own visible line. */
+      #line > .io-remark {
+        display: block;
+      }
+
+      #line > .io-remark + .io-remark {
+        margin-top: 0.4em;
+      }
+
       /* Keep the Saint Orra decision above the phone safe area rather than
          letting the bottom-anchored HUD clip its final row. This tray is a
          distinct story decision, so it must not share the controls strip
          with stale packet actions while it is offered. */
+      /* #2976: the tray stays IN FLOW after `.controls`. A fixed tray
+         resolves against the transformed .hud/.panel, lands over the
+         controls strip, and intercepts the io-next-job packet-loop taps
+         ("Deliver next packet", "Ask what changed"). The panel scrolls
+         (#2800), so an in-flow tray is still reachable on a phone. */
       #vigilChoice[data-visible="true"] {
-        position: fixed;
-        left: max(12px, env(safe-area-inset-left));
-        right: max(12px, env(safe-area-inset-right));
-        bottom: max(12px, env(safe-area-inset-bottom));
-        z-index: 62;
+        position: relative;
+        margin-top: 12px;
         padding: 12px;
         border: 1px solid rgba(173, 242, 255, 0.32);
         border-radius: 14px;
         background: rgba(5, 14, 25, 0.96);
         box-shadow: 0 0 28px rgba(0, 204, 255, 0.16);
+      }
+
+      #vigilChoice .scroll-cue {
+        display: block;
+        margin: 0 0 8px;
+        color: rgba(190, 232, 255, 0.9);
+        font-size: 12px;
+        letter-spacing: 0.06em;
       }
       /* PR #2653 / #2649: Maud Underbell's Bell Archive card renders its
          name-choice buttons into #episodeOneEnding, another `.hud`
@@ -936,25 +980,17 @@
         will-change: transform;
       }
 
-      /* #2389 touch-target floor. The generic `padding: 11px 14px`
-         on the shared `button` rule leaves text buttons at ~38px tall
-         on a 390px phone — below the WCAG 2.5.5 / Apple HIG 44px
-         minimum, and the exact failure the aftersign-live-verify-
-         controls geometry baseline catches on acknowledge / sound /
-         Start-fresh.
+      /* Story decisions are the player-facing controls in this HUD.
+         Their labels can be short, so padding alone can leave the hit
+         area below the 44px phone touch-target floor. Scope the floor to
+         the story-choice marker rather than every utility button: this
+         includes packet, route, delivery, offered-job, route-risk, and
+         vigil decisions without changing sound or save controls. */
+      button[data-aftersign-tap-choice] {
+        min-height: 44px;
+        min-width: 44px;
+      }
 
-         SCOPED to the three controls the geometry baseline measures.
-         Earlier revision applied `min-width: 44px` on the shared
-         `button` rule; that floor is harmless on the three controls
-         below but ALSO lands on `#offeredJobs button[data-offered-
-         job-id]`, whose labels can be long enough that the min-width
-         is already exceeded by content — EXCEPT the row's flex layout
-         plus the 44px min-width floor pushed total row width past the
-         390px viewport, flunking `aftersign-mloop-two-round
-         .playtest.spec.ts`'s `expectFullyInsidePhone` (right edge 683
-         against width 390). Scoping to IDs keeps the floor exactly
-         where the geometry test asserts it and nowhere else. */
-      #acknowledgeRouteButton,
       #soundButton,
       .slice-save-controls #resetButton {
         min-height: 44px;
@@ -1345,7 +1381,7 @@
          (not inside it) so it never grows the panel the move pad's
          clearance tracks (--aftersign-hud-height). -->
     <div class="sound-control-corner" data-start-gated="true" aria-label="Kiosk sound control">
-      <button id="soundButton" type="button">Toggle kiosk sound</button>
+      <button id="soundButton" type="button">Enable music</button>
     </div>
     <section class="hud" data-start-gated="true" aria-live="polite">
       <div class="panel">
@@ -1426,7 +1462,6 @@
             <span class="route-choice-label">Offered jobs</span>
           </div>
           <button id="deliverButton" type="button" data-aftersign-tap-choice="deliver-packet">Deliver at the blue kiosk</button>
-              <button id="musicButton" type="button" hidden>Mute music</button>
         </div>
         <!-- #2265: ending host sits AFTER .controls so its appearance
              cannot push the job-offer button mid-press (maxTravel <= 6px). -->
@@ -1448,10 +1483,11 @@
              document-level delegate in main.js can route the tap through
              the canonical `choose()` seam a tap-played spec drives. -->
         <div id="vigilChoice" class="route-choice" data-visible="false" aria-label="Choose Saint Orra's vigil action">
-          <span class="route-choice-label">Saint Orra's vigil</span>
+          <span class="route-choice-label">Not the job — or end Episode 1 at Saint Orra's vigil</span>
+          <span class="scroll-cue">Scroll the page to see every choice</span>
           <button id="meetOrraButton" type="button" data-choice-id="meet-orra" data-aftersign-tap-choice="meet-orra">Meet Saint Orra</button>
-          <button id="lightVigilButton" type="button" data-choice-id="light-vigil" data-aftersign-tap-choice="light-vigil">Light the vigil</button>
-          <button id="spareVigilButton" type="button" data-choice-id="spare-vigil" data-aftersign-tap-choice="spare-vigil">Spare the vigil</button>
+          <button id="lightVigilButton" type="button" data-choice-id="light-vigil" data-aftersign-tap-choice="light-vigil">Light the vigil — end Episode 1; Orra remembers the light you kept</button>
+          <button id="spareVigilButton" type="button" data-choice-id="spare-vigil" data-aftersign-tap-choice="spare-vigil">Spare the vigil — end Episode 1; Orra remembers your mercy</button>
         </div>
         <!-- #2225: the slice-save control lives in its own row so a
              mis-aimed thumb cannot wipe the player's run while reaching
@@ -1845,7 +1881,13 @@
             }
           });
           try {
-            mountObserver.observe(document.body, { childList: true, subtree: true });
+            // Job offers only mount beneath this stable tray. Keeping the
+            // observer local prevents unrelated page mutations from
+            // triggering an adoption scan for the rest of the session.
+            var offerSurface = document.getElementById("offeredJobs");
+            if (offerSurface) {
+              mountObserver.observe(offerSurface, { childList: true, subtree: true });
+            }
           } catch (_err) {
             /* no adoption on an exotic DOM — pointerdown path still works */
           }

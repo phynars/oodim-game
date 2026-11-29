@@ -1,6 +1,9 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { enabledControlKeys, expectRevealedControlsInView, playRoute } from "./helpers/route";
+import { nextJob } from "./helpers/routes";
 
 // M4 PLAYTEST gate (#2705): taps-only, phone viewport, served page.
+// #3002: also verifies the focused Unlit Door card after its visible tap.
 //
 // What this adds beyond maud-bell-archive.playtest.spec.ts /
 // maud-bell-archive-fresh-context.spec.ts: those assert only data-* ids.
@@ -33,10 +36,22 @@ function slotUrl(slot: string, playerId: string): string {
   return `/aftersign/?slot=${slot}&player=${playerId}`;
 }
 
+// #3098 / #3128: every tap that reveals controls must bring them into view
+// with no swipe. The check lives once, in helpers/route.ts
+// (expectRevealedControlsInView, also the `revealedInView` play option).
+const seenControls = new WeakMap<Page, Set<string>>();
+
+async function tapRevealed(page: Page, target: ReturnType<Page["locator"]>): Promise<void> {
+  const seen = seenControls.get(page);
+  if (seen) await expectRevealedControlsInView(page, seen);
+  seenControls.set(page, new Set(await enabledControlKeys(page)));
+  await target.tap();
+}
+
 async function tapVisible(page: Page, selector: string): Promise<void> {
   const target = page.locator(selector).first();
   await expect(target).toBeVisible({ timeout: WAIT_MS });
-  await target.tap();
+  await tapRevealed(page, target);
 }
 
 async function tapChoice(page: Page, choiceId: string): Promise<void> {
@@ -65,24 +80,17 @@ async function openFreshContext(browser: Browser, slot: string, playerId: string
 }
 
 // Boot → first delivery → Io's next-job beat, by taps only.
-async function reachNextJob(page: Page): Promise<void> {
-  await waitForBeat(page, "packet-offered");
-  await tapVisible(page, '#offeredJobs button[data-offered-job-id="job-safe-delivery"]');
-  await tapVisible(page, "#packetButton");
-  await waitForBeat(page, "packet-choice");
-  await tapChoice(page, "acknowledge-kiosk");
-  await tapChoice(page, "deliver-packet");
-  await waitForBeat(page, "io-return-recognition");
-  await tapVisible(page, 'button[data-return-reason="blunt"]:not([disabled])');
-  await waitForBeat(page, "return-tone-choice");
-  await tapChoice(page, "ask-for-next-job");
-  await waitForBeat(page, "io-next-job");
+// Opens the URL at Io's next-job offer after a blunt first return (played in
+// CI and on the served replay, seeded in the box).
+async function reachNextJob(page: Page, url: string): Promise<void> {
+  await playRoute(page, url, nextJob("blunt"));
 }
 
 const CASES = [
   {
     label: "A",
     firstTap: "accept-second-packet",
+    vigil: "light-vigil",
     recall: RECALL_TAKE,
     otherRecall: RECALL_ASK,
     episodeOneEndingId: "ending-bell-true",
@@ -98,6 +106,9 @@ const CASES = [
   {
     label: "B",
     firstTap: "ask-what-changed",
+    // #3100: lighting the vigil accepts the red tag (light stays on), so the
+    // light-out record is reached by sparing the vigil instead.
+    vigil: "spare-vigil",
     recall: RECALL_ASK,
     otherRecall: RECALL_TAKE,
     episodeOneEndingId: "ending-light-out",
@@ -123,9 +134,7 @@ test.describe("M4 phone Act II playtest (#2705)", () => {
     const runId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const slot = `m4-2804-skip-${runId}`;
     const playerId = `e2e-m4-2804-skip-${runId}`;
-    await page.goto(slotUrl(slot, playerId), { waitUntil: "load" });
-
-    await reachNextJob(page);
+    await reachNextJob(page, slotUrl(slot, playerId));
     await tapChoice(page, "deliver-packet");
     await waitForBeat(page, "packet-offered");
     await tapVisible(page, '#offeredJobs button[data-offered-job-id="job-night-transfer"]');
@@ -146,13 +155,11 @@ test.describe("M4 phone Act II playtest (#2705)", () => {
       const runId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       const slot = `m4-recall-${scenario.label}-${runId}`;
       const playerId = `e2e-m4-recall-${scenario.label}-${runId}`;
-      await page.goto(slotUrl(slot, playerId), { waitUntil: "load" });
-
-      await reachNextJob(page);
+      await reachNextJob(page, slotUrl(slot, playerId));
       // The path's real first tap on Io's red-tag offer.
       await tapChoice(page, scenario.firstTap);
-      // The vigil tray renders at io-next-job; light-vigil commits Episode 1.
-      await tapChoice(page, "light-vigil");
+      // The vigil tray renders at io-next-job; either vigil tap commits Episode 1.
+      await tapChoice(page, scenario.vigil);
 
       const card = page.locator("#episodeOneEnding [data-ending-id]").first();
       await expect(card).toBeVisible({ timeout: WAIT_MS });
@@ -185,7 +192,7 @@ test.describe("M4 phone Act II playtest (#2705)", () => {
       const redTag = page.locator('button[data-choice-id="carry-red-tag-to-saint-orra"]:not([disabled])');
       await expect(redTag).toBeVisible({ timeout: WAIT_MS });
       await expect(redTag).toHaveText("Carry the red tag to Saint Orra");
-      await redTag.tap();
+      await tapRevealed(page, redTag);
 
       const recall = page.locator("#saintOrraRedTagRecall");
       await expect(recall).toHaveText(scenario.recall, { timeout: WAIT_MS });
@@ -217,17 +224,57 @@ test.describe("M4 phone Act II playtest (#2705)", () => {
       const maudEntry = page.locator(
         'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])',
       );
+      const maudEntryState = page.locator(
+        'button[data-orra-payback-action="carry-name-to-bell-archive"]',
+      );
       await expect(maudEntry).toBeVisible({ timeout: WAIT_MS });
       await expect(maudEntry).toHaveText("Carry the name to the Bell Archive");
-      await maudEntry.tap();
+      // The pending state can last a single frame before the scene is replaced,
+      // so record it with a MutationObserver instead of polling for it.
+      await maudEntryState.evaluate((button) => {
+        const w = window as unknown as { __maudPendingSeen?: boolean };
+        w.__maudPendingSeen = false;
+        const check = () => {
+          const b = button as HTMLButtonElement;
+          if (
+            b.disabled &&
+            b.getAttribute("aria-busy") === "true" &&
+            b.textContent === "Opening Bell Archive…"
+          ) {
+            w.__maudPendingSeen = true;
+          }
+        };
+        new MutationObserver(check).observe(button, {
+          attributes: true,
+          childList: true,
+          characterData: true,
+          subtree: true,
+        });
+      });
+      await tapRevealed(page, maudEntry);
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () => (window as unknown as { __maudPendingSeen?: boolean }).__maudPendingSeen,
+          ),
+        )
+        .toBe(true);
 
       const maud = page.locator('[data-beat="maud-bell-archive"]');
       await expect(maud).toBeVisible({ timeout: WAIT_MS });
       await expect(maud).toContainText(MAUD_TITLE);
       await expect(maud).toContainText(MAUD_PROMPT);
       const nameButton = page.locator(`button[data-maud-name-choice="${scenario.maudChoice}"]`);
+      // Carrying the name reveals this row. It must be tappable without a
+      // manual phone swipe, not merely present in the DOM.
+      await expect
+        .poll(async () => {
+          const bounds = await nameButton.boundingBox();
+          return !!bounds && bounds.y >= 0 && bounds.y + bounds.height <= PHONE_VIEWPORT.height;
+        }, { message: "revealed Bell Archive name choice is fully inside the phone viewport", timeout: WAIT_MS })
+        .toBe(true);
       const tappedName = await nameButton.textContent();
-      await nameButton.tap();
+      await tapRevealed(page, nameButton);
 
       const ending = page.locator(`[data-ending-id="${scenario.endingId}"]`);
       await expect(ending).toBeVisible({ timeout: WAIT_MS });
@@ -250,9 +297,7 @@ test.describe("M4 phone Act II playtest (#2705)", () => {
       const runId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       const slot = `m4-bell-${scenario.label}-${runId}`;
       const playerId = `e2e-m4-bell-${scenario.label}-${runId}`;
-      await page.goto(slotUrl(slot, playerId), { waitUntil: "load" });
-
-      await reachNextJob(page);
+      await reachNextJob(page, slotUrl(slot, playerId));
       await tapChoice(page, "accept-second-packet");
       await tapChoice(page, "deliver-packet");
       await waitForBeat(page, "packet-offered");
@@ -280,29 +325,23 @@ test.describe("M4 phone Act II playtest (#2705)", () => {
         "archive control renders after Orra's need line",
       ).toBe(true);
       await expect(payback).toHaveText("Carry the name to the Bell Archive");
-      await payback.tap();
+      await tapRevealed(page, payback);
 
       const maud = page.locator('[data-beat="maud-bell-archive"]');
       await expect(maud).toBeVisible({ timeout: WAIT_MS });
       await expect(maud).toContainText(MAUD_TITLE);
       await expect(maud).toContainText(MAUD_PROMPT);
 
-      // #2800: the card itself must fit the phone viewport (top edge
-      // reachable, not pushed above y=0 by the bottom-anchored HUD) and
-      // be a touch-scrollable container. On main the panel is unbounded,
-      // so its top sits above the viewport and this fails.
+      // #2800 / #3020: the card's top must stay reachable. Since #3020 the
+      // page scrolls (no nested-card swipe), so the card's top edge is at
+      // or below the document top — reachable by scrolling the page up.
       const panel = page.locator(".hud .panel");
       await expect
         .poll(async () => {
-          const box = await panel.boundingBox();
-          return box ? box.y >= 0 && box.y + box.height <= PHONE_VIEWPORT.height + 1 : false;
-        }, { message: "dialogue card fits inside the 390×844 viewport", timeout: WAIT_MS })
+          return panel.evaluate((el) => el.getBoundingClientRect().top + window.scrollY >= 0);
+        }, { message: "dialogue card top is reachable by page scroll", timeout: WAIT_MS })
         .toBe(true);
-      const panelStyle = await panel.evaluate((el) => {
-        const cs = getComputedStyle(el);
-        return { overflowY: cs.overflowY, touchAction: cs.touchAction };
-      });
-      expect(["auto", "scroll"]).toContain(panelStyle.overflowY);
+      await expect(panel).toHaveCSS("overflow-y", "visible");
 
       const nameButtons = page.locator("button[data-maud-name-choice]");
       await expect(nameButtons).toHaveCount(3, { timeout: WAIT_MS });
@@ -330,7 +369,7 @@ test.describe("M4 phone Act II playtest (#2705)", () => {
       const nameButton = page.locator(`button[data-maud-name-choice="${scenario.maudChoice}"]`);
       await expect(nameButton).toBeEnabled({ timeout: WAIT_MS });
       const tappedName = await nameButton.textContent();
-      await nameButton.tap();
+      await tapRevealed(page, nameButton);
 
       const ending = page.locator(`[data-ending-id="${scenario.endingId}"]`);
       await expect(ending).toBeVisible({ timeout: WAIT_MS });
@@ -344,51 +383,66 @@ test.describe("M4 phone Act II playtest (#2705)", () => {
       const unlitDoor = ending.locator('button[data-choice-id="open-unlit-door"]');
       await expect(unlitDoor).toBeVisible({ timeout: WAIT_MS });
       await expect(unlitDoor).toHaveText("Go to the Unlit Door");
-      await unlitDoor.tap();
+      await tapRevealed(page, unlitDoor);
       await expect(ending).toHaveAttribute("data-unlit-door-open", "true");
-      await expect(ending).toContainText(tappedName || "");
-      await expect(ending).toContainText(scenario.doorDialogue);
+      const doorCard = page.locator(`[data-ending-id="${scenario.endingId}"]`);
 
-      const bellOutcome = ending.locator(".episode-one-ending__outcome");
-      await expect(bellOutcome).toContainText(`The bell rings for ${tappedName || ""}.`);
-      await expect
-        .poll(async () => {
-          const bounds = await bellOutcome.boundingBox();
-          return !!bounds && bounds.y >= 0 && bounds.y + bounds.height <= PHONE_VIEWPORT.height;
-        }, { message: "bell recipient line fully inside the viewport after a name tap", timeout: WAIT_MS })
-        .toBe(true);
-      // #2824 (playtest 6: "the last two lines need a swipe"): the WHOLE
-      // ending card — through its last line, the district light — must be
-      // inside the bounded HUD panel's visible box and the phone viewport,
-      // with no player scroll. On main only the outcome line was scrolled
-      // into view, leaving the dialogue + light lines below the panel fold.
-      await expect
-        .poll(async () => ending.evaluate((el) => {
-          const panel = el.closest(".panel");
-          const last = el.querySelector(".episode-one-ending__light");
-          if (!panel || !last) return "missing panel or last line";
-          const p = panel.getBoundingClientRect();
-          const c = el.getBoundingClientRect();
-          const l = last.getBoundingClientRect();
-          const bottomLimit = Math.min(p.bottom, window.innerHeight) + 1;
-          if (c.height <= 0) return "card has no height";
-          if (c.top < p.top - 1) return `card top ${c.top} above panel top ${p.top}`;
-          if (l.bottom > bottomLimit) return `last line bottom ${l.bottom} below fold ${bottomLimit}`;
-          if (c.bottom > bottomLimit) return `card bottom ${c.bottom} below fold ${bottomLimit}`;
-          return "fits";
-        }), { message: "whole Act II ending card, last line included, fits without a swipe", timeout: WAIT_MS })
-        .toBe("fits");
+      await test.step("shows The Unlit Door instead of the Bell Archive after the visible door tap", async () => {
+        await expect(doorCard).toContainText("The Unlit Door");
+        await expect(doorCard).not.toContainText("Act II — Bell Archive");
+      });
+      await test.step("renders only the three door choices on the opened door card", async () => {
+        await expect(doorCard.locator('button[data-choice-id]:not([data-choice-id="open-unlit-door"])')).toHaveCount(3);
+        await expect(doorCard).not.toContainText("Carry the name to the Bell Archive");
+        await expect(doorCard).not.toContainText("Red tag — Saint Orra");
+        await expect(doorCard.locator("[data-maud-name-choice]")).toHaveCount(0);
+      });
+      await test.step("describes every door choice and names the private lie", async () => {
+        const consequences = doorCard.locator(".maud-bell-archive__door-consequence");
+        await expect(consequences).toHaveCount(3);
+        await expect(consequences.nth(1)).toContainText(`false name Mara Vell in ${tappedName || ""}'s record`);
+      });
+      await test.step("keeps three 44px door choices and descriptions inside the phone card", async () => {
+        const choices = doorCard.locator('button[data-choice-id]:not([data-choice-id="open-unlit-door"])');
+        await expect(choices).toHaveCount(3);
+        for (let index = 0; index < 3; index += 1) {
+          const choice = choices.nth(index);
+          const consequence = doorCard.locator(".maud-bell-archive__door-consequence").nth(index);
+          await expect(choice).toBeVisible();
+          await expect(consequence).toBeVisible();
+          await expect
+            .poll(async () => choice.evaluate((el) => {
+              const card = el.closest("[data-unlit-door-open]");
+              const button = el.getBoundingClientRect();
+              const cardBounds = card?.getBoundingClientRect();
+              const consequenceBounds = el.parentElement?.querySelector(".maud-bell-archive__door-consequence")?.getBoundingClientRect();
+              return !!cardBounds && !!consequenceBounds && button.height >= 44 && button.top >= cardBounds.top && consequenceBounds.bottom <= cardBounds.bottom;
+            }), { message: `door choice ${index} and consequence stay inside the card`, timeout: WAIT_MS })
+            .toBe(true);
+        }
+      });
+
+      await test.step("keeps the official record through a visible door tap and names this archive outcome in Io's recap", async () => {
+        const officialRecord = doorCard.locator('button[data-choice-id="keep-official-record"]');
+        await expect(officialRecord).toBeVisible();
+        await tapRevealed(page, officialRecord);
+        const ioFinal = doorCard.locator("[data-io-final-id]");
+        await expect(ioFinal).toContainText(tappedName || "");
+        await expect(ioFinal).toContainText(scenario.endingLight === "District light: lit" ? "stays lit" : "goes out");
+      });
 
       const { context, page: returning } = await openFreshContext(browser, slot, playerId);
       try {
         const restored = returning.locator(`[data-ending-id="${scenario.endingId}"]`);
         await expect(restored).toBeVisible({ timeout: WAIT_MS });
-        // The door was opened before reload, so the restored card is the
-        // named Unlit Door screen (#2904 AC-1), not the Act II title.
-        await expect(restored).toHaveAttribute("data-unlit-door-open", "true");
-        await expect(restored).toContainText("Unlit Door");
-        await expect(restored).not.toContainText("Act II — Bell Archive");
-        await expect(restored).toContainText(scenario.endingLine);
+        // The visible official-record tap commits the ending; reload restores
+        // that committed card rather than the pre-choice Unlit Door controls.
+        await expect(restored).toHaveAttribute("data-door-choice", "keep-official-record");
+        await expect(restored).toContainText("End of Episode 1");
+        await expect(restored.locator("[data-io-final-id]")).toContainText(tappedName || "");
+        await expect(restored.locator("[data-io-final-id]")).toContainText(scenario.endingLight === "District light: lit" ? "stays lit" : "goes out");
+        await expect(restored.locator('button[data-choice-id]:not([data-choice-id="open-unlit-door"])')).toHaveCount(0);
+        await expect(restored.locator(".maud-bell-archive__door-consequence")).toHaveCount(0);
         await expect(returning.locator("[data-maud-name-choice]")).toHaveCount(0);
       } finally {
         await context.close();

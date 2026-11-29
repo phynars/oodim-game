@@ -69,9 +69,10 @@ test.describe("AFTERSIGN live-verify control and save path", () => {
     // tap the label flips to its past-tense receipt — the player sees
     // "You listened" over the warm selected tile. The TEXT is the
     // receipt; the inline bg/border + aria-pressed are the state. The
-    // sound tile below is different (#2959): it keeps one stable action
-    // label "Toggle kiosk sound", sits outside the story choice group,
-    // and deliberately exposes no pressed state.
+    // sound tile below is different: once the offered job unlocks music,
+    // it exposes the current action ("Mute music" / "Unmute music"),
+    // sits outside the story choice group, and deliberately exposes no
+    // pressed state.
     const acknowledge = page.locator("#acknowledgeRouteButton");
     await expect(acknowledge).toBeVisible({ timeout: WAIT_MS });
     await expect(acknowledge).toHaveText("I listened");
@@ -84,7 +85,7 @@ test.describe("AFTERSIGN live-verify control and save path", () => {
     await sound.tap();
     await expect(sound).toHaveAttribute("data-kiosk-sound-selected", "true");
     await expect(sound).not.toHaveAttribute("aria-pressed", "true");
-    await expect(sound).toHaveText("Toggle kiosk sound");
+    await expect(sound).toHaveText("Unmute music");
     await expect(page.locator(".controls #soundButton")).toHaveCount(0);
 
     // The reset control is isolated into its own `.slice-save-controls`
@@ -111,6 +112,26 @@ test.describe("AFTERSIGN live-verify control and save path", () => {
       page.locator('[data-beat-id="packet-offered"]'),
       "Start fresh must be tappable — slice-save-controls row needs pointer-events: auto",
     ).toBeVisible({ timeout: WAIT_MS });
+    await expect(
+      sound,
+      "Start fresh must restore the same Enable music affordance shown at boot",
+    ).toHaveText("Enable music");
+    // #3093 F2: the label alone is set by the same call as the reset, so
+    // also prove the runtime agrees and that tapping the button does what
+    // it says. Music was muted before reset; the tap must enable it
+    // (playing, unmuted) — not toggle a still-running voice.
+    const audio = () =>
+      page.evaluate(() => {
+        const a = (window as unknown as { __game?: { _runtime?: { audio?: Record<string, unknown> } } })
+          .__game?._runtime?.audio ?? {};
+        return { musicStarted: a.musicStarted, musicMuted: a.musicMuted };
+      });
+    await expect.poll(audio, { timeout: WAIT_MS }).toEqual({ musicStarted: false, musicMuted: false });
+    await sound.tap();
+    await expect(sound, "Enable music must start music, not mute it").toHaveText("Mute music", {
+      timeout: WAIT_MS,
+    });
+    await expect.poll(audio, { timeout: WAIT_MS }).toEqual({ musicStarted: true, musicMuted: false });
   });
 
   test("phone taps reach the acknowledgement HUD button as touch pointers", async ({ page }) => {
@@ -188,6 +209,21 @@ test.describe("AFTERSIGN live-verify control and save path", () => {
         box!.height,
         `${name} height must meet the ${MIN_TOUCH_PX}px touch minimum`,
       ).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
+    }
+
+    // The marker is the runtime contract for every player story decision.
+    // Check all choices rendered at this beat instead of duplicating a list
+    // of IDs that would miss a new branch.
+    const choices = page.locator('button[data-aftersign-tap-choice]:visible');
+    const choiceCount = await choices.count();
+    expect(choiceCount, "packet-choice must render player story decisions").toBeGreaterThan(0);
+    for (let index = 0; index < choiceCount; index += 1) {
+      const box = await choices.nth(index).boundingBox();
+      expect(box, `story choice ${index} must have a rendered hit area`).not.toBeNull();
+      expect(box!.width, `story choice ${index} width must meet the ${MIN_TOUCH_PX}px touch minimum`).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
+      expect(box!.height, `story choice ${index} height must meet the ${MIN_TOUCH_PX}px touch minimum`).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
+      expect(box!.x, `story choice ${index} must not overflow the left phone edge`).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width, `story choice ${index} must not overflow the 390px phone edge`).toBeLessThanOrEqual(PHONE_VIEWPORT.width);
     }
 
     const pairs: Array<[keyof typeof selectors, keyof typeof selectors]> = [

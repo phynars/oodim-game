@@ -5,10 +5,27 @@ const ANSWER_COPY = Object.freeze({
   refuse: "Niko: You refused the shortcut. The long way cost time, but not your name.",
 });
 
+// #3055 — the Unaddressed Child's two tappable answers. The ids are the
+// durable values whitelisted in persistence.js and in main.js's restore.
+const UNADDRESSED_CHILD_ANSWER_COPY = Object.freeze({
+  "i-dont-know": "I don't know.",
+  "i-know-where-to-begin": "I know where to begin.",
+});
+
+const UNADDRESSED_CHILD_RESPONSE_COPY = Object.freeze({
+  "i-dont-know": "Unaddressed Child: Then we begin by listening together.",
+  "i-know-where-to-begin": "Unaddressed Child: Then show me the first door.",
+});
+
 export const resolveEpisodeTwoActOneEnding = ({ story, delivery } = {}) => {
   const job = episodeTwoJobForStory(story);
   const answer = story?.nikoShortcutAnswer;
-  if (!job || delivery?.id !== job.deliveryId || !ANSWER_COPY[answer]) return null;
+  if (
+    !job
+    || story?.episodeTwoAcceptedJobId !== job.id
+    || delivery?.id !== job.deliveryId
+    || !ANSWER_COPY[answer]
+  ) return null;
   return Object.freeze({
     id: "episode-two-act-one",
     jobName: job.name,
@@ -17,12 +34,120 @@ export const resolveEpisodeTwoActOneEnding = ({ story, delivery } = {}) => {
   });
 };
 
+// #3032 — stable beat ids that durably mark the Act II opening after the
+// player taps Continue to Act II from the Act I ending card. Persistence
+// stores `state.scene.beat`, and `restoreFlagshipBeat` passes unlisted beat
+// ids through, so these survive reload without a new migration entry.
+export const ACT_TWO_OPENING_BEATS = Object.freeze({
+  take: "episode-two-act-two-take-opening",
+  refuse: "episode-two-act-two-refuse-opening",
+});
+
+const ACT_TWO_OPENING_COPY = Object.freeze({
+  take: "Act II — The clerk's lamp stays lit. Niko's shortcut bought you one quiet door.",
+  refuse: "Act II — The long way is still under your shoes. Niko lets your name arrive before you do.",
+});
+
+export const ACT_TWO_OPENING_CONTINUATION = "episode-two-act-two-opening";
+
+/**
+ * Resolves the Act II opening that the current beat + story should render.
+ * The beat is the source of truth: the stable Act II beat id decides that
+ * an opening renders, and `story.nikoShortcutAnswer` decides which one.
+ */
+export const actTwoOpeningForStory = ({ beat, story } = {}) => {
+  const answer = story?.nikoShortcutAnswer;
+  if (beat !== ACT_TWO_OPENING_BEATS[answer]) return null;
+  const unaddressedChildAnswer = UNADDRESSED_CHILD_ANSWER_COPY[story?.unaddressedChildAnswer]
+    ? story.unaddressedChildAnswer
+    : null;
+  return Object.freeze({ id: beat, answer, copy: ACT_TWO_OPENING_COPY[answer], unaddressedChildAnswer });
+};
+
+export const renderEpisodeTwoActTwoOpening = (doc, opening, onUnaddressedChildAnswer) => {
+  const host = doc?.getElementById("episodeOneEnding");
+  if (!host || !opening) return null;
+  const childAnswer = UNADDRESSED_CHILD_ANSWER_COPY[opening.unaddressedChildAnswer]
+    ? opening.unaddressedChildAnswer
+    : null;
+  const childState = childAnswer ?? "unanswered";
+  // Called once per frame by lineForBeat — keep the rendered card stable so
+  // repeated calls don't detach it between the current frame and the next.
+  const existing = host.querySelector?.(`[data-act-two-opening-id="${opening.id}"]`);
+  if (existing && existing.getAttribute("data-unaddressed-child-state") === childState) return existing;
+  host.replaceChildren();
+  host.setAttribute("data-continuation", ACT_TWO_OPENING_CONTINUATION);
+  const card = doc.createElement("section");
+  card.setAttribute("data-act-two-opening-id", opening.id);
+  card.setAttribute("data-niko-shortcut-answer", opening.answer);
+  card.setAttribute("data-unaddressed-child-state", childState);
+  const title = doc.createElement("strong");
+  title.textContent = "Episode 2 — Act II";
+  const copy = doc.createElement("p");
+  copy.textContent = opening.copy;
+  const child = doc.createElement("div");
+  child.setAttribute("data-npc", "unaddressed-child");
+  if (childAnswer) {
+    const response = doc.createElement("p");
+    response.setAttribute("data-unaddressed-child-response", "true");
+    response.textContent = UNADDRESSED_CHILD_RESPONSE_COPY[childAnswer];
+    const endCard = doc.createElement("p");
+    endCard.setAttribute("data-act-two-end-card", "true");
+    endCard.textContent = `Act II complete. Shortcut answer: ${opening.answer}. Unaddressed Child: Where do you begin? Your answer: ${UNADDRESSED_CHILD_ANSWER_COPY[childAnswer]}`;
+    const continuation = doc.createElement("p");
+    continuation.setAttribute("data-act-two-continuation", "to-be-continued");
+    continuation.textContent = "To be continued — this chapter is complete.";
+    const review = doc.createElement("button");
+    review.type = "button";
+    review.textContent = "Review this chapter";
+    review.setAttribute("data-act-two-continuation", "review-chapter");
+    review.style.pointerEvents = "auto";
+    review.style.minHeight = "44px";
+    review.addEventListener("click", () => {
+      review.textContent = `Chapter review: Shortcut answer: ${opening.answer}. Your answer: ${UNADDRESSED_CHILD_ANSWER_COPY[childAnswer]}`;
+      review.setAttribute("aria-pressed", "true");
+    });
+    child.append(response, endCard, continuation, review);
+  } else {
+    const question = doc.createElement("p");
+    question.textContent = "Unaddressed Child: Where do you begin?";
+    child.append(question);
+    for (const [answerId, label] of Object.entries(UNADDRESSED_CHILD_ANSWER_COPY)) {
+      const choice = doc.createElement("button");
+      choice.type = "button";
+      choice.textContent = answerId === "i-know-where-to-begin"
+        ? opening.answer === "take" ? "I know where to begin by the quiet door." : "I know where to begin the long way."
+        : label;
+      choice.setAttribute("data-unaddressed-child-answer", answerId);
+      choice.style.pointerEvents = "auto";
+      choice.style.minHeight = "44px";
+      choice.addEventListener("click", () => onUnaddressedChildAnswer?.(answerId));
+      child.append(choice);
+    }
+  }
+  card.append(title, copy, child);
+  host.append(card);
+  doc.getElementById("line")?.replaceChildren();
+  return card;
+};
+
 export const renderEpisodeTwoActOneEnding = (doc, ending, onContinue) => {
   if (!doc || !ending) return null;
   const host = doc.getElementById("episodeOneEnding");
   if (!host) return null;
+  // Once the player has advanced to the Act II opening, keep that card
+  // across the per-frame lineForBeat rebuild attempts.
+  if (host.getAttribute?.("data-continuation") === ACT_TWO_OPENING_CONTINUATION) {
+    return host.querySelector?.("[data-act-two-opening-id]") ?? host;
+  }
+  // #3055: the Act I card must rebuild once the Child's answer lands so
+  // the card names it. Without the state gate, the per-frame render keeps
+  // the unanswered variant forever.
+  const childState = ending.unaddressedChildAnswer ?? "unanswered";
   const existing = host.querySelector?.(`[data-ending-id="${ending.id}"]`);
-  if (existing) return existing;
+  if (existing && existing.getAttribute?.("data-unaddressed-child-state") === childState) {
+    return existing;
+  }
   host.replaceChildren();
   host.setAttribute("data-continuation", "episode-two-act-one-ending");
   const card = doc.createElement("section");
@@ -30,6 +155,8 @@ export const renderEpisodeTwoActOneEnding = (doc, ending, onContinue) => {
   card.setAttribute("data-ending-id", ending.id);
   card.setAttribute("data-episode-two-job", ending.jobName);
   card.setAttribute("data-niko-shortcut-answer", ending.answer);
+  card.setAttribute("data-niko-shortcut-selected", "true");
+  card.setAttribute("data-unaddressed-child-state", childState);
   const title = doc.createElement("strong");
   title.textContent = "Episode 2 — Act I";
   const job = doc.createElement("p");
@@ -39,11 +166,11 @@ export const renderEpisodeTwoActOneEnding = (doc, ending, onContinue) => {
   answer.setAttribute("data-npc", "niko-thread");
   const continueButton = doc.createElement("button");
   continueButton.type = "button";
-  continueButton.textContent = "Return to the Night Post kiosk";
-  continueButton.setAttribute("data-episode-two-next-step", "night-post-kiosk");
-  continueButton.addEventListener("click", () => {
-    onContinue?.();
-  });
+  continueButton.textContent = "Continue to Act II";
+  continueButton.setAttribute("data-episode-two-next-step", "act-two-continuation");
+  continueButton.style.pointerEvents = "auto";
+  continueButton.style.minHeight = "44px";
+  continueButton.addEventListener("click", () => onContinue?.());
   card.append(title, job, answer, continueButton);
   host.append(card);
   const line = doc.getElementById("line");

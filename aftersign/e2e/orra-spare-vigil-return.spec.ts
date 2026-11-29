@@ -3,6 +3,8 @@ import { performPacketGesture } from "./helpers/packetGesture";
 
 const WAIT_MS = 60_000;
 
+test.use({ viewport: { width: 390, height: 844 } });
+
 async function waitForVersion(page: Page): Promise<void> {
   await page.waitForFunction(
     () => (window as unknown as { __game?: { version?: number } }).__game?.version === 1,
@@ -35,7 +37,20 @@ async function playToSpareVigil(page: Page): Promise<void> {
   await tapChoice(page, "ask-for-next-job");
   await waitForBeat(page, "io-next-job");
   await tapChoice(page, "accept-second-packet");
-  await tapChoice(page, "spare-vigil");
+  // The visible vigil actions must commit their distinct labeled outcomes.
+  // The phone viewport assertion guards the original report: neither button
+  // may extend below the screen.
+  const light = page.locator('button[data-choice-id="light-vigil"]:not([disabled])').first();
+  const spare = page.locator('button[data-choice-id="spare-vigil"]:not([disabled])').first();
+  await expect(light).toBeVisible({ timeout: WAIT_MS });
+  await expect(spare).toBeVisible({ timeout: WAIT_MS });
+  await expect(light).toHaveText("Light the vigil — end Episode 1; Orra remembers the light you kept");
+  await expect(spare).toHaveText("Spare the vigil — end Episode 1; Orra remembers your mercy");
+  await expect(light).not.toHaveText(await spare.textContent());
+  const spareBox = await spare.boundingBox();
+  expect(spareBox).not.toBeNull();
+  expect((spareBox?.y ?? Infinity) + (spareBox?.height ?? Infinity)).toBeLessThanOrEqual(844);
+  await spare.click();
 }
 
 // Contract change (#2568): the spare-vigil ending is terminal. After
@@ -50,7 +65,10 @@ test("served spare-vigil ending survives reload as a terminal ending", async ({ 
   const ending = page.locator("#episodeOneEnding [data-ending-id]").first();
   await expect(ending).toBeVisible({ timeout: WAIT_MS });
   const endingId = await ending.getAttribute("data-ending-id");
-  expect(endingId).toBeTruthy();
+  await expect(ending).toHaveAttribute("data-ending-id", "ending-vigil-spared");
+  await expect(ending).toHaveAttribute("data-ending-cause", "vigil-spared");
+  await expect(ending).toContainText("Saint Orra remembers your mercy");
+  await expect(ending).toContainText("South district light: out");
 
   await page.reload({ waitUntil: "load" });
   await waitForVersion(page);
