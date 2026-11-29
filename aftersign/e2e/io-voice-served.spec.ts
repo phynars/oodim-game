@@ -67,6 +67,7 @@ import { IO_ROUTE_MEMORY_LINES } from "../../apps/web/src/aftersign/ioReturningS
 // #2511 — first-scene route-return selector; the served
 // `#ioRouteReturnLine` paragraph renders its `skippedReturn` entry.
 import { getAftersignIoRouteReturnLine } from "../../apps/web/src/aftersign/ioFirstSceneDialogue.ts";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const SEALED_OUTCOME_KEY = "sealed" as const;
 const OPENED_OUTCOME_KEY = "opened" as const;
@@ -337,6 +338,7 @@ test.describe("AFTERSIGN Io route-memory truth (phone tap)", () => {
     await page.locator("#packetButton").tap();
     await waitForBeat(page, "packet-choice");
     await page.locator('[data-choice-id="deliver-packet"]').tap();
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await expect(page.getByText("You found the box anyway", { exact: false })).toHaveCount(0);
     await expect(page.locator("#ioRouteReturnLine")).toHaveCount(0);
@@ -352,6 +354,7 @@ test.describe("AFTERSIGN Io route-memory truth (phone tap)", () => {
     await page.locator("#packetButton").tap();
     await waitForBeat(page, "packet-choice");
     await page.locator('[data-choice-id="deliver-packet"]').tap();
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await expect(page.getByText("You found the box anyway", { exact: false })).toHaveCount(0);
     await expect(page.locator("#ioRouteReturnLine")).toHaveCount(0);

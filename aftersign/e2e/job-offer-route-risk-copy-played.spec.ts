@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN #1551 — M-LOOP-E1: the served offer's route + risk copy
 // must be VISIBLE and must DIVERGE between the first run and the
@@ -123,6 +124,7 @@ test.describe("AFTERSIGN job-offer route/risk copy — played divergence (#1551)
     await waitForBeat(page, "packet-choice");
     await tapChoice(page, "acknowledge-kiosk");
     await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await tapReturnReason(page, "blunt");
     await waitForBeat(page, "return-tone-choice");

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const PHONE_VIEWPORT = { width: 390, height: 844 } as const;
 const WAIT_MS = 15_000;
@@ -19,6 +20,7 @@ async function reachRedTagHandoff(page: Page): Promise<void> {
   await waitForBeat(page, "packet-choice");
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await page.locator('button[data-return-reason="blunt"]:not([disabled])').tap();
   await waitForBeat(page, "return-tone-choice");
@@ -44,6 +46,7 @@ test.describe("AFTERSIGN red-tag handoff", () => {
     const delivery = page.locator('button[data-choice-id="deliver-packet"]:not([disabled])');
     await expect(delivery).toHaveText("Deliver red tag to Saint Orra");
     await delivery.tap();
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await expect(page.locator("body")).toContainText("red tag reached Saint Orra");
   });

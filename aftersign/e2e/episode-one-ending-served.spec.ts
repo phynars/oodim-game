@@ -2,6 +2,7 @@ import { expect, test, type Page, type Locator } from "@playwright/test";
 
 import { performPacketGesture } from "./helpers/packetGesture";
 import { recordSaveRequests, waitForLandedClear } from "./helpers/saveRequests";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN M3-E1 (#2261) — Episode 1 ending beats A/B must be
 // REACHABLE through the real served funnel at 390×844 and each path
@@ -307,6 +308,7 @@ async function runToEnding(
   await tapChoice(page, "deliver-packet");
 
   await waitForBeat(page, "packet-delivered");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
 
   await tapReturnTone(page, "kind");
@@ -374,6 +376,7 @@ test("taking the second packet visibly retires Take while leaving its next steps
   await waitForBeat(page, "packet-choice");
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await tapReturnTone(page, "kind");
   await waitForBeat(page, "return-tone-choice");
@@ -399,6 +402,7 @@ test("asking what changed retires that button but keeps the red tag takeable (#2
   await waitForBeat(page, "packet-choice");
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await tapReturnTone(page, "kind");
   await waitForBeat(page, "return-tone-choice");
@@ -436,6 +440,7 @@ test("asking what changed then lighting the vigil visibly ends Episode 1 with th
   await waitForBeat(page, "packet-choice");
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await tapReturnTone(page, "kind");
   await waitForBeat(page, "return-tone-choice");
@@ -788,6 +793,7 @@ test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
     await page.locator("#packetButton").click();
     await tapChoice(page, "skip-kiosk-acknowledge");
     await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await expect(page.locator("#line")).toHaveText(
       "I don't know your pattern yet. Stand where the rain can see you.",

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { clearLocalStorage } from "./clearLocalStorage";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // Opt-in production harness. Default aftersign/playwright.config.ts targets
 // the local vite preview (baseURL http://localhost:4374/aftersign/); this
@@ -118,6 +119,7 @@ test.describe("production durable authority", () => {
     await tapChoice(page, "acknowledge-kiosk");
     await tapChoice(page, "deliver-packet");
 
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await page.locator('button[data-return-reason="blunt"]:not([disabled])').tap();
     await waitForBeat(page, "return-tone-choice");

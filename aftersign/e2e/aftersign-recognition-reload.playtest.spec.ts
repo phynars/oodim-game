@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Locator } from "@playwright/test";
 
 import { expectedIoRecognitionLine } from "../src/ioRecognitionDialogue";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // Playtest: after a phone-player reload, the story restores DIRECTLY to
 // `io-return-recognition` with the correct returning-tier line + the
@@ -165,6 +166,7 @@ test.describe("AFTERSIGN recognition reload playtest", () => {
     await tapChoice(page, "deliver-packet");
     await waitForBeat(page, "packet-delivered");
 
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     const deepLine = expectedIoRecognitionLine("sealed", true);
     await expect(page.locator("#line")).toHaveText(deepLine, { timeout: WAIT_MS });

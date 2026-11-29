@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { performPacketGesture } from "./helpers/packetGesture.js";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // #2754 (story #2726) fail-to-pass: a completed Act II ending — outcome
 // (lit / out) AND the name shown with it — is restored from the
@@ -41,6 +42,7 @@ async function reachOrraPayback(page: Page, firstPacket: "sealed" | "opened" = "
   await waitForBeat(page, "packet-choice");
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await tapVisible(page, 'button[data-return-reason="blunt"]:not([disabled])');
   await waitForBeat(page, "return-tone-choice");
@@ -59,6 +61,7 @@ async function reachOrraPayback(page: Page, firstPacket: "sealed" | "opened" = "
   await waitForBeat(page, "packet-choice");
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
 }
 

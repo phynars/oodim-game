@@ -5,6 +5,7 @@ import {
   PACKET_RECALL_LINE_ID,
 } from "../../apps/web/src/aftersign/aftersignPacketRecallRender.ts";
 import { ROUTE_RISK_CHOICE_LOCK_MS } from "../../apps/web/src/aftersign/routeRiskChoiceIntent.ts";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN #2401 / #2458 / #2791 — a fresh player reaches BOTH failed-route
 // recalls through normal taps alone, with no seeded save. Supersedes
@@ -105,6 +106,7 @@ async function waitOutChoiceLock(page: Page): Promise<void> {
 async function playLoopToNextOffer(page: Page): Promise<void> {
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await tapReturnReason(page, "blunt");
   await waitForBeat(page, "return-tone-choice");

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { recordSaveRequests, waitForLandedSave } from "./helpers/saveRequests";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN reload after "Ask for next job" (#2267, live-verify by Soren).
 //
@@ -76,6 +77,7 @@ async function reachNextJobFromBoot(page: Page): Promise<void> {
 
   // Deliver packet → io-return-recognition.
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
 
   // Return tone — pick the blunt reason (same as the sibling spec).

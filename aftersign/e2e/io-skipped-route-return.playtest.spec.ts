@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { expectedIoRecognitionLine } from "../src/ioRecognitionDialogue";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // #2511 — served WebGL playtest: a player who taps
 // `skip-kiosk-acknowledge` and delivers the packet reaches
@@ -49,6 +50,7 @@ async function playToRecognition(page: Page, kioskChoice: string): Promise<void>
   await tapChoice(page, kioskChoice);
   await tapChoice(page, "deliver-packet");
   await waitForBeat(page, "packet-delivered");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
 }
 
