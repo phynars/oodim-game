@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { deliverAndReturnToIo } from "./helpers/returnToIo";
 
 // AFTERSIGN phone-tap progression spec (#1232).
 //
@@ -77,13 +78,8 @@ test.describe("AFTERSIGN phone tap progression via visible DOM selectors", () =>
     // Second deliberate kiosk action (visible route-memory buttons),
     // then deliver — both via the stamped choice ids.
     await tapChoice(page, "acknowledge-kiosk");
-    await tapChoice(page, "deliver-packet");
-    await waitForBeat(page, "packet-delivered");
+    await deliverAndReturnToIo(page);
 
-    // deliverPacket() auto-advances to the recognition beat after the
-    // beat envelope closes (~1180ms) — no player input exists or is
-    // needed here; just wait for the beat stamp to flip.
-    await waitForBeat(page, "io-return-recognition");
     await tapChoice(page, "choose-return-tone");
 
     await waitForBeat(page, "return-tone-choice");
