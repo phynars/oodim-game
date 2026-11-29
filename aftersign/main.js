@@ -4894,9 +4894,28 @@ const choose = async (choiceId) => {
 
   if (choiceId === "carry-red-tag-to-saint-orra") {
     if (!state.story.endingId || state.player.redTagDeliveredToSaintOrra) return;
+    // A durable save can take a network round-trip. Commit the visible control
+    // first so a tap has immediate feedback and cannot submit twice.
+    const carryControl = document.querySelector(
+      'button[data-choice-id="carry-red-tag-to-saint-orra"]',
+    );
+    if (carryControl instanceof HTMLButtonElement) {
+      carryControl.disabled = true;
+      carryControl.setAttribute("aria-busy", "true");
+      carryControl.setAttribute("data-pending", "true");
+    }
     state.player.redTagDeliveredToSaintOrra = true;
     markStateDirty();
-    await forceSave();
+    try {
+      await forceSave();
+    } catch (error) {
+      if (carryControl instanceof HTMLButtonElement) {
+        carryControl.disabled = false;
+        carryControl.removeAttribute("aria-busy");
+        carryControl.removeAttribute("data-pending");
+      }
+      throw error;
+    }
     renderSaintOrraEndingRecall();
     publishState();
     return;
