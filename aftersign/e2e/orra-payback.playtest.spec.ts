@@ -278,38 +278,16 @@ test.describe("Saint Orra payback — red-tag outcome gates the next action", ()
     expect(hitsButton).toBe(true);
 
     await remembered.tap({ timeout: WAIT_MS });
-    await expect(remembered).toHaveAttribute("data-selected", "true", {
-      timeout: WAIT_MS,
-    });
-    await expect(remembered).toHaveAttribute("aria-pressed", "true");
-    await expect(
-      card.locator('button[data-maud-name-choice][data-selected="true"]'),
-    ).toHaveCount(1);
 
-    // The remembered name keeps the district lit; the ending renders inside
-    // the Maud card's ending slot, leaving the name buttons in place.
-    const ending = card.locator("[data-ending-id]");
+    // The remembered name keeps the district lit. #3161: once the name
+    // saves, the ending replaces the whole name-selection scene, so the
+    // first tap is final — no name control (and no decoy) is left to tap.
+    const ending = page.locator("#episodeOneEnding [data-ending-id]");
     await expect(ending).toHaveCount(1, { timeout: WAIT_MS });
     await expect(ending).toHaveAttribute("data-ending-id", "maud-bell-archive-lit");
     await expect(ending).toHaveAttribute("data-district-light", "lit");
-    await expect(nameButtons).toHaveCount(3);
-
-    // The first tap is final: every name control disables, so a decoy
-    // can no longer be chosen and the lit ending stands.
-    const decoy = card.locator(
-      'button[data-maud-name-choice="archive-decoy"]',
-    );
-    await expect(decoy).toBeDisabled({ timeout: WAIT_MS });
-    for (let i = 0; i < 3; i += 1) {
-      await expect(nameButtons.nth(i)).toBeDisabled();
-    }
-    await expect(decoy).not.toHaveAttribute("data-selected", "true");
-    await expect(remembered).toHaveAttribute("data-selected", "true");
-    await expect(remembered).toHaveAttribute("aria-pressed", "true");
-    await expect(ending).toHaveCount(1);
-    await expect(ending).toHaveAttribute("data-ending-id", "maud-bell-archive-lit");
-    await expect(ending).toHaveAttribute("data-district-light", "lit");
-    await expect(nameButtons).toHaveCount(3);
+    await expect(card).toHaveCount(0);
+    await expect(page.locator("button[data-maud-name-choice]")).toHaveCount(0);
   });
 
   // Criterion B (Soren PR #2264 merge gate): the COMMITTED payback
