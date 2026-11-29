@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { deliverAndReturnToIo } from "./helpers/returnToIo";
 
 // #2920: each Unlit Door choice decides a distinct Episode 2 job at the Night
 // Post. Plays to it with visible taps at 390x844, accepts, reloads. Ids mirror
@@ -56,6 +57,7 @@ async function deliverOffered(page: Page, jobId: string): Promise<void> {
 
 async function playToDoor(page: Page, door: string): Promise<void> {
   await deliverOffered(page, "job-safe-delivery");
+  await deliverAndReturnToIo(page);
   await tap(page, 'button[data-return-reason="blunt"]:not([disabled])');
   await beat(page, "return-tone-choice");
   await tap(page, 'button[data-choice-id="ask-for-next-job"]');
@@ -63,6 +65,7 @@ async function playToDoor(page: Page, door: string): Promise<void> {
   await tap(page, 'button[data-choice-id="accept-second-packet"]');
   await tap(page, 'button[data-choice-id="deliver-packet"]');
   await deliverOffered(page, "job-night-transfer");
+  await deliverAndReturnToIo(page);
   await tap(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]');
   await tap(page, 'button[data-maud-name-choice="archive-decoy"]');
   await tap(page, 'button[data-choice-id="open-unlit-door"]');
