@@ -211,6 +211,21 @@ test.describe("AFTERSIGN live-verify control and save path", () => {
       ).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
     }
 
+    // The marker is the runtime contract for every player story decision.
+    // Check all choices rendered at this beat instead of duplicating a list
+    // of IDs that would miss a new branch.
+    const choices = page.locator('button[data-aftersign-tap-choice]:visible');
+    const choiceCount = await choices.count();
+    expect(choiceCount, "packet-choice must render player story decisions").toBeGreaterThan(0);
+    for (let index = 0; index < choiceCount; index += 1) {
+      const box = await choices.nth(index).boundingBox();
+      expect(box, `story choice ${index} must have a rendered hit area`).not.toBeNull();
+      expect(box!.width, `story choice ${index} width must meet the ${MIN_TOUCH_PX}px touch minimum`).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
+      expect(box!.height, `story choice ${index} height must meet the ${MIN_TOUCH_PX}px touch minimum`).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
+      expect(box!.x, `story choice ${index} must not overflow the left phone edge`).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width, `story choice ${index} must not overflow the 390px phone edge`).toBeLessThanOrEqual(PHONE_VIEWPORT.width);
+    }
+
     const pairs: Array<[keyof typeof selectors, keyof typeof selectors]> = [
       ["acknowledge", "sound"],
       ["acknowledge", "reset"],
