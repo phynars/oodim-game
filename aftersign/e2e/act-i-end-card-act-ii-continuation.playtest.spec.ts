@@ -50,7 +50,13 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await expect(opening.locator('[data-act-two-continuation="to-be-continued"]')).toHaveText("To be continued — this chapter is complete.");
       const review = opening.getByRole("button", { name: "Review this chapter" });
       await tapVisible(page, review);
-      await expect(opening.getByRole("button", { name: `Chapter review: Shortcut answer: ${answer}. Your answer: ${selectedAnswerCopy}` })).toBeVisible({ timeout: WAIT });
+      // #3179: the review tap must reveal a distinct chapter-review surface,
+      // rather than merely relabeling the selected control.
+      const chapterReview = opening.locator('[data-act-two-chapter-review="true"]');
+      await expect(chapterReview).toBeVisible({ timeout: WAIT });
+      await expect(chapterReview).toContainText("Chapter review");
+      await expect(chapterReview).toContainText(`Shortcut answer: ${answer}. Your answer: ${selectedAnswerCopy}`);
+      await expectVisibleInViewport(page, chapterReview);
       const endCard = opening.locator('[data-act-two-end-card="true"]');
       await expect(endCard).toContainText(`Shortcut answer: ${answer}`);
       await expect(endCard).toContainText("Where do you begin?");

@@ -104,8 +104,15 @@ export const renderEpisodeTwoActTwoOpening = (doc, opening, onUnaddressedChildAn
     review.style.pointerEvents = "auto";
     review.style.minHeight = "44px";
     review.addEventListener("click", () => {
-      review.textContent = `Chapter review: Shortcut answer: ${opening.answer}. Your answer: ${UNADDRESSED_CHILD_ANSWER_COPY[childAnswer]}`;
-      review.setAttribute("aria-pressed", "true");
+      const chapterReview = doc.createElement("section");
+      chapterReview.setAttribute("data-act-two-chapter-review", "true");
+      chapterReview.setAttribute("aria-live", "polite");
+      const heading = doc.createElement("strong");
+      heading.textContent = "Chapter review";
+      const summary = doc.createElement("p");
+      summary.textContent = `Shortcut answer: ${opening.answer}. Your answer: ${UNADDRESSED_CHILD_ANSWER_COPY[childAnswer]}`;
+      chapterReview.append(heading, summary);
+      review.replaceWith(chapterReview);
     });
     child.append(response, endCard, continuation, review);
   } else {
