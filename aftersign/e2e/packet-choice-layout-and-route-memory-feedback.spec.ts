@@ -1,9 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const viewports = [
   { width: 390, height: 844 },
   { width: 1456, height: 839 },
 ];
+
+async function playToPacketChoice(page: Page) {
+  await page.locator('#offeredJobs button[data-offered-job-id="job-safe-delivery"]').click();
+  await page.locator("#packetButton").click();
+  await expect(page.locator("[data-aftersign-packet-choice-affordance]")).toBeVisible();
+}
 
 test.describe("packet-choice layout and route-memory feedback", () => {
   for (const viewport of viewports) {
@@ -11,9 +17,8 @@ test.describe("packet-choice layout and route-memory feedback", () => {
       await page.setViewportSize(viewport);
       await page.goto("/aftersign/index.html?slot=packet-choice-layout");
 
-      await page.locator("#packetButton").click();
+      await playToPacketChoice(page);
       const instruction = page.locator("[data-aftersign-packet-choice-affordance]");
-      await expect(instruction).toBeVisible();
 
       const [instructionBox, packetBox] = await Promise.all([
         instruction.boundingBox(),
@@ -32,7 +37,7 @@ test.describe("packet-choice layout and route-memory feedback", () => {
 
   test("names the selected route-memory choice after a visible tap", async ({ page }) => {
     await page.goto("/aftersign/index.html?slot=route-memory-feedback");
-    await page.locator("#packetButton").click();
+    await playToPacketChoice(page);
 
     const routeChoice = page.locator("#routeRiskChoice");
     const choice = routeChoice.locator("button").first();
