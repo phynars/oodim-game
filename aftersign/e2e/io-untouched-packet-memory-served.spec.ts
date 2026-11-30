@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const WAIT_MS = 30_000;
 
@@ -23,6 +24,7 @@ test.describe("AFTERSIGN untouched packet memory is served and player-driven (#3
     await expect(safeJob).toBeVisible({ timeout: WAIT_MS });
     await safeJob.click();
     await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
 
     const line = page.locator("#line");

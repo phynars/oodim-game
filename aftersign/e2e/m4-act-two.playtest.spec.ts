@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { enabledControlKeys, expectRevealedControlsInView, playRoute } from "./helpers/route";
 import { nextJob } from "./helpers/routes";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // M4 PLAYTEST gate (#2705): taps-only, phone viewport, served page.
 // #3002: also verifies the focused Unlit Door card after its visible tap.
@@ -142,6 +143,7 @@ test.describe("M4 phone Act II playtest (#2705)", () => {
     await waitForBeat(page, "packet-choice");
     await tapChoice(page, "acknowledge-kiosk");
     await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
 
     await expect(page.locator("#saintOrraReturnNeed")).toHaveCount(0);
@@ -306,6 +308,7 @@ test.describe("M4 phone Act II playtest (#2705)", () => {
       await waitForBeat(page, "packet-choice");
       await tapChoice(page, "acknowledge-kiosk");
       await tapChoice(page, "deliver-packet");
+      await returnToIoAfterDelivery(page);
       await waitForBeat(page, "io-return-recognition");
 
       // #2804 F2: Orra's need line (name to carry + decoys) is on screen

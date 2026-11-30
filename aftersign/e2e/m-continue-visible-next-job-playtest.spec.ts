@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const WAIT_MS = 10_000;
 const COLD_START_MS = 20_000;
@@ -37,6 +38,7 @@ test.describe("AFTERSIGN M-CONTINUE visible next-job playtest", () => {
     await tapChoice("deliver-packet");
     await waitForBeat("packet-delivered");
 
+    await returnToIoAfterDelivery(page);
     await waitForBeat("io-return-recognition");
 
     const toneButton = page.locator('button[data-return-reason="blunt"]:not([disabled])').first();

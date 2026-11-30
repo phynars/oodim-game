@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 type FlagshipSnapshot = {
   scene?: {
@@ -62,6 +63,7 @@ test.describe("M-CONTINUE played extent", () => {
     await waitForGame(page);
 
     await page.locator("#deliverButton").click();
+    await returnToIoAfterDelivery(page);
 
     const recognition = await waitForBeat(page, "io-return-recognition");
     expect(recognition.scene?.beat).toBe("io-return-recognition");
