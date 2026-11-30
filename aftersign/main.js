@@ -6237,6 +6237,10 @@ const resetSliceSave = async ({ coldRecognition = false } = {}) => {
   camera.position.x = 0;
   camera.rotation.z = 0;
   renderText();
+  // A confirmed replay replaces the ending card with the opening scene. Keep
+  // that opening visible rather than retaining the ending card's scroll
+  // offset, which can leave the safe-job control clipped above the viewport.
+  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   publishState();
 };
 
