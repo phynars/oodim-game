@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN Io ledger-line served-surface tap-driven playtest
 // (PR #1715 / #1714).
@@ -73,6 +74,7 @@ async function playToReturnRecognition(page: Page): Promise<void> {
   await tapChoice(page, "deliver-packet");
   await waitForBeat(page, "packet-delivered");
   // Auto-advance to recognition (~1180ms setTimeout in deliverPacket()).
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
 }
 

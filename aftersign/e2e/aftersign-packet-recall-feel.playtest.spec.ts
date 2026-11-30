@@ -5,6 +5,7 @@ import {
   PACKET_RECALL_LINE_DATA_ATTR,
   PACKET_RECALL_LINE_ID,
 } from "../../apps/web/src/aftersign/aftersignPacketRecallRender.ts";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // state.player.routeRisk is written ONLY by renderRouteRiskChoice's
 // onChoose callback on a `#routeRiskChoice` tray tap — the
@@ -131,6 +132,7 @@ test.describe("AFTERSIGN packet-recall (phone tap)", () => {
     await tapChoice(page, "acknowledge-kiosk");
     await tapChoice(page, "deliver-packet");
 
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await tapReturnReason(page, "blunt");
 

@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./returnToIo";
 
 const WAIT = 15_000;
 
@@ -45,7 +46,10 @@ async function deliverOffered(
   }
   await advance(page, 'button[data-choice-id="acknowledge-kiosk"]');
   if (deliver) await deliver(page);
-  else await advance(page, 'button[data-choice-id="deliver-packet"]');
+  else {
+    await advance(page, 'button[data-choice-id="deliver-packet"]');
+    await returnToIoAfterDelivery(page);
+  }
   await beat(page, "io-return-recognition");
 }
 

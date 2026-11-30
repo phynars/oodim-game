@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const PHONE = { width: 390, height: 844 } as const;
 const WAIT = 15_000;
@@ -24,6 +25,7 @@ async function reachArchive(page: Page) {
   await beat(page, "packet-choice");
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await beat(page, "io-return-recognition");
   await tap(page, 'button[data-return-reason="blunt"]:not([disabled])');
   await beat(page, "return-tone-choice");
@@ -39,6 +41,7 @@ async function reachArchive(page: Page) {
   await beat(page, "packet-choice");
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await beat(page, "io-return-recognition");
 }
 

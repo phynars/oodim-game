@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const PHONE_VIEWPORT = { width: 390, height: 844 } as const;
 const WAIT_MS = 15_000;
@@ -85,6 +86,7 @@ test.describe("AFTERSIGN M-LOOP round-two entry", () => {
     await expect(firstAcknowledgeRoute).toHaveText("I listened");
     await firstAcknowledgeRoute.tap();
     await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await page.locator('button[data-return-reason="blunt"]:not([disabled])').tap();
     await waitForBeat(page, "return-tone-choice");
@@ -139,6 +141,7 @@ test.describe("AFTERSIGN M-LOOP round-two entry", () => {
     await expect(nightTransferAcknowledgeRoute).toHaveText("I listened");
     await nightTransferAcknowledgeRoute.tap();
     await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await page.locator('button[data-return-reason="blunt"]:not([disabled])').tap();
     await waitForBeat(page, "return-tone-choice");
@@ -176,6 +179,7 @@ test.describe("AFTERSIGN M-LOOP round-two entry", () => {
     // skipped-route sibling may render. (A first-round no-tap delivery,
     // with no prior fact at all, still renders it — io-voice-served.spec.ts.)
     await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await expect(
       page.getByText("You found the box anyway", { exact: false }),
