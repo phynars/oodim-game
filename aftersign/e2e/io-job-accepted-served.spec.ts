@@ -6,6 +6,7 @@ import {
   selectIoJobOffers,
   type PlayerMemory,
 } from "../../packages/aftersign/src/computeOfferedJobs";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const WAIT_MS = 10_000;
 const COLD_START_MS = 75_000;
@@ -124,6 +125,7 @@ test.describe("AFTERSIGN Io job-accepted sibling paragraph (played)", () => {
     await waitForBeat(page, "packet-choice");
     await tapChoice(page, "acknowledge-kiosk");
     await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await tapReturnReason(page, "blunt");
     await waitForBeat(page, "return-tone-choice");

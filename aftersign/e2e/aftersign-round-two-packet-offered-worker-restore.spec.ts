@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { clearLocalStorage } from "./clearLocalStorage";
 import { recordSaveRequests, waitForLandedSave } from "./helpers/saveRequests";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN round-two `packet-offered` survives a hard navigation that
 // loses localStorage (#2911 follow-up, PR #2914).
@@ -74,6 +75,7 @@ test.describe("AFTERSIGN round-two packet-offered restores from the Worker", () 
     await waitForBeat(page, "packet-choice");
     await tapChoice(page, "acknowledge-kiosk");
     await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await page.locator('button[data-return-reason="blunt"]:not([disabled])').tap();
     await waitForBeat(page, "return-tone-choice");

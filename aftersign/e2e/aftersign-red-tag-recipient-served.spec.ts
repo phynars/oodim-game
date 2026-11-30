@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN red-tag recipient — served-page tap-driven spec (#2446).
 //
@@ -79,6 +80,7 @@ async function reachNextJobFromBoot(page: Page): Promise<void> {
   await acknowledge.tap();
 
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
 
   await page
