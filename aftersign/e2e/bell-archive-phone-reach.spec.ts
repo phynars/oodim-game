@@ -88,10 +88,24 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
     await reachArchive(page, "blunt");
     await tap(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])');
     const heading = page.getByText("Maud Underbell — Bell Archive", { exact: true });
-    const carry = page.locator('button[data-orra-payback-action="carry-name-to-bell-archive"]');
+    // The Io-return `#orraPaybackAction` button stays mounted, disabled and
+    // stamped committed (orra-payback.playtest.spec.ts requires that). The
+    // regression is the Episode 1 card's handoff re-appearing beside Maud.
+    const carry = page.locator(
+      '#episodeOneEnding button[data-orra-payback-action="carry-name-to-bell-archive"]:not(#orraPaybackAction)',
+    );
     await expect.poll(async () => heading.isVisible(), { timeout: 3_000 }).toBe(true);
     await expect.poll(async () => carry.count(), { timeout: 3_000 }).toBe(0);
-    await page.waitForTimeout(3_000);
+    // Let any queued terminal-card renders flush (frame-quiesced, not
+    // wall-clock): a stale handoff would be re-appended within these frames.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          let frames = 0;
+          const step = () => (++frames >= 120 ? resolve() : requestAnimationFrame(step));
+          requestAnimationFrame(step);
+        }),
+    );
     await expect(heading).toBeVisible();
     await expect(carry).toHaveCount(0);
   });
