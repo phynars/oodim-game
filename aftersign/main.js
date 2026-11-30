@@ -4974,6 +4974,11 @@ const choose = async (choiceId) => {
       console.warn(err);
     });
     publishState();
+    // The door choices were pinned once, synchronously, before this save
+    // resolved; the re-render after it can grow the card and push them below
+    // the phone fold on a slow device. Re-pin with the settling scroll so
+    // every door choice is in view before the player is asked to pick one.
+    scrollDialogueToNewestSection(document.querySelector(".maud-bell-archive__door-choices"));
     return;
   }
 
