@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN — M-LOOP per-jobId copy + memory-gated action id,
 // real-tap played.  Sibling of `job-offers-played.spec.ts`; that spec
@@ -148,6 +149,7 @@ test.describe("AFTERSIGN M-LOOP job copy — real-tap played authoring", () => {
 
     await tapChoice(page, "acknowledge-kiosk");
     await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
 
     await tapReturnReason(page, "blunt");

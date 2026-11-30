@@ -3,6 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { IO_RETURN_MEMORY_ID } from "../../e2e-shared/flagshipStoryStateContract";
 import { ORRA_LINE_COPY_BY_ID } from "../src/orraRuntimeLane";
 import { recordSaveRequests, waitForLandedEndingSave } from "./helpers/saveRequests";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const WAIT_MS = 60_000;
 const COLD_START_MS = 180_000;
@@ -84,6 +85,7 @@ async function runIoBeats(page: Page): Promise<void> {
   await waitForBeat(page, "packet-choice");
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await page.locator('button[data-return-reason="blunt"]:not([disabled])').tap();
   await waitForBeat(page, "return-tone-choice");

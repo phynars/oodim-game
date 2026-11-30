@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const COLD_START_MS = 90_000;
 const WAIT_MS = 60_000;
@@ -139,6 +140,7 @@ test.describe("AFTERSIGN reset orientation contract", () => {
     await waitForBeat("packet-delivered");
 
     // Auto-advance to recognition (~1180ms setTimeout in deliverPacket()).
+    await returnToIoAfterDelivery(page);
     await waitForBeat("io-return-recognition");
 
     // Tap a tone (any tone routes into io-next-job via

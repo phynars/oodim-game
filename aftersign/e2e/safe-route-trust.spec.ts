@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const PHONE_VIEWPORT = { width: 390, height: 844 } as const;
 const WAIT_MS = 60_000;
@@ -28,6 +29,7 @@ async function reachPacketChoice(page: Page, slot: string): Promise<void> {
 async function returnToOffer(page: Page): Promise<void> {
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   const reason = page
     .locator('button[data-return-reason="blunt"]:not([disabled])')

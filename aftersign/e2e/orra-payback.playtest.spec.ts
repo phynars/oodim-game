@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // M3-E1 (#2260) — Saint Orra's red-tag payback. The player's red-tag
 // outcome must change which action id is enabled when they come back
@@ -74,6 +75,7 @@ async function reachRedTagIoReturnRecognition(page: Page): Promise<void> {
   await waitForBeat(page, "packet-choice");
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
 
   // Pick any return posture to pass through — `blunt` is the same
@@ -110,6 +112,7 @@ async function reachRedTagIoReturnRecognition(page: Page): Promise<void> {
   await waitForBeat(page, "packet-choice");
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
 
   // Guard the invariant the whole spec depends on: this

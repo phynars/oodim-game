@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN #1795 — route-risk tray hide→show cycle, real-tap played.
 //
@@ -192,6 +193,7 @@ test.describe("AFTERSIGN route-risk tray — played hide→show cycle (#1795)", 
     // the fix clears it so the next show can re-render.
     await tapChoice(page, "acknowledge-kiosk");
     await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
 
     // Confirm the tray is marked hidden and drained. Zero
