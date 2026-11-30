@@ -47,13 +47,15 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
           ? "Then show me the first door."
           : "Then we begin by listening together.",
       );
-      await expect(opening.locator('[data-act-two-continuation="to-be-continued"]')).toHaveText("To be continued — this chapter is complete.");
+      const completion = opening.locator('[data-act-two-continuation="content-complete"]');
+      await expect(completion).toHaveText("End of available content — Episode 2 continues in a future update.");
       const endCard = opening.locator('[data-act-two-end-card="true"]');
       await expect(endCard).toContainText(`Shortcut answer: ${answer}`);
       await expect(endCard).toContainText("Where do you begin?");
       await expect(endCard).toContainText(selectedAnswerCopy);
       await expectVisibleInViewport(page, childResponse);
       await expectVisibleInViewport(page, endCard);
+      await expect(opening.getByRole("button")).toHaveCount(0);
       // A new browser context has no in-memory game state, so this distinguishes
       // slot restoration from reusing the original page's in-memory state.
       const restoredContext = await page.context().browser()!.newContext({
@@ -63,26 +65,11 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       });
       const restoredPage = await restoredContext.newPage();
       await restoredPage.goto(`/aftersign/?slot=act-two-${answer}-${id}&player=e2e-${id}`, { waitUntil: "load" });
-      const restoredEndCard = restoredPage.locator('[data-act-two-end-card="true"]');
-      await expect(restoredEndCard).toContainText(`Shortcut answer: ${answer}`, { timeout: WAIT });
-      await expect(restoredEndCard).toContainText("Where do you begin?");
-      await expect(restoredEndCard).toContainText(selectedAnswerCopy);
-      await expectVisibleInViewport(restoredPage, restoredEndCard);
+      const restoredOpening = restoredPage.locator(`[data-act-two-opening-id="episode-two-act-two-${answer}-opening"]`);
+      await expect(restoredOpening.locator('[data-act-two-continuation="content-complete"]'))
+        .toHaveText("End of available content — Episode 2 continues in a future update.", { timeout: WAIT });
+      await expect(restoredOpening.getByRole("button")).toHaveCount(0);
       await restoredContext.close();
-
-      const review = opening.getByRole("button", { name: "Review this chapter" });
-      await tapVisible(page, review);
-      // #3179: the review tap must reveal a distinct chapter-review surface,
-      // rather than merely relabeling the selected control.
-      const chapterReview = opening.locator('[data-act-two-chapter-review="true"]');
-      await expect(chapterReview).toBeVisible({ timeout: WAIT });
-      await expect(chapterReview).toContainText("Chapter review");
-      await expect(chapterReview).toContainText(`Shortcut answer: ${answer}. Your answer: ${selectedAnswerCopy}`);
-      await expectVisibleInViewport(page, chapterReview);
-      const replay = opening.getByRole("button", { name: "Return to Act II" });
-      await tapVisible(page, replay);
-      await expect(opening.getByRole("button", { name: "I don't know." })).toBeVisible({ timeout: WAIT });
-      await expect(opening.getByRole("button", { name: /I know where to begin/ })).toBeVisible({ timeout: WAIT });
     });
   }
 

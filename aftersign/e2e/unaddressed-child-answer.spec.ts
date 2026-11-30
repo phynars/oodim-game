@@ -83,15 +83,9 @@ test.describe("Unaddressed Child answer (#3055, moved to Act II by #3067)", () =
     await expect(card).toContainText("Shortcut answer: take");
     await expect(card).toContainText("Where do you begin?");
     await expect(card).toContainText("Your answer: I don't know.");
-    await expect(page.locator('[data-act-two-continuation="to-be-continued"]')).toBeVisible({ timeout: WAIT_MS });
-    const review = page.locator('button[data-act-two-continuation="review-chapter"]');
-    await expect(review).toBeVisible({ timeout: WAIT_MS });
-    await review.tap();
-    // #3179: the review tap replaces the control with a distinct chapter-review surface.
-    const chapterReview = page.locator('[data-act-two-chapter-review="true"]');
-    await expect(chapterReview).toBeVisible({ timeout: WAIT_MS });
-    await expect(chapterReview).toContainText("Chapter review");
-    await expect(chapterReview).toContainText("Shortcut answer: take. Your answer: I don't know.");
+    await expect(page.locator('[data-act-two-continuation="content-complete"]'))
+      .toHaveText("End of available content — Episode 2 continues in a future update.", { timeout: WAIT_MS });
+    await expect(page.locator(ACT_TWO_TAKE).getByRole("button")).toHaveCount(0);
   });
 
   test("restores the selected Unaddressed Child answer on the Act II end card in a fresh browser context", async ({ page, browser }) => {
