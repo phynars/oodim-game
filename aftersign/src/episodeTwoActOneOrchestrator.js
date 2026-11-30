@@ -34,11 +34,24 @@ export const resolveEpisodeTwoActOneOrchestration = ({ beat, story, delivery } =
  * stays out of beat / persistence ownership.
  */
 export const renderEpisodeTwoActOneOrchestration = (
-  { doc, ending, actTwoOpening, onContinueToActTwo, onUnaddressedChildAnswer, onRendered } = {},
+  {
+    doc,
+    ending,
+    actTwoOpening,
+    onContinueToActTwo,
+    onUnaddressedChildAnswer,
+    onReplayActTwo,
+    onRendered,
+  } = {},
 ) => {
   if (!doc) return null;
   if (actTwoOpening) {
-    const opening = renderEpisodeTwoActTwoOpening(doc, actTwoOpening, onUnaddressedChildAnswer);
+    const opening = renderEpisodeTwoActTwoOpening(
+      doc,
+      actTwoOpening,
+      onUnaddressedChildAnswer,
+      onReplayActTwo,
+    );
     if (opening) onRendered?.();
     return opening;
   }
