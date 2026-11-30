@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
+import { recordSaveRequests, waitForLandedClear } from "./helpers/saveRequests";
 
 const PHONE = { width: 390, height: 844 } as const;
 const WAIT = 15_000;
@@ -18,7 +19,7 @@ async function tapChoice(page: Page, id: string) {
   await tap(page, `button[data-choice-id="${id}"]:not([disabled])`);
 }
 
-async function reachArchive(page: Page) {
+async function reachArchive(page: Page, returnReason: "blunt" | "kind" = "blunt") {
   await beat(page, "packet-offered");
   await tap(page, '#offeredJobs button[data-offered-job-id="job-safe-delivery"]');
   await tap(page, "#packetButton");
@@ -27,7 +28,7 @@ async function reachArchive(page: Page) {
   await tapChoice(page, "deliver-packet");
   await returnToIoAfterDelivery(page);
   await beat(page, "io-return-recognition");
-  await tap(page, 'button[data-return-reason="blunt"]:not([disabled])');
+  await tap(page, `button[data-return-reason="${returnReason}"]:not([disabled])`);
   await beat(page, "return-tone-choice");
   await tapChoice(page, "ask-for-next-job");
   await beat(page, "io-next-job");
@@ -64,5 +65,34 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
     await name.tap();
 
     await expect(page.getByRole("button", { name: "Go to the Unlit Door" })).toBeInViewport({ ratio: 1 });
+  });
+
+  test("keeps the Bell Archive open after a same-slot second run", async ({ page }) => {
+    test.setTimeout(180_000);
+    const slot = `bell-reset-${Date.now()}`;
+    const saveLog = recordSaveRequests(page);
+    await page.goto(`/aftersign/?slot=${slot}&player=${slot}`, { waitUntil: "load" });
+
+    await reachArchive(page, "kind");
+    await tap(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])');
+    await tap(page, 'button[data-maud-name-choice="remembered-name"]');
+
+    const reset = page.locator(".slice-save-controls #resetButton");
+    await expect(reset).toBeVisible({ timeout: WAIT });
+    await reset.tap();
+    await expect(reset).toHaveText("Confirm start fresh");
+    const clearsBefore = saveLog.landedClears;
+    await reset.tap();
+    await waitForLandedClear(page, saveLog, clearsBefore);
+
+    await reachArchive(page, "blunt");
+    await tap(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])');
+    const heading = page.getByText("Maud Underbell — Bell Archive", { exact: true });
+    const carry = page.locator('button[data-orra-payback-action="carry-name-to-bell-archive"]');
+    await expect.poll(async () => heading.isVisible(), { timeout: 3_000 }).toBe(true);
+    await expect.poll(async () => carry.count(), { timeout: 3_000 }).toBe(0);
+    await page.waitForTimeout(3_000);
+    await expect(heading).toBeVisible();
+    await expect(carry).toHaveCount(0);
   });
 });

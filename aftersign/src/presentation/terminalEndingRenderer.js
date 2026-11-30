@@ -38,7 +38,16 @@ export const createTerminalEndingRenderer = ({
       !document.getElementById("saintOrraNameCase")
     ) return;
     const host = document.getElementById("episodeOneEnding");
-    if (!host || host.querySelector('[data-orra-payback-action="carry-name-to-bell-archive"]')) return;
+    if (!host) return;
+    if (host.querySelector('[data-scene-id="bell-archive"]')) {
+      // A render queued by the preceding ending card can append its old
+      // handoff control after the archive replaces that card. The archive is
+      // now the active decision surface, so remove the stale control rather
+      // than letting it reappear beneath Maud's choices.
+      host.querySelector('[data-orra-payback-action="carry-name-to-bell-archive"]')?.remove();
+      return;
+    }
+    if (host.querySelector('[data-orra-payback-action="carry-name-to-bell-archive"]')) return;
     const maudEntry = document.createElement("button");
     maudEntry.type = "button";
     maudEntry.dataset.orraPaybackAction = "carry-name-to-bell-archive";

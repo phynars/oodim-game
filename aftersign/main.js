@@ -4925,6 +4925,18 @@ const choose = async (choiceId) => {
             .finally(() => publishState());
         },
       });
+      // A queued terminal-card render can append its old carry button after
+      // the archive replaces that card. The ending renderer and archive scene
+      // use different DOM hosts, so observe the document and remove the old
+      // handoff whenever Maud's active scene is present.
+      const removeStaleArchiveHandoff = () => {
+        if (document.querySelector('[data-scene-id="bell-archive"]')) {
+          document.querySelector('[data-orra-payback-action="carry-name-to-bell-archive"]')?.remove();
+        }
+      };
+      const archiveHandoffObserver = new MutationObserver(removeStaleArchiveHandoff);
+      archiveHandoffObserver.observe(document.body, { childList: true, subtree: true });
+      removeStaleArchiveHandoff();
       // The name-card heading is the player's next decision context. Put it
       // at the top of the visible phone surface rather than only revealing
       // the final choice row at the bottom.
