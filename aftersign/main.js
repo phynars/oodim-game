@@ -69,7 +69,7 @@ import {
   clearRecognitionDomFeedback,
 } from "./recognition-dom-feedback.js";
 import { resetRecognitionAfterReload } from "./src/runtime/recognitionReloadReset.js";
-import { restoreServedBootSave } from "./src/runtime/bootRestoreComposition.js";
+import { createBootSession } from "./src/runtime/bootSession.js";
 import {
   clearAuthoritativeSave,
   readAuthoritativeSave,
@@ -1138,11 +1138,9 @@ const trustPostureForOutcome = (outcome) =>
 // unguessable id instead of sharing one hard-coded save. Local dev/test
 // hosts keep the legacy fixed id unless `?identity=visitor` is passed;
 // `?player=<id>` is an explicit override. See the module header.
-const bootstrapPlayerId = resolvePlayerId({
-  params,
-  hostname: window.location.hostname,
-  getStorage: () => window.localStorage,
-}).id;
+// The boot session (src/runtime/bootSession.js) owns identity, the
+// authoritative restore, and the player-memory read; main.js injects the
+// browser boundaries below.
 // PR #1642 follow-up (Soren's second REQUEST_CHANGES). The prior
 // `.catch(() => null)` swallowed EVERY boot-read failure silently —
 // which is exactly the trap the migration is supposed to close.
@@ -1157,25 +1155,40 @@ const bootstrapPlayerId = resolvePlayerId({
 // player-reachable path to the load-failure notice. The boot tail shows
 // `#loadFailureNotice` with its retry button instead of silently
 // presenting an empty slice as if no save existed.
-const reportBootReadFailure = (err) => {
+const reportBootReadFailure = (err, context) => {
   // eslint-disable-next-line no-console
   console.error(
     "[aftersign boot] readAuthoritativeSave failed — booting with empty state",
-    { slot, playerId: bootstrapPlayerId, error: err?.message ?? String(err) },
+    { ...context, error: err?.message ?? String(err) },
   );
 };
-const { stored, bootLoadFailed } = await restoreServedBootSave({
+const reportPlayerMemoryUnavailable = (err) => {
+  // Non-fatal by design: warn (not error) under a non-boot prefix so the
+  // e2e boot-error filter ("[aftersign boot]" console.error) never trips
+  // when a preview deploy has no /player-memory route (404).
+  // eslint-disable-next-line no-console
+  console.warn("[aftersign player-memory] read unavailable; using save memory", err);
+};
+const bootSession = createBootSession({
+  resolvePlayerId: () =>
+    resolvePlayerId({
+      params,
+      hostname: window.location.hostname,
+      getStorage: () => window.localStorage,
+    }),
   readAuthoritativeSave,
+  readPlayerMemory,
   slot,
-  playerId: bootstrapPlayerId,
-  onFailure: reportBootReadFailure,
+  onSaveReadFailure: reportBootReadFailure,
+  onPlayerMemoryUnavailable: reportPlayerMemoryUnavailable,
 });
+const bootstrapPlayerId = bootSession.playerId;
+const { stored, bootLoadFailed, isContinuingSession } = await bootSession.restoreSave();
 
 const startScreen = document.querySelector("#startScreen");
 const startScreenMessage = document.querySelector("#startScreenMessage");
 const beginButton = document.querySelector("#beginButton");
 const startGatedSurfaces = document.querySelectorAll("[data-start-gated]");
-const isContinuingSession = stored !== null;
 
 if (isContinuingSession) {
   startScreenMessage.textContent = "Continuing — Io remembers you and the delivery you left in motion.";
@@ -1197,21 +1210,7 @@ if (navigator.webdriver === true && params.get("start") !== "1") {
   dismissStartScreen();
 }
 
-// Recognition facts are owned by player-memory, independently of the full
-// authoritative save. An unavailable endpoint never blocks a playable boot.
-const playerMemoryRecord = await readPlayerMemory({
-  playerId: bootstrapPlayerId,
-}).catch((err) => {
-  // Non-fatal by design: warn (not error) under a non-boot prefix so the
-  // e2e boot-error filter ("[aftersign boot]" console.error) never trips
-  // when a preview deploy has no /player-memory route (404).
-  // eslint-disable-next-line no-console
-  console.warn("[aftersign player-memory] read unavailable; using save memory", err);
-  return { facts: {} };
-});
-const durableIoMemory = Array.isArray(playerMemoryRecord?.facts?.ioMemory)
-  ? playerMemoryRecord.facts.ioMemory
-  : null;
+const durableIoMemory = await bootSession.loadDurableIoMemory();
 const packetIntent = new PacketIntentController();
 
 // #2446 — module-scoped slice state that tracks the third

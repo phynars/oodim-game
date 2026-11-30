@@ -56,11 +56,12 @@ and global runtime composition.
 
 `aftersign/main.js` retains served audio behavior, persistence integration,
 and global runtime composition. `src/runtime/authoritativeBootRestore.js` owns
-the authoritative-save read operation, while
-`src/runtime/bootRestoreComposition.js` owns its served boot composition:
-`main.js` injects the save transport, slot, player identity, and failure
-reporter, and the composition returns the save state to the served
-runtime. `src/runtime/runtimeLoop.js` owns browser-frame scheduling; `main.js`
+the authoritative-save read operation. `src/runtime/bootSession.js` owns the
+boot-session load around it: visitor identity, the authoritative restore
+(`stored`, `bootLoadFailed`, `isContinuingSession`), and the player-memory
+read that selects Io's durable memory. `main.js` injects the identity
+resolver, both transports, the slot, and the console reporters, presents the
+start screen between the two reads, and composes the results into `state`. `src/runtime/runtimeLoop.js` owns browser-frame scheduling; `main.js`
 injects the per-frame callback so scene, DOM, and state composition remain
 explicit at the served entry. `src/packetPressFeedbackRenderer.js` owns the
 packet-button press-feedback render slice; `main.js` injects its button,
