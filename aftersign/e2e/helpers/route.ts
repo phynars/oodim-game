@@ -125,6 +125,15 @@ export async function enabledControlKeys(page: Page): Promise<string[]> {
   return (await page.evaluate(controlKeysInPage)).map((k) => k.split("\u0000")[0]);
 }
 
+/** Keys of enabled, rendered buttons wholly in the viewport now. */
+async function visibleControlKeys(page: Page): Promise<string[]> {
+  const height = await page.evaluate(() => window.innerHeight);
+  return (await page.evaluate(controlKeysInPage))
+    .map((k) => k.split("\u0000"))
+    .filter(([, top, bottom]) => Number(top) >= -1 && Number(bottom) <= height + 1)
+    .map(([key]) => key);
+}
+
 /** Fails unless every enabled control not in `seen` lies wholly inside the
  *  viewport (1 px slack). Names each offender with its top..bottom. */
 export async function expectRevealedControlsInView(page: Page, seen: Set<string>, context = ""): Promise<void> {
@@ -151,7 +160,12 @@ async function runSteps(page: Page, steps: RouteStep[], options: PlayOptions = {
       await expect(control, `route step tap ${s.tap}`).toBeVisible({ timeout: WAIT_MS });
       if (options.revealedInView) {
         if (seen) await expectRevealedControlsInView(page, seen, ` (before route step tap ${s.tap})`);
-        seen = new Set(await enabledControlKeys(page));
+        // A persistent control such as reset may have rendered below the fold
+        // before the route starts; ignore it only after it has remained off
+        // screen across this tap boundary.
+        const current = await enabledControlKeys(page);
+        const visible = new Set(await visibleControlKeys(page));
+        seen = new Set(current.filter((key) => seen?.has(key) || visible.has(key)));
       }
       if (options.inViewport) await expect(control, `route step tap ${s.tap} is wholly in view`).toBeInViewport({ ratio: 1 });
       await control.tap();

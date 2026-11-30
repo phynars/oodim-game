@@ -71,6 +71,7 @@ test.describe("AFTERSIGN authoritative save failure notice", () => {
     // The extracted boot-restore module reports the failed read through the
     // injected failure reporter before the notice renders.
     expect(bootFailureReports.length).toBeGreaterThan(0);
+    expect(bootFailureReports[0]).toContain("booting with empty state");
     await expect(notice).toHaveAttribute("role", "alert");
     await expect(notice).toContainText("Unable to load saved progress");
     await expect(page.locator("#retryLoadSave")).toHaveText("Retry loading save");

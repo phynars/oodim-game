@@ -99,34 +99,10 @@ export const renderEpisodeTwoActTwoOpening = (
     const endCard = doc.createElement("p");
     endCard.setAttribute("data-act-two-end-card", "true");
     endCard.textContent = `Act II complete. Shortcut answer: ${opening.answer}. Unaddressed Child: Where do you begin? Your answer: ${UNADDRESSED_CHILD_ANSWER_COPY[childAnswer]}`;
-    const continuation = doc.createElement("p");
-    continuation.setAttribute("data-act-two-continuation", "to-be-continued");
-    continuation.textContent = "To be continued — this chapter is complete.";
-    const review = doc.createElement("button");
-    review.type = "button";
-    review.textContent = "Review this chapter";
-    review.setAttribute("data-act-two-continuation", "review-chapter");
-    review.style.pointerEvents = "auto";
-    review.style.minHeight = "44px";
-    review.addEventListener("click", () => {
-      const chapterReview = doc.createElement("section");
-      chapterReview.setAttribute("data-act-two-chapter-review", "true");
-      chapterReview.setAttribute("aria-live", "polite");
-      const heading = doc.createElement("strong");
-      heading.textContent = "Chapter review";
-      const summary = doc.createElement("p");
-      summary.textContent = `Shortcut answer: ${opening.answer}. Your answer: ${UNADDRESSED_CHILD_ANSWER_COPY[childAnswer]}`;
-      chapterReview.append(heading, summary);
-      review.replaceWith(chapterReview);
-    });
-    const replay = doc.createElement("button");
-    replay.type = "button";
-    replay.textContent = "Return to Act II";
-    replay.setAttribute("data-act-two-continuation", "return-to-act-two");
-    replay.style.pointerEvents = "auto";
-    replay.style.minHeight = "44px";
-    replay.addEventListener("click", () => onReplayActTwo?.());
-    child.append(response, endCard, continuation, review, replay);
+    const completion = doc.createElement("p");
+    completion.setAttribute("data-act-two-continuation", "content-complete");
+    completion.textContent = "End of available content — Episode 2 continues in a future update.";
+    child.append(response, endCard, completion);
   } else {
     const question = doc.createElement("p");
     question.textContent = "Unaddressed Child: Where do you begin?";

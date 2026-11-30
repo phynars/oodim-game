@@ -69,7 +69,7 @@ import {
   clearRecognitionDomFeedback,
 } from "./recognition-dom-feedback.js";
 import { resetRecognitionAfterReload } from "./src/runtime/recognitionReloadReset.js";
-import { loadAuthoritativeSaveAtBoot } from "./src/runtime/authoritativeBootRestore.js";
+import { createBootSession } from "./src/runtime/bootSession.js";
 import {
   clearAuthoritativeSave,
   readAuthoritativeSave,
@@ -1028,6 +1028,7 @@ soundButton?.addEventListener("click", () => {
   else soundButtonPendingClick = true;
 });
 const resetButton = document.querySelector("#resetButton");
+const cancelResetButton = document.querySelector("#cancelResetButton");
 const movePad = document.querySelector("#movePad");
 const movePadKnob = document.querySelector("#movePadKnob");
 const impactBurstOverlay = document.querySelector("#recognitionImpactBurst");
@@ -1142,6 +1143,9 @@ const bootstrapPlayerId = resolvePlayerId({
   hostname: window.location.hostname,
   getStorage: () => window.localStorage,
 }).id;
+// The boot session (src/runtime/bootSession.js) owns the authoritative
+// restore and the player-memory read for this id; main.js injects the
+// browser boundaries below.
 // PR #1642 follow-up (Soren's second REQUEST_CHANGES). The prior
 // `.catch(() => null)` swallowed EVERY boot-read failure silently —
 // which is exactly the trap the migration is supposed to close.
@@ -1156,25 +1160,26 @@ const bootstrapPlayerId = resolvePlayerId({
 // player-reachable path to the load-failure notice. The boot tail shows
 // `#loadFailureNotice` with its retry button instead of silently
 // presenting an empty slice as if no save existed.
-const reportBootReadFailure = (err) => {
+const reportBootReadFailure = (err, context) => {
   // eslint-disable-next-line no-console
   console.error(
     "[aftersign boot] readAuthoritativeSave failed — booting with empty state",
-    { slot, playerId: bootstrapPlayerId, error: err?.message ?? String(err) },
+    { ...context, error: err?.message ?? String(err) },
   );
 };
-const { stored, bootLoadFailed } = await loadAuthoritativeSaveAtBoot({
-  readAuthoritativeSave,
-  slot,
+const bootSession = createBootSession({
   playerId: bootstrapPlayerId,
-  onFailure: reportBootReadFailure,
+  readAuthoritativeSave,
+  readPlayerMemory,
+  slot,
+  onSaveReadFailure: reportBootReadFailure,
 });
+const { stored, bootLoadFailed, isContinuingSession } = await bootSession.restoreSave();
 
 const startScreen = document.querySelector("#startScreen");
 const startScreenMessage = document.querySelector("#startScreenMessage");
 const beginButton = document.querySelector("#beginButton");
 const startGatedSurfaces = document.querySelectorAll("[data-start-gated]");
-const isContinuingSession = stored !== null;
 
 if (isContinuingSession) {
   startScreenMessage.textContent = "Continuing — Io remembers you and the delivery you left in motion.";
@@ -1198,19 +1203,13 @@ if (navigator.webdriver === true && params.get("start") !== "1") {
 
 // Recognition facts are owned by player-memory, independently of the full
 // authoritative save. An unavailable endpoint never blocks a playable boot.
-const playerMemoryRecord = await readPlayerMemory({
-  playerId: bootstrapPlayerId,
-}).catch((err) => {
+const durableIoMemory = await bootSession.loadDurableIoMemory((err) => {
   // Non-fatal by design: warn (not error) under a non-boot prefix so the
   // e2e boot-error filter ("[aftersign boot]" console.error) never trips
   // when a preview deploy has no /player-memory route (404).
   // eslint-disable-next-line no-console
   console.warn("[aftersign player-memory] read unavailable; using save memory", err);
-  return { facts: {} };
 });
-const durableIoMemory = Array.isArray(playerMemoryRecord?.facts?.ioMemory)
-  ? playerMemoryRecord.facts.ioMemory
-  : null;
 const packetIntent = new PacketIntentController();
 
 // #2446 — module-scoped slice state that tracks the third
@@ -4974,6 +4973,11 @@ const choose = async (choiceId) => {
       console.warn(err);
     });
     publishState();
+    // The door choices were pinned once, synchronously, before this save
+    // resolved; the re-render after it can grow the card and push them below
+    // the phone fold on a slow device. Re-pin with the settling scroll so
+    // every door choice is in view before the player is asked to pick one.
+    scrollDialogueToNewestSection(document.querySelector(".maud-bell-archive__door-choices"));
     return;
   }
 
@@ -6203,6 +6207,10 @@ const resetSliceSave = async ({ coldRecognition = false } = {}) => {
   camera.position.x = 0;
   camera.rotation.z = 0;
   renderText();
+  // A confirmed replay replaces the ending card with the opening scene. Keep
+  // that opening visible rather than retaining the ending card's scroll
+  // offset, which can leave the safe-job control clipped above the viewport.
+  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   publishState();
 };
 
@@ -6457,19 +6465,20 @@ const clearResetConfirmation = () => {
   }
   resetButton.textContent = "Start fresh";
   resetButton.removeAttribute("data-reset-confirmation");
+  cancelResetButton.hidden = true;
 };
 resetButton.addEventListener("click", () => {
   if (!resetConfirmationPending) {
     resetConfirmationPending = true;
     resetButton.textContent = "Confirm start fresh";
     resetButton.setAttribute("data-reset-confirmation", "pending");
-    resetConfirmationTimeout = window.setTimeout(clearResetConfirmation, 10_000);
+    cancelResetButton.hidden = false;
     return;
   }
   clearResetConfirmation();
   void resetSliceSave({ coldRecognition: true });
 });
-resetButton.addEventListener("blur", clearResetConfirmation);
+cancelResetButton.addEventListener("click", clearResetConfirmation);
 window.addEventListener("resize", resize, { passive: true });
 
 // Background-open guard listener: fire an immediate hasFocus:false tick

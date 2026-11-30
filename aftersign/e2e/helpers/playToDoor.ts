@@ -46,8 +46,10 @@ async function deliverOffered(
   }
   await advance(page, 'button[data-choice-id="acknowledge-kiosk"]');
   if (deliver) await deliver(page);
-  else await advance(page, 'button[data-choice-id="deliver-packet"]');
-  await returnToIoAfterDelivery(page);
+  else {
+    await advance(page, 'button[data-choice-id="deliver-packet"]');
+    await returnToIoAfterDelivery(page);
+  }
   await beat(page, "io-return-recognition");
 }
 
