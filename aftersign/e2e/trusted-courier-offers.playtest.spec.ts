@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { aftersignJobAcceptedLine } from "../src/ioLoopCopy.js";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const WAIT_MS = 10_000;
 
@@ -21,6 +22,7 @@ async function playSealedAcknowledgedDelivery(page: Page, offerId: string) {
   await waitForBeat(page, "packet-choice");
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   const returnTone = page.locator('button[data-return-reason]:not([disabled])').first();
   await expect(returnTone).toBeVisible({ timeout: WAIT_MS });

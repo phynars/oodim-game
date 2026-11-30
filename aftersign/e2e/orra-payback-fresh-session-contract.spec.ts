@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // #2264 merge gate: after Orra's red-tag payback is committed, the same slot
 // must restore the committed route in a browser context with no client storage.
@@ -50,6 +51,7 @@ async function reachSealedRedTagReturn(page: Page): Promise<void> {
   await waitForBeat(page, "packet-choice");
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await page.locator('button[data-return-reason="blunt"]:not([disabled])').tap();
   await waitForBeat(page, "return-tone-choice");
@@ -65,6 +67,7 @@ async function reachSealedRedTagReturn(page: Page): Promise<void> {
   await waitForBeat(page, "packet-choice");
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await page.waitForFunction(
     () =>

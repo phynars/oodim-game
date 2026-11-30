@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const PHONE_VIEWPORT = { width: 390, height: 844 } as const;
 const WAIT_MS = 10_000;
@@ -34,6 +35,7 @@ test.describe("AFTERSIGN phone 390×844 round-two offer layout (#2828)", () => {
       await page.locator("#packetButton").tap();
       await tapChoice(page, "acknowledge-kiosk");
       await tapChoice(page, "deliver-packet");
+      await returnToIoAfterDelivery(page);
       await waitForBeat(page, "io-return-recognition");
       const returnReason = page.locator('button[data-return-reason="blunt"]:not([disabled])').first();
       await expect(returnReason).toBeVisible({ timeout: WAIT_MS });
