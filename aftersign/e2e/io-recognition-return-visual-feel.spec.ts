@@ -55,6 +55,7 @@ import {
   OPENED_RETURNING_RECOGNITION_LINE,
   SEALED_RETURNING_RECOGNITION_LINE,
 } from "./servedRecognitionCopy";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 const SEALED_RECOGNITION_LINE = SEALED_RETURNING_RECOGNITION_LINE;
 const OPENED_RECOGNITION_LINE = OPENED_RETURNING_RECOGNITION_LINE;
 
@@ -353,6 +354,7 @@ test("io return recognition, played by taps: spawns 14 particle primitives durin
   await tapChoice(page, "skip-kiosk-acknowledge");
   await tapChoice(page, "deliver-packet");
   await waitForBeat(page, "packet-delivered");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
 
   // ACTIVELY PUMP frames instead of passively polling (#1113 CI fix):

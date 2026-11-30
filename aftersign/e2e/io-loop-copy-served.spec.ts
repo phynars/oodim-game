@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 type Outcome = "sealed" | "opened";
 const WAIT_MS = 30_000;
@@ -41,6 +42,7 @@ async function playToLoopAffordance(page: Page, outcome: Outcome): Promise<void>
   await waitForBeat(page, "packet-choice");
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await expect(page.locator('button[data-return-reason="kind"]')).toBeVisible({ timeout: WAIT_MS });
   await page.locator('button[data-return-reason="kind"]').click();

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { performPacketGesture } from "./helpers/packetGesture";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 type FlagshipSnapshot = {
   scene?: {
@@ -91,6 +92,7 @@ async function driveToReturnRecognition(page: Page): Promise<FlagshipSnapshot> {
   await waitForBeat(page, "packet-delivered");
 
   // Auto-advance (~1180ms setTimeout in deliverPacket) → recognition.
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
 
   return snapshot(page);
