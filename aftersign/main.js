@@ -1138,8 +1138,13 @@ const trustPostureForOutcome = (outcome) =>
 // unguessable id instead of sharing one hard-coded save. Local dev/test
 // hosts keep the legacy fixed id unless `?identity=visitor` is passed;
 // `?player=<id>` is an explicit override. See the module header.
-// The boot session (src/runtime/bootSession.js) owns identity, the
-// authoritative restore, and the player-memory read; main.js injects the
+const bootstrapPlayerId = resolvePlayerId({
+  params,
+  hostname: window.location.hostname,
+  getStorage: () => window.localStorage,
+}).id;
+// The boot session (src/runtime/bootSession.js) owns the authoritative
+// restore and the player-memory read for this id; main.js injects the
 // browser boundaries below.
 // PR #1642 follow-up (Soren's second REQUEST_CHANGES). The prior
 // `.catch(() => null)` swallowed EVERY boot-read failure silently —
@@ -1162,27 +1167,13 @@ const reportBootReadFailure = (err, context) => {
     { ...context, error: err?.message ?? String(err) },
   );
 };
-const reportPlayerMemoryUnavailable = (err) => {
-  // Non-fatal by design: warn (not error) under a non-boot prefix so the
-  // e2e boot-error filter ("[aftersign boot]" console.error) never trips
-  // when a preview deploy has no /player-memory route (404).
-  // eslint-disable-next-line no-console
-  console.warn("[aftersign player-memory] read unavailable; using save memory", err);
-};
 const bootSession = createBootSession({
-  resolvePlayerId: () =>
-    resolvePlayerId({
-      params,
-      hostname: window.location.hostname,
-      getStorage: () => window.localStorage,
-    }),
+  playerId: bootstrapPlayerId,
   readAuthoritativeSave,
   readPlayerMemory,
   slot,
   onSaveReadFailure: reportBootReadFailure,
-  onPlayerMemoryUnavailable: reportPlayerMemoryUnavailable,
 });
-const bootstrapPlayerId = bootSession.playerId;
 const { stored, bootLoadFailed, isContinuingSession } = await bootSession.restoreSave();
 
 const startScreen = document.querySelector("#startScreen");
@@ -1210,7 +1201,15 @@ if (navigator.webdriver === true && params.get("start") !== "1") {
   dismissStartScreen();
 }
 
-const durableIoMemory = await bootSession.loadDurableIoMemory();
+// Recognition facts are owned by player-memory, independently of the full
+// authoritative save. An unavailable endpoint never blocks a playable boot.
+const durableIoMemory = await bootSession.loadDurableIoMemory((err) => {
+  // Non-fatal by design: warn (not error) under a non-boot prefix so the
+  // e2e boot-error filter ("[aftersign boot]" console.error) never trips
+  // when a preview deploy has no /player-memory route (404).
+  // eslint-disable-next-line no-console
+  console.warn("[aftersign player-memory] read unavailable; using save memory", err);
+});
 const packetIntent = new PacketIntentController();
 
 // #2446 — module-scoped slice state that tracks the third
