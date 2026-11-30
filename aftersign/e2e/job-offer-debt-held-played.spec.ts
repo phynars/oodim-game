@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { IO_LOOP_CONSEQUENCE_COPY } from "../src/ioLoopConsequenceCopy.js";
 import { aftersignJobAcceptedLine } from "../src/ioLoopCopy.js";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN — real-tap proof for the DEBT-HELD branch of the M-LOOP
 // offered-job axis (PR #1624, Soren's third REQUEST_CHANGES).
@@ -214,6 +215,7 @@ test.describe("AFTERSIGN debt-held offered job — real-tap played divergence", 
     // next-job → deliver) so the SECOND `packet-offered` beat lands.
     await tapChoice(page, "acknowledge-kiosk");
     await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await tapReturnReason(page, "blunt");
     await waitForBeat(page, "return-tone-choice");

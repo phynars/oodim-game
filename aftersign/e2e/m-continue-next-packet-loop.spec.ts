@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN M-CONTINUE next-packet loop.
 //
@@ -72,6 +73,7 @@ test.describe("AFTERSIGN M-CONTINUE next-packet loop", () => {
 
     await tapChoice("acknowledge-kiosk");
     await tapChoice("deliver-packet");
+    await returnToIoAfterDelivery(page);
     await waitForBeat("io-return-recognition");
 
     const toneButton = page.locator('button[data-return-reason="blunt"]:not([disabled])').first();

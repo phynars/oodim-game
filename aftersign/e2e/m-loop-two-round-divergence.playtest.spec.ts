@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const WAIT_MS = 10_000;
 
@@ -115,6 +116,7 @@ async function completeRound(page: Page, jobId: string): Promise<number> {
     page.locator('button[data-choice-id="deliver-packet"]').first(),
     "packet-delivered",
   );
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await expect.poll(async () => {
     const game = await readGame(page);
