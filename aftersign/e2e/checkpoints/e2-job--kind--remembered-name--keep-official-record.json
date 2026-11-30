@@ -1,6 +1,6 @@
 {
  "name": "e2-job--kind--remembered-name--keep-official-record",
- "stepsHash": "904a78f44a730b73",
+ "stepsHash": "457272789254926e",
  "steps": [
   {
    "beat": "packet-offered"
@@ -19,6 +19,12 @@
   },
   {
    "tap": "button[data-choice-id=\"deliver-packet\"]:not([disabled])"
+  },
+  {
+   "beat": "packet-delivered"
+  },
+  {
+   "tap": "button[data-choice-id=\"return-to-io\"]:not([disabled])"
   },
   {
    "beat": "io-return-recognition"
@@ -58,6 +64,12 @@
   },
   {
    "tap": "button[data-choice-id=\"deliver-packet\"]:not([disabled])"
+  },
+  {
+   "beat": "packet-delivered"
+  },
+  {
+   "tap": "button[data-choice-id=\"return-to-io\"]:not([disabled])"
   },
   {
    "beat": "io-return-recognition"

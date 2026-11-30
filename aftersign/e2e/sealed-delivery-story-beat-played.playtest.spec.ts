@@ -109,9 +109,12 @@ test.describe("AFTERSIGN sealed delivery story state", () => {
     // the log; if the engine ever skipped it, this assertion is the
     // one that catches that regression (not a post-hoc snapshot read
     // that happens to land late).
+    // Gate on the observer's own log, not a fresh snapshot read: the
+    // snapshot can flip before the observer's next (throttled) frame
+    // appends the beat, which left the log one beat short.
     await page.waitForFunction(
       () =>
-        window.__game?.getSnapshot?.().scene?.beat === "io-return-recognition",
+        (window.__sealedDeliveryBeatLog ?? []).includes("io-return-recognition"),
       undefined,
       { timeout: WAIT_MS, polling: "raf" },
     );

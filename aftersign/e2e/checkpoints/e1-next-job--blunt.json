@@ -1,6 +1,6 @@
 {
  "name": "e1-next-job--blunt",
- "stepsHash": "5bee4222f3fb1d33",
+ "stepsHash": "fca9ce512da03fef",
  "steps": [
   {
    "beat": "packet-offered"
@@ -19,6 +19,12 @@
   },
   {
    "tap": "button[data-choice-id=\"deliver-packet\"]:not([disabled])"
+  },
+  {
+   "beat": "packet-delivered"
+  },
+  {
+   "tap": "button[data-choice-id=\"return-to-io\"]:not([disabled])"
   },
   {
    "beat": "io-return-recognition"

@@ -1,6 +1,6 @@
 {
  "name": "e1-next-job--kind",
- "stepsHash": "aded8417031287d6",
+ "stepsHash": "2f7cb778602eedda",
  "steps": [
   {
    "beat": "packet-offered"
@@ -19,6 +19,12 @@
   },
   {
    "tap": "button[data-choice-id=\"deliver-packet\"]:not([disabled])"
+  },
+  {
+   "beat": "packet-delivered"
+  },
+  {
+   "tap": "button[data-choice-id=\"return-to-io\"]:not([disabled])"
   },
   {
    "beat": "io-return-recognition"

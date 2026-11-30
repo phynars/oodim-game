@@ -1,6 +1,6 @@
 {
  "name": "e1-next-job--evasive",
- "stepsHash": "d55f17cd70cc1c01",
+ "stepsHash": "28051d08ebb6a20a",
  "steps": [
   {
    "beat": "packet-offered"
@@ -19,6 +19,12 @@
   },
   {
    "tap": "button[data-choice-id=\"deliver-packet\"]:not([disabled])"
+  },
+  {
+   "beat": "packet-delivered"
+  },
+  {
+   "tap": "button[data-choice-id=\"return-to-io\"]:not([disabled])"
   },
   {
    "beat": "io-return-recognition"
