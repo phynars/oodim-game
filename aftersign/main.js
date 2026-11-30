@@ -1028,6 +1028,7 @@ soundButton?.addEventListener("click", () => {
   else soundButtonPendingClick = true;
 });
 const resetButton = document.querySelector("#resetButton");
+const cancelResetButton = document.querySelector("#cancelResetButton");
 const movePad = document.querySelector("#movePad");
 const movePadKnob = document.querySelector("#movePadKnob");
 const impactBurstOverlay = document.querySelector("#recognitionImpactBurst");
@@ -6491,19 +6492,20 @@ const clearResetConfirmation = () => {
   }
   resetButton.textContent = "Start fresh";
   resetButton.removeAttribute("data-reset-confirmation");
+  cancelResetButton.hidden = true;
 };
 resetButton.addEventListener("click", () => {
   if (!resetConfirmationPending) {
     resetConfirmationPending = true;
     resetButton.textContent = "Confirm start fresh";
     resetButton.setAttribute("data-reset-confirmation", "pending");
-    resetConfirmationTimeout = window.setTimeout(clearResetConfirmation, 10_000);
+    cancelResetButton.hidden = false;
     return;
   }
   clearResetConfirmation();
   void resetSliceSave({ coldRecognition: true });
 });
-resetButton.addEventListener("blur", clearResetConfirmation);
+cancelResetButton.addEventListener("click", clearResetConfirmation);
 window.addEventListener("resize", resize, { passive: true });
 
 // Background-open guard listener: fire an immediate hasFocus:false tick
