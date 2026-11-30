@@ -1143,13 +1143,32 @@ const bootstrapPlayerId = resolvePlayerId({
   hostname: window.location.hostname,
   getStorage: () => window.localStorage,
 }).id;
-// A cold slot resolves to null, preserving the downstream null guard. A real
-// transport failure is reported by the boot-restore composition before the
-// runtime continues with an empty state.
+// PR #1642 follow-up (Soren's second REQUEST_CHANGES). The prior
+// `.catch(() => null)` swallowed EVERY boot-read failure silently —
+// which is exactly the trap the migration is supposed to close.
+// Cold slot is still a null (server returns 404 → `readAuthoritativeSave`
+// resolves to null without throwing), so the null-guard downstream
+// keeps working. The remaining branch — a REAL fetch or server
+// error — now surfaces on `console.error`, which Playwright specs
+// can capture via `page.on("console", ...)` to diagnose a silent
+// boot regression instead of watching two slots hydrate identical
+// empty state and reporting "divergence failed".
+// #2819: a real boot-read failure (not a cold-slot 404 → null) is the
+// player-reachable path to the load-failure notice. The boot tail shows
+// `#loadFailureNotice` with its retry button instead of silently
+// presenting an empty slice as if no save existed.
+const reportBootReadFailure = (err) => {
+  // eslint-disable-next-line no-console
+  console.error(
+    "[aftersign boot] readAuthoritativeSave failed — booting with empty state",
+    { slot, playerId: bootstrapPlayerId, error: err?.message ?? String(err) },
+  );
+};
 const { stored, bootLoadFailed } = await restoreServedBootSave({
   readAuthoritativeSave,
   slot,
   playerId: bootstrapPlayerId,
+  onFailure: reportBootReadFailure,
 });
 
 const startScreen = document.querySelector("#startScreen");
