@@ -82,14 +82,14 @@ const toEpisodeOneVigilEnd = (reason: ReturnReason, vigil: VigilChoice): RouteSt
 ];
 
 // Episode 2 Act II: Continue to Act II on the Act I card, then the Child's
-// question answered; the chapter's to-be-continued line is on screen.
+// question answered; the end-of-available-content line is on screen (#3203).
 const toActTwoEnd = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice, niko: NikoAnswer): RouteStep[] => [
   ...toActOneEnd(reason, maud, door, niko),
   tap('[data-episode-two-next-step="act-two-continuation"]'),
   tap(
     `[data-act-two-opening-id="episode-two-act-two-${niko}-opening"] button:has-text("${niko === "take" ? "I know where to begin" : "I don't know."}")`,
   ),
-  see('[data-act-two-continuation="to-be-continued"]'),
+  see('[data-act-two-continuation="content-complete"]'),
 ];
 
 /** Episode 1, the safe delivery is picked and the packet tapped: the packet
