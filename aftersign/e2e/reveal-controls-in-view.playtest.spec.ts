@@ -21,6 +21,34 @@ USED_ROUTES.forEach((route, n) => {
   });
 });
 
+// #3157, deterministic: a control that already rendered below the fold when a
+// tap's snapshot was taken used to count as "seen" and was never checked.
+// The served replay hits that only on a timing race, so this pins it on a
+// fixture page: `late` is off screen at the first tap and stays there, `pinned`
+// is in view at the first tap and only later pushed off screen (like reset).
+const FIXTURE_HTML = `<!doctype html><html><head><meta name="viewport" content="width=device-width"></head>
+<body style="margin:0">
+<button id="a" onclick="document.getElementById('b').hidden=false;document.getElementById('grow').style.height='1200px'">a</button>
+<button id="b" hidden>b</button>
+<div id="grow" style="height:0"></div>
+<button id="pinned">pinned</button>
+<div id="spacer" style="height:1200px"></div>
+<button id="late">late</button>
+</body></html>`;
+
+test("a control off screen at the previous tap's snapshot is still checked (#3157)", async ({ page }) => {
+  await page.route("**/rv-3157-fixture", (r) => r.fulfill({ status: 200, contentType: "text/html", body: FIXTURE_HTML }));
+  let failure: Error | undefined;
+  try {
+    await playSteps(page, "/rv-3157-fixture", [{ tap: "#a" }, { tap: "#b" }], { revealedInView: true });
+  } catch (error) {
+    failure = error as Error;
+  }
+  expect(failure, "the off-screen control must fail the reveal-in-view check").toBeDefined();
+  expect(failure?.message).toContain("id=late");
+  expect(failure?.message).not.toContain("id=pinned");
+});
+
 test("no-scroll replay reports the off-screen vigil control, not reset", async ({ page }) => {
   test.setTimeout(180_000);
   await page.addInitScript(() => {
