@@ -107,6 +107,15 @@ test.describe("AFTERSIGN live-verify control and save path", () => {
     // First tap arms the confirmation (#2955); the second one resets.
     await reset.tap();
     await expect(reset).toHaveText("Confirm start fresh");
+    const cancelReset = page.locator("#cancelResetButton");
+    await expect(cancelReset).toBeVisible();
+    await page.waitForTimeout(10_500);
+    await expect(reset).toHaveText("Confirm start fresh");
+    await cancelReset.tap();
+    await expect(reset).toHaveText("Start fresh");
+    await expect(cancelReset).toBeHidden();
+    await reset.tap();
+    await expect(reset).toHaveText("Confirm start fresh");
     await reset.tap();
     await expect(
       page.locator('[data-beat-id="packet-offered"]'),
