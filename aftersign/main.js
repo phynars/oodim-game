@@ -4975,6 +4975,11 @@ const choose = async (choiceId) => {
       console.warn(err);
     });
     publishState();
+    // The door choices were pinned once, synchronously, before this save
+    // resolved; the re-render after it can grow the card and push them below
+    // the phone fold on a slow device. Re-pin with the settling scroll so
+    // every door choice is in view before the player is asked to pick one.
+    scrollDialogueToNewestSection(document.querySelector(".maud-bell-archive__door-choices"));
     return;
   }
 
@@ -6238,6 +6243,10 @@ const resetSliceSave = async ({ coldRecognition = false } = {}) => {
   camera.position.x = 0;
   camera.rotation.z = 0;
   renderText();
+  // A confirmed replay replaces the ending card with the opening scene. Keep
+  // that opening visible rather than retaining the ending card's scroll
+  // offset, which can leave the safe-job control clipped above the viewport.
+  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   publishState();
 };
 
