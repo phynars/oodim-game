@@ -209,6 +209,15 @@ test.describe("AFTERSIGN scene transition — served-surface consumer", () => {
     await expect(deliverButton).toBeVisible();
     await deliverButton.click();
 
+    // #3147: delivery holds at packet-delivered; the crossing into
+    // io-return-recognition (and the layer mount) now starts on the
+    // player's "Return to Io" tap instead of the 1180ms timer.
+    const returnToIo = page
+      .locator('button[data-choice-id="return-to-io"]:not([disabled])')
+      .filter({ hasText: "Return to Io" });
+    await expect(returnToIo).toBeVisible();
+    await returnToIo.click();
+
     // ROOT-CAUSE FIX (PR #1785 senior pass — the disposal race NONE of
     // the prior six reviews actually closed):
     //

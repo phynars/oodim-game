@@ -64,6 +64,7 @@ const MAX_AV_DRIFT_MS = 100;
 const EXPECTED_AUDIO_CUE = 'packet-confirmed';
 
 import { expectedIoRecognitionLine } from '../src/ioRecognitionDialogue';
+import { returnToIoAfterDelivery } from './helpers/returnToIo';
 const IO_SEALED_RECOGNITION_LINE = expectedIoRecognitionLine('sealed', false);
 
 type PhoneReadyProbe = {
@@ -168,6 +169,8 @@ const driveToSealedRecognitionBeat = async (page: Page) => {
 
   await page.locator('#packetButton').click();
   await page.locator('#deliverButton').click();
+  // #3147: the player taps "Return to Io" to reach recognition.
+  await returnToIoAfterDelivery(page);
 
   await page.waitForFunction(
     () => {

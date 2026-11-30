@@ -78,8 +78,10 @@ async function tapDeliverAndReachIo(page: Page): Promise<ReturnBeat> {
     w.__deliverLabelObserver?.disconnect();
     return w.__deliverLabels;
   });
-  expect(labels, "Return to Io must not be drawn while the scene auto-advances").not.toContain("Return to Io");
-  expect(labels, "the delivered control names the pending return").toContain("Io is reading the packet…");
+  // #3147: delivery no longer auto-advances. The delivered control is the
+  // player's "Return to Io" tap, never a pending status it gets swapped from.
+  expect(labels, "the delivered control offers Return to Io").toContain("Return to Io");
+  expect(labels, "no pending status replaces the player's control").not.toContain("Io is reading the packet…");
   return "io-return-recognition";
 }
 

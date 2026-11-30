@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { deliverAndReturnToIo } from "./helpers/returnToIo";
+import { deliverAndReturnToIo, returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const WAIT_MS = 30_000;
 
@@ -118,6 +118,7 @@ test.describe("AFTERSIGN authoritative save failure notice", () => {
     await expect(page.locator('[data-beat-id="packet-delivered"]')).toBeVisible();
 
     failWrites = false;
+    await returnToIoAfterDelivery(page);
     await expect(page.locator('[data-beat-id="io-return-recognition"]')).toBeVisible({ timeout: WAIT_MS });
     await tap(page, 'button[data-return-reason="blunt"]');
     await expect(page.locator('[data-beat-id="return-tone-choice"]')).toBeVisible({ timeout: WAIT_MS });

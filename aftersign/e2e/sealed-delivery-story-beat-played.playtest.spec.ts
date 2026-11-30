@@ -95,6 +95,13 @@ test.describe("AFTERSIGN sealed delivery story state", () => {
 
     await deliverButton.tap();
 
+    // #3147: packet-delivered holds until the player taps "Return to Io".
+    const returnToIo = page
+      .locator('button[data-choice-id="return-to-io"]:not([disabled])')
+      .filter({ hasText: "Return to Io" });
+    await expect(returnToIo).toBeVisible({ timeout: WAIT_MS });
+    await returnToIo.tap();
+
     // Wait for the later beat on an RAF-polled gate. By the time this
     // resolves the log already contains the full sequence we care
     // about, because the observer has been running since before the
