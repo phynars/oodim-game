@@ -152,7 +152,7 @@
     "predicate": "delivered-blue-packet",
     "object": "sealed",
     "deliveryId": "blue-packet",
-    "sessionId": "session-{{player}}",
+    "sessionId": "session-{{slot}}",
     "source": "server"
    },
    {
@@ -161,7 +161,7 @@
     "subject": "player",
     "predicate": "kiosk-second-action",
     "object": "done",
-    "sessionId": "session-{{player}}",
+    "sessionId": "session-{{slot}}",
     "source": "server"
    },
    {
@@ -169,7 +169,7 @@
     "subject": "player",
     "object": "sealed-streak",
     "count": 2,
-    "sessionId": "session-{{player}}",
+    "sessionId": "session-{{slot}}",
     "source": "server"
    }
   ],
@@ -206,7 +206,7 @@
     "predicate": "delivered-blue-packet",
     "object": "sealed",
     "deliveryId": "blue-packet",
-    "sessionId": "session-{{player}}",
+    "sessionId": "session-{{slot}}",
     "source": "server"
    },
    {
@@ -215,7 +215,7 @@
     "subject": "player",
     "predicate": "kiosk-second-action",
     "object": "done",
-    "sessionId": "session-{{player}}",
+    "sessionId": "session-{{slot}}",
     "source": "server"
    },
    {
@@ -223,7 +223,7 @@
     "subject": "player",
     "object": "sealed-streak",
     "count": 2,
-    "sessionId": "session-{{player}}",
+    "sessionId": "session-{{slot}}",
     "source": "server"
    }
   ]
