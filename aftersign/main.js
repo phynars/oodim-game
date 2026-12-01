@@ -3781,7 +3781,22 @@ offeredJobs.appendChild(__ioConsequenceLineNode);
     }
   }
 
-  if (state.story.endingId) {
+  const maudOwnsRouteControls = Boolean(
+    state.story.maudBellArchiveEndingId || hasLiveMaudChoices(document),
+  );
+  if (maudOwnsRouteControls) {
+    // Maud's choice and ending cards replace the route surface. Shared route
+    // buttons must lose their return-tone identity and visibility; otherwise
+    // a prior "Blunt return" survives at the phone viewport edge.
+    for (const button of [packetButton, acknowledgeRouteButton, skipRouteButton, deliverButton]) {
+      button.hidden = true;
+      button.disabled = true;
+    }
+    for (const button of [acknowledgeRouteButton, skipRouteButton, deliverButton]) {
+      delete button.dataset.returnReason;
+      delete button.dataset.ioReturnActionFeedbackTarget;
+    }
+  } else if (state.story.endingId) {
     // Ending owns the controls; receipt already cleared above.
   } else if (isPacketDeliveredBeat) {
     // #3068: while the auto-advance is pending the control is a status,
