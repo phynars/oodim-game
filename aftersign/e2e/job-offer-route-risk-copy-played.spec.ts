@@ -151,6 +151,25 @@ test.describe("AFTERSIGN job-offer route/risk copy — played divergence (#1551)
     expect(firstRunVisibleCopy).toBe(FIRST_RUN_COPY);
     expect(loopedVisibleCopy).toBe(BLUNT_RETURN_COPY);
 
+    // The blunt-return job is a distinct offer: its brief (title,
+    // action, summary, risk prompt, both routes) is visible in the tray.
+    const bluntBrief = page.locator('[data-aftersign-job-offer-brief="blunt-return"]');
+    await expect(
+      bluntBrief,
+      "blunt-return job brief must render in the looped offer tray",
+    ).toBeVisible({ timeout: WAIT_MS });
+    await bluntBrief.scrollIntoViewIfNeeded();
+    for (const text of [
+      "Ledger witness. Open work.",
+      "Take the ledger-witness job",
+      "Io gives you a public errand: carry the ledger through the lit square and let it be seen.",
+      "Open route. Public names. Io is testing what your bluntness costs in daylight.",
+      "Lit square — stay in view",
+      "Market cut — quicker, less cover",
+    ]) {
+      await expect(bluntBrief, `blunt-return brief must show "${text}"`).toContainText(text);
+    }
+
     // The firstRun copy must NOT linger anywhere on the looped page —
     // divergence means replacement, not accumulation.
     await expect(

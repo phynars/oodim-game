@@ -3744,6 +3744,33 @@ offeredJobs.appendChild(__ioConsequenceLineNode);
         }
         // #2544 — appended after the buttons so it never displaces them.
         offeredJobs.appendChild(ioOfferLine);
+        // #3224 — the blunt-return branch is a distinct job, so the tray
+        // shows its brief (title, action, summary, risk, both routes).
+        // Appended last, sized like the Io line, so the buttons keep
+        // their position and the long copy cannot widen the tray.
+        if (offerCopy.id === "aftersign.jobOffer.bluntReturn") {
+          const bluntBrief = document.createElement("p");
+          bluntBrief.setAttribute("data-aftersign-job-offer-brief", "blunt-return");
+          bluntBrief.textContent = [
+            `${offerCopy.title}`,
+            `${offerCopy.actionLabel}:`,
+            offerCopy.summary,
+            offerCopy.riskPrompt,
+            `Routes: ${offerCopy.safeRouteLabel} / ${offerCopy.riskyRouteLabel}.`,
+          ].join(" ");
+          bluntBrief.style.display = "block";
+          bluntBrief.style.boxSizing = "border-box";
+          bluntBrief.style.contain = "inline-size";
+          bluntBrief.style.flex = "0 0 auto";
+          bluntBrief.style.width = "100%";
+          bluntBrief.style.minWidth = "0";
+          bluntBrief.style.maxWidth = "100%";
+          bluntBrief.style.margin = "0";
+          bluntBrief.style.whiteSpace = "normal";
+          bluntBrief.style.overflowWrap = "anywhere";
+          bluntBrief.style.pointerEvents = "none";
+          offeredJobs.appendChild(bluntBrief);
+        }
       }
     } else if (offeredJobs.firstChild) {
       // The acceptance receipt is anchored beside #line, not in the tray;
