@@ -61,6 +61,20 @@ const OPENED = Object.freeze({
   risk: "Narrow work. Debt carried. The receipt stays torn until Io re-seals it.",
 });
 
+const BLUNT_RETURN = Object.freeze({
+  id: "aftersign.jobOffer.bluntReturn",
+  tappableActionId: "take-job-ledger-witness",
+  title: "Ledger witness. Open work.",
+  actionLabel: "Take the ledger-witness job",
+  summary: "Io gives you a public errand: carry the ledger through the lit square and let it be seen.",
+  ioLine: "You came back plainly. Good. Do this where everyone can watch, and bring me the names you hear.",
+  riskPrompt: "Open route. Public names. Io is testing what your bluntness costs in daylight.",
+  safeRouteLabel: "Lit square — stay in view",
+  riskyRouteLabel: "Market cut — quicker, less cover",
+  route: "Carry the ledger through the lit square. Write down every name that follows it.",
+  risk: "Open route. Public names. The work is safe only while witnesses remain.",
+});
+
 /**
  * The frozen memory-branch table. Consumers read
  * `AFTERSIGN_JOB_OFFER_COPY.firstRun / .trusted / .opened` directly
@@ -71,6 +85,7 @@ export const AFTERSIGN_JOB_OFFER_COPY = Object.freeze({
   firstRun: FIRST_RUN,
   trusted: TRUSTED,
   opened: OPENED,
+  bluntReturn: BLUNT_RETURN,
 });
 
 function normalizeOutcome(memory) {
@@ -99,14 +114,18 @@ function normalizeOutcome(memory) {
 /**
  * Return the frozen row Io hands the player on the CURRENT memory
  * branch. Fresh boot (no packet outcome recorded) → firstRun.
- * Sealed delivery → trusted. Opened packet → opened.
+ * Sealed delivery → trusted, except a blunt return receives a distinct
+ * public ledger job. Opened packet → opened.
  *
  * @param {object} [memory]
- * @returns {typeof FIRST_RUN | typeof TRUSTED | typeof OPENED}
+ * @returns {typeof FIRST_RUN | typeof TRUSTED | typeof OPENED | typeof BLUNT_RETURN}
  */
 export function chooseAftersignJobOfferCopy(memory = {}) {
   const outcome = normalizeOutcome(memory);
-  if (outcome === "sealed") return TRUSTED;
+  if (outcome === "sealed") {
+    if (memory.returnReason === "blunt") return BLUNT_RETURN;
+    return TRUSTED;
+  }
   if (outcome === "opened") return OPENED;
   return FIRST_RUN;
 }

@@ -3527,6 +3527,7 @@ const renderText = () => {
           firstPacketOutcome: packetOutcomeFactObject ?? null,
           packetOpened: packetOutcomeFactObject === "opened",
           deliveredSealed: packetOutcomeFactObject === "sealed",
+          returnReason: state.player.returnReason,
         });
         const routeRiskCopy = document.createElement("p");
         routeRiskCopy.setAttribute("data-aftersign-job-offer-route-risk", "true");

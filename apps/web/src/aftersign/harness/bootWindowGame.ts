@@ -835,6 +835,7 @@ export const bootAftersignWindowGame = (): AftersignWindowGameHarness => {
                 firstPacketOutcome: state.packetOutcome,
                 packetOpened: state.packetOutcome === "opened",
                 deliveredSealed: state.packetOutcome === "sealed",
+                returnReason: ioReturnReason,
               }),
               // One-line acknowledgement of the PREVIOUS run before Io
               // hands over the next tag. Sourced from the pure copy
@@ -1076,6 +1077,7 @@ export const bootAftersignWindowGame = (): AftersignWindowGameHarness => {
           firstPacketOutcome: state.packetOutcome,
           packetOpened: state.packetOutcome === "opened",
           deliveredSealed: state.packetOutcome === "sealed",
+          returnReason: ioReturnReason,
         });
         if (
           choiceId === "accept-next-job" ||
