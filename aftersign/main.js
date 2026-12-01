@@ -3778,7 +3778,35 @@ offeredJobs.appendChild(__ioConsequenceLineNode);
     }
   }
 
-  if (state.story.endingId) {
+  const maudOwnsRouteControls = Boolean(
+    state.story.maudBellArchiveEndingId || hasLiveMaudChoices(document),
+  );
+  if (maudOwnsRouteControls) {
+    // Maud's choice and ending cards replace the route surface. Shared route
+    // buttons must lose their return-tone identity and visibility; otherwise
+    // a prior "Blunt return" survives at the phone viewport edge.
+    for (const button of [packetButton, acknowledgeRouteButton, skipRouteButton, deliverButton]) {
+      button.hidden = true;
+      button.disabled = true;
+    }
+    for (const button of [acknowledgeRouteButton, skipRouteButton, deliverButton]) {
+      delete button.dataset.returnReason;
+      delete button.dataset.ioReturnActionFeedbackTarget;
+    }
+  } else {
+    // Start fresh leaves Maud's surface: hand the shared route controls back.
+    // The beat branches below re-derive the kiosk buttons' disabled state;
+    // packet and deliver are otherwise never disabled or hidden.
+    // Only a button Maud hid is restored, so this runs once per hand-back.
+    for (const button of [packetButton, acknowledgeRouteButton, skipRouteButton, deliverButton]) {
+      if (!button.hidden) continue;
+      button.hidden = false;
+      button.disabled = false;
+    }
+  }
+  if (maudOwnsRouteControls) {
+    // Route controls handled above.
+  } else if (state.story.endingId) {
     // Ending owns the controls; receipt already cleared above.
   } else if (isPacketDeliveredBeat) {
     // #3147: packet-delivered never auto-advances, live or restored, so
