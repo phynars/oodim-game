@@ -95,7 +95,9 @@ test.describe("AFTERSIGN job-offer Io line — played, sealed packet (#2544)", (
     await tapChoice(page, "deliver-packet");
     await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
-    await tapReturnReason(page, "blunt");
+    // Kind return keeps the trusted branch; a blunt return after a
+    // sealed delivery now resolves the distinct bluntReturn offer (#3224).
+    await tapReturnReason(page, "kind");
     await waitForBeat(page, "return-tone-choice");
     await tapChoice(page, "ask-for-next-job");
     await waitForBeat(page, "io-next-job");

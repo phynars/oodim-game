@@ -91,6 +91,21 @@ describe("aftersignJobOfferCopy consumer (window.__game wiring)", () => {
     expect(offer?.copy).toEqual(chooseAftersignJobOfferCopy({}));
   });
 
+  it("projects a distinct blunt-return job after a sealed packet", () => {
+    const kindOffer = chooseAftersignJobOfferCopy({
+      deliveredSealed: true,
+      returnReason: "kind",
+    });
+    const bluntOffer = chooseAftersignJobOfferCopy({
+      deliveredSealed: true,
+      returnReason: "blunt",
+    });
+
+    expect(bluntOffer.id).toBe("aftersign.jobOffer.bluntReturn");
+    expect(bluntOffer.id).not.toBe(kindOffer.id);
+    expect(bluntOffer.tappableActionId).not.toBe(kindOffer.tappableActionId);
+  });
+
   it("projects the trusted copy when the player delivered a sealed packet", () => {
     const game = window.__game;
     expect(game).toBeDefined();

@@ -3524,6 +3524,7 @@ const renderText = () => {
           firstPacketOutcome: packetOutcomeFactObject ?? null,
           packetOpened: packetOutcomeFactObject === "opened",
           deliveredSealed: packetOutcomeFactObject === "sealed",
+          returnReason: state.player.returnReason,
         });
         const routeRiskCopy = document.createElement("p");
         routeRiskCopy.setAttribute("data-aftersign-job-offer-route-risk", "true");
@@ -3740,11 +3741,46 @@ offeredJobs.appendChild(__ioConsequenceLineNode);
         }
         // #2544 — appended after the buttons so it never displaces them.
         offeredJobs.appendChild(ioOfferLine);
+        // #3224 — the blunt-return branch is a distinct job, so the
+        // screen shows its brief (title, action, summary, risk, both
+        // routes). It mounts OUTSIDE `.controls`, just before
+        // #episodeOneEnding, so its lines sit below #deliverButton and
+        // cannot push that button past the phone fold (#3128 check).
+        document
+          .querySelectorAll("[data-aftersign-job-offer-brief]")
+          .forEach((node) => node.remove());
+        const bluntBriefHost = document.querySelector("#episodeOneEnding");
+        if (offerCopy.id === "aftersign.jobOffer.bluntReturn" && bluntBriefHost?.parentNode) {
+          const bluntBrief = document.createElement("p");
+          bluntBrief.setAttribute("data-aftersign-job-offer-brief", "blunt-return");
+          bluntBrief.textContent = [
+            `${offerCopy.title}`,
+            `${offerCopy.actionLabel}:`,
+            offerCopy.summary,
+            offerCopy.riskPrompt,
+            `Routes: ${offerCopy.safeRouteLabel} / ${offerCopy.riskyRouteLabel}.`,
+          ].join(" ");
+          bluntBrief.style.display = "block";
+          bluntBrief.style.boxSizing = "border-box";
+          bluntBrief.style.contain = "inline-size";
+          bluntBrief.style.flex = "0 0 auto";
+          bluntBrief.style.width = "100%";
+          bluntBrief.style.minWidth = "0";
+          bluntBrief.style.maxWidth = "100%";
+          bluntBrief.style.margin = "0";
+          bluntBrief.style.whiteSpace = "normal";
+          bluntBrief.style.overflowWrap = "anywhere";
+          bluntBrief.style.pointerEvents = "none";
+          bluntBriefHost.parentNode.insertBefore(bluntBrief, bluntBriefHost);
+        }
       }
     } else if (offeredJobs.firstChild) {
       // The acceptance receipt is anchored beside #line, not in the tray;
       // clear it with the offer beat so it cannot survive on a later beat.
       stampJobAcceptedLine(document, null, "");
+      document
+        .querySelectorAll("[data-aftersign-job-offer-brief]")
+        .forEach((node) => node.remove());
       while (offeredJobs.firstChild) {
         offeredJobs.removeChild(offeredJobs.firstChild);
       }

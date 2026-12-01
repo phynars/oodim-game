@@ -28,6 +28,8 @@ export type AftersignJobOfferMemory = {
   ioTrustPosture?: string;
   /** Convenience flag equivalent to `firstPacketOutcome === "sealed"`. */
   deliveredSealed?: boolean;
+  /** Return posture selected at Io's recognition beat. */
+  returnReason?: "kind" | "evasive" | "blunt" | null;
 };
 
 /**
@@ -56,6 +58,7 @@ export type AftersignJobOfferCopyTable = {
   readonly firstRun: AftersignJobOfferCopy;
   readonly trusted: AftersignJobOfferCopy;
   readonly opened: AftersignJobOfferCopy;
+  readonly bluntReturn: AftersignJobOfferCopy;
 };
 
 export const AFTERSIGN_JOB_OFFER_COPY: AftersignJobOfferCopyTable;

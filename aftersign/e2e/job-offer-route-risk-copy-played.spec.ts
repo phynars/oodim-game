@@ -41,9 +41,9 @@ const PHONE_VIEWPORT = { width: 375, height: 812 } as const;
 const FIRST_RUN_COPY =
   "Route: Take the lit stair. Do not stop under the bell rope. "
   + "Risk: Low risk. Long light. Io can see most of it from the kiosk.";
-const TRUSTED_COPY =
-  "Route: Carry the red tag behind the shuttered pharmacy to Saint Orra before the bells count twice. "
-  + "Risk: Short route. Unlit. Better pay because Io has one good fact about you.";
+const BLUNT_RETURN_COPY =
+  "Route: Carry the ledger through the lit square. Write down every name that follows it. "
+  + "Risk: Open route. Public names. The work is safe only while witnesses remain.";
 
 async function waitForReady(page: Page): Promise<void> {
   await page.waitForFunction(
@@ -71,17 +71,6 @@ async function tapChoice(page: Page, choiceId: string): Promise<void> {
     `choice "${choiceId}" should be visible and tappable`,
   ).toBeVisible({ timeout: WAIT_MS });
   await choice.click();
-}
-
-async function tapReturnReason(page: Page, reason: string): Promise<void> {
-  const button = page
-    .locator(`button[data-return-reason="${reason}"]:not([disabled])`)
-    .first();
-  await expect(
-    button,
-    `return-tone "${reason}" should be visible and tappable`,
-  ).toBeVisible({ timeout: WAIT_MS });
-  await button.click();
 }
 
 test.describe("AFTERSIGN job-offer route/risk copy — played divergence (#1551)", () => {
@@ -126,24 +115,30 @@ test.describe("AFTERSIGN job-offer route/risk copy — played divergence (#1551)
     await tapChoice(page, "deliver-packet");
     await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
-    await tapReturnReason(page, "blunt");
+    const bluntReturn = page
+      .locator('button[data-return-reason="blunt"]:not([disabled])')
+      .first();
+    await expect(
+      bluntReturn,
+      "Blunt return must be visible and tappable on the phone viewport",
+    ).toBeVisible({ timeout: WAIT_MS });
+    await bluntReturn.click();
     await waitForBeat(page, "return-tone-choice");
     await tapChoice(page, "ask-for-next-job");
     await waitForBeat(page, "io-next-job");
     await tapChoice(page, "deliver-packet");
 
-    // LOOPED RETURN — back at packet-offered with a sealed
-    // delivery-outcome fact in Io's memory → trusted branch. The
-    // SAME visible paragraph must now carry the trusted copy, and it
-    // must differ from what the first run showed.
+    // LOOPED RETURN — back at packet-offered with a sealed delivery
+    // and the player's visible blunt-return choice → blunt-return branch.
+    // The SAME visible paragraph must carry this distinct consequence.
     await waitForBeat(page, "packet-offered");
     await expect(
       routeRiskCopy,
       "route/risk copy paragraph must still render at the looped packet-offered",
     ).toBeVisible({ timeout: WAIT_MS });
     await expect(
-      page.getByText(TRUSTED_COPY, { exact: true }),
-      "looped-return offer must speak the trusted route/risk copy verbatim",
+      page.getByText(BLUNT_RETURN_COPY, { exact: true }),
+      "blunt-return offer must speak its distinct route/risk copy verbatim",
     ).toBeVisible({ timeout: WAIT_MS });
     const loopedVisibleCopy = (await routeRiskCopy.textContent()) ?? "";
 
@@ -154,7 +149,26 @@ test.describe("AFTERSIGN job-offer route/risk copy — played divergence (#1551)
       "visible route/risk copy must diverge between first and looped runs",
     ).not.toBe(firstRunVisibleCopy);
     expect(firstRunVisibleCopy).toBe(FIRST_RUN_COPY);
-    expect(loopedVisibleCopy).toBe(TRUSTED_COPY);
+    expect(loopedVisibleCopy).toBe(BLUNT_RETURN_COPY);
+
+    // The blunt-return job is a distinct offer: its brief (title,
+    // action, summary, risk prompt, both routes) is visible in the tray.
+    const bluntBrief = page.locator('[data-aftersign-job-offer-brief="blunt-return"]');
+    await expect(
+      bluntBrief,
+      "blunt-return job brief must render in the looped offer tray",
+    ).toBeVisible({ timeout: WAIT_MS });
+    await bluntBrief.scrollIntoViewIfNeeded();
+    for (const text of [
+      "Ledger witness. Open work.",
+      "Take the ledger-witness job",
+      "Io gives you a public errand: carry the ledger through the lit square and let it be seen.",
+      "Open route. Public names. Io is testing what your bluntness costs in daylight.",
+      "Lit square — stay in view",
+      "Market cut — quicker, less cover",
+    ]) {
+      await expect(bluntBrief, `blunt-return brief must show "${text}"`).toContainText(text);
+    }
 
     // The firstRun copy must NOT linger anywhere on the looped page —
     // divergence means replacement, not accumulation.
