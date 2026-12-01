@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // #2202 — regression probe for the phone-only delivered-beat overlay.
 //
@@ -125,6 +126,7 @@ test("390×844 delivered beat: HUD out-stacks the (pinned) scene-transition surf
   const deliver = page.locator('button[data-choice-id="deliver-packet"]:not([disabled])');
   await expect(deliver).toBeVisible({ timeout: WAIT_MS });
   await deliver.tap();
+  await returnToIoAfterDelivery(page);
 
   // The canonical signal the delivered beat has settled is the
   // `io-return-recognition` beat marker (same pattern used by every
@@ -323,6 +325,7 @@ test("390×844 delivered beat: every return-tone pill's right edge stays inside 
   const deliver = page.locator('button[data-choice-id="deliver-packet"]:not([disabled])');
   await expect(deliver).toBeVisible({ timeout: WAIT_MS });
   await deliver.tap();
+  await returnToIoAfterDelivery(page);
 
   await expect(page.locator('[data-beat-id="io-return-recognition"]'))
     .toBeVisible({ timeout: WAIT_MS });

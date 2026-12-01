@@ -5,6 +5,7 @@ import {
   isRememberingLine,
   MEMORY_CUES,
 } from "../src/narrative/npcMemoryLines";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // CI-for-narrative gate for PR #502's line-builder.
 //
@@ -121,6 +122,7 @@ test.describe("AFTERSIGN NPC memory-line contract", () => {
 
     await page.evaluate(() => window.__game!.input.forceReload());
     await page.evaluate(() => window.__game!.input.advance());
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
 
     const returning = await page.evaluate(() => window.__game as GameSurface);
@@ -164,6 +166,7 @@ test.describe("AFTERSIGN NPC memory-line contract", () => {
 
     await page.evaluate(() => window.__game!.input.forceReload());
     await page.evaluate(() => window.__game!.input.advance());
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
 
     const returning = await page.evaluate(() => window.__game as GameSurface);

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // M-CONTINUE played acceptance — role-based sibling to
 // `m-continue-playtest.spec.ts` / `m-continue-phone-tap-playtest.spec.ts`.
@@ -133,6 +134,7 @@ test.describe("Aftersign M-CONTINUE played acceptance", () => {
     // Deliver mints the durable memory facts and advances to
     // io-return-recognition; the three route buttons re-label to the
     // return-tone options (Kind / Evasive / Blunt).
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await tapFirstVisible(page, [/kind return/i, /evasive return/i, /blunt return/i]);
 

@@ -810,6 +810,7 @@ test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
     await waitForVersion(page);
     await expect(page.locator("#packetButton")).toContainText("Blue packet");
     await expect(page.locator("#packetButton")).not.toContainText("Red tag");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await expect(page.locator("#line")).toHaveText(
       "I don't know your pattern yet. Stand where the rain can see you.",

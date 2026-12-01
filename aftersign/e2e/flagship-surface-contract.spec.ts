@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { dropDeliveryAutoAdvance, forceSaveUntilClean } from "./helpers/deliveryTimer";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 import {
   IO_RETURN_LINES,
@@ -665,6 +666,10 @@ test.describe("AFTERSIGN flagship surface contract (shared)", () => {
 
         const delivered = await readSurface(page);
         expect(delivered.delivery.outcome).toBe(outcome);
+
+        // #3147: delivery stops at packet-delivered until the player taps
+        // the visible "Return to Io" control.
+        await returnToIoAfterDelivery(page);
 
         // The beat transition and the analytic report land in the same
         // beat-end tick, so BOTH are stably observable together — unlike

@@ -150,6 +150,7 @@ test.describe("AFTERSIGN red-tag second packet — four-surface round-2 contract
     // Round one — deliver sealed, kind return tone, ask for the next
     // job. Same opening walk as the sibling specs.
     await tap(page, "#deliverButton");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await tap(page, "#acknowledgeRouteButton");
     await waitForBeat(page, "return-tone-choice");

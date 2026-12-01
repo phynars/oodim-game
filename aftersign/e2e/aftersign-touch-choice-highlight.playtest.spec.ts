@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 test.use({
   viewport: { width: 390, height: 844 },
@@ -23,6 +24,7 @@ test("touch delivery does not pre-highlight a newly rendered return choice", asy
   const deliver = page.locator("#deliverButton");
   await expect(deliver).toContainText(/deliver packet/i);
   await deliver.tap();
+  await returnToIoAfterDelivery(page);
 
   const kindReturn = page.locator("#acknowledgeRouteButton");
   await expect(kindReturn).toContainText(/kind return/i);

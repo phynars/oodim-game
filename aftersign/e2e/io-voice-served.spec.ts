@@ -199,6 +199,7 @@ test.describe("AFTERSIGN Io return-voice sibling paragraph (phone tap)", () => {
     await page.locator('[data-choice-id="skip-kiosk-acknowledge"]').tap();
     await tapDeliverToRecognition(page);
     await page.reload();
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
 
     const skippedRouteLine = page.locator("#ioSkippedRouteLine");

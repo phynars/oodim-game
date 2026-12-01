@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // Phone-played regression guard with a NATIVE CDP touch stream: the
 // opened-packet path advances through a browser-routed touch sequence
@@ -158,6 +159,7 @@ test.describe("AFTERSIGN native-touch opens the packet", () => {
     await deliverChoice.tap();
 
     await waitForBeat(page, "packet-delivered");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
 
     // Durable proof the opened branch landed: `story.memoryBeat.outcome`

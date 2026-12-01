@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // PR #1885 (Soren's REQUEST_CHANGES) — played-not-driven proof that the
 // `attachIoReturnActionFeedback` press envelope + coupled cue actually
@@ -108,6 +109,7 @@ test.describe("AFTERSIGN io-return-action audio — played cue coupling", () => 
     // has just installed `attachIoReturnActionFeedback` on each one
     // (aftersign/main.js: cleanup + reattach for the three-button
     // return-action strip).
+    await returnToIoAfterDelivery(page);
     const recognition = await waitForBeat(page, "io-return-recognition");
     expect(recognition.scene?.beat).toBe("io-return-recognition");
 
@@ -212,6 +214,7 @@ test.describe("AFTERSIGN io-return-action audio — played cue coupling", () => 
     const deliver = page.locator("#deliverButton");
     await expect(deliver).toBeEnabled();
     await deliver.tap();
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
 
     const skip = page.locator("#skipRouteButton");

@@ -156,6 +156,7 @@ test.describe("AFTERSIGN third remembering NPC — red-tag acknowledgment on the
     // in `aftersign/main.js` now gates on
     // `isReturnRecognitionBeat && state.delivery.id === "red-tag"`,
     // which is exactly the state we just drove into.
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await expect(page.locator("#line")).toContainText("Night transfer reached Saint Orra");
     await expect(page.locator("#line")).not.toContainText("two reasons to trust you");
@@ -164,6 +165,7 @@ test.describe("AFTERSIGN third remembering NPC — red-tag acknowledgment on the
     // this beat (selectedJobOfferId is hydrated from the save).
     await page.reload({ waitUntil: "load" });
     await waitForReady(page);
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await expect(page.locator("#line")).toContainText("Night transfer reached Saint Orra");
 
@@ -204,6 +206,7 @@ test.describe("AFTERSIGN third remembering NPC — red-tag acknowledgment on the
     // a duplicate (count "2").
     await page.reload({ waitUntil: "load" });
     await waitForReady(page);
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     const reloadedRecipientLine = page.locator("#aftersignRedTagRecipientLine");
     await expect(reloadedRecipientLine).toHaveText(

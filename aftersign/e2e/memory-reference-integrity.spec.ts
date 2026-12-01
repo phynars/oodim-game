@@ -1,4 +1,5 @@
 import { expect, test, Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const COLD_START_MS = 90_000;
 const WAIT_MS = 60_000;
@@ -73,6 +74,7 @@ test.describe("AFTERSIGN memory reference integrity", () => {
     await page.evaluate(() => window.__game!.input.forceSave());
     await page.evaluate(() => window.__game!.input.forceReload());
     await page.evaluate(() => window.__game!.input.advance());
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
 
     const returning = await game(page);

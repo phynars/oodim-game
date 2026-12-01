@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { clearLocalStorage } from "./clearLocalStorage";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // DURABLE SAVE/LOAD phone playtest. The harness is assertion-only: every
 // player mutation below is a touch on a visible control.
@@ -175,6 +176,8 @@ test.describe("AFTERSIGN durable save/load phone playtest", () => {
     // Once the beat is `io-return-recognition` in-memory, the second
     // write has already been issued and the authoritative save is
     // `io-return-recognition`, not `packet-delivered`.
+    // Delivery now waits on the player's "Return to Io" tap (#3147).
+    await returnToIoAfterDelivery(page);
     await expect
       .poll(async () => (await snapshot(page)).scene.beat, { timeout: WAIT_MS })
       .toBe("io-return-recognition");

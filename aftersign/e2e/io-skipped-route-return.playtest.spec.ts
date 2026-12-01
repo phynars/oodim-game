@@ -79,6 +79,7 @@ test.describe("AFTERSIGN Io skipped-route return playtest (#2511)", () => {
 
     // Durable: selected from Io's memory, so it survives a reload.
     await page.reload({ waitUntil: "load" });
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await expect(page.locator("#ioRouteReturnLine")).toHaveText(SKIPPED_ROUTE_LINE, {
       timeout: WAIT_MS,

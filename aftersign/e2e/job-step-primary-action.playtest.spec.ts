@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { tapAdvance } from "./m6-playtest.helpers";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 test.describe("job-step progress hierarchy", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -14,6 +15,7 @@ test.describe("job-step progress hierarchy", () => {
     await tap('button[data-aftersign-tap-choice="take-the-long-way"]');
     await tap('#acknowledgeRouteButton');
     await tap('#deliverButton');
+    await returnToIoAfterDelivery(page);
     await tap('#acknowledgeRouteButton');
     await tap('#deliverButton');
     await expect(page.locator('[data-beat-id="io-next-job"]')).toBeVisible();

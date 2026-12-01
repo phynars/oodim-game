@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // M-CONTINUE PHONE TAP playtest — the same journey the sibling
 // `m-continue-playtest.spec.ts` proves works, but driven by REAL touch
@@ -101,6 +102,7 @@ test.describe("M-CONTINUE phone tap playtest", () => {
     // `#deliverButton` mints the durable memory facts and advances to
     // `io-return-recognition`, where all three buttons flip to the
     // return-tone options (main.js:1091-1100).
+    await returnToIoAfterDelivery(page);
     const recognition = await waitForBeat(page, "io-return-recognition");
     expect(recognition.scene?.beat).toBe("io-return-recognition");
 

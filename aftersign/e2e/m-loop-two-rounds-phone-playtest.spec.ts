@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN M-LOOP — two consecutive rounds, played tap-only.
 //
@@ -88,6 +89,7 @@ async function completePacketRoundAfterOffer(page: Page): Promise<void> {
   await tapButton(page, "#acknowledgeRouteButton", "acknowledge route button");
   await tapButton(page, "#deliverButton", "deliver packet button");
   await waitForBeat(page, "packet-delivered");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await tapButton(page, "#deliverButton", "return-tone button");
   await waitForBeat(page, "return-tone-choice");

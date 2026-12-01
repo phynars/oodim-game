@@ -95,6 +95,13 @@ test.describe("AFTERSIGN sealed delivery story state", () => {
 
     await deliverButton.tap();
 
+    // #3147: packet-delivered holds until the player taps "Return to Io".
+    const returnToIo = page
+      .locator('button[data-choice-id="return-to-io"]:not([disabled])')
+      .filter({ hasText: "Return to Io" });
+    await expect(returnToIo).toBeVisible({ timeout: WAIT_MS });
+    await returnToIo.tap();
+
     // Wait for the later beat on an RAF-polled gate. By the time this
     // resolves the log already contains the full sequence we care
     // about, because the observer has been running since before the
@@ -102,9 +109,12 @@ test.describe("AFTERSIGN sealed delivery story state", () => {
     // the log; if the engine ever skipped it, this assertion is the
     // one that catches that regression (not a post-hoc snapshot read
     // that happens to land late).
+    // Gate on the observer's own log, not a fresh snapshot read: the
+    // snapshot can flip before the observer's next (throttled) frame
+    // appends the beat, which left the log one beat short.
     await page.waitForFunction(
       () =>
-        window.__game?.getSnapshot?.().scene?.beat === "io-return-recognition",
+        (window.__sealedDeliveryBeatLog ?? []).includes("io-return-recognition"),
       undefined,
       { timeout: WAIT_MS, polling: "raf" },
     );

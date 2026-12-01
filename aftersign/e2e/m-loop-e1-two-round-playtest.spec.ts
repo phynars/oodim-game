@@ -239,6 +239,7 @@ test.describe("M-LOOP-E1 two-round phone playtest", () => {
       await waitForBeat(pageB, "packet-choice");
       await tapChoice(pageB, "acknowledge-kiosk");
       await tapChoice(pageB, "deliver-packet");
+      await returnToIoAfterDelivery(pageB);
       await waitForBeat(pageB, "io-return-recognition");
       await tapReturnReason(pageB, "blunt");
       await waitForBeat(pageB, "return-tone-choice");

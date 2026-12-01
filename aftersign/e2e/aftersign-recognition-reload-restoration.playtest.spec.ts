@@ -2,6 +2,7 @@ import { expect, test, type Page, type Locator } from "@playwright/test";
 
 import { OPENED_RETURNING_RECOGNITION_LINE } from "./servedRecognitionCopy";
 import { performPacketGesture } from "./helpers/packetGesture";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // Playtest: after a phone-player reload, the OPENED-packet recognition
 // beat restores DIRECTLY to `io-return-recognition` — the shipped
@@ -100,6 +101,7 @@ test.describe("AFTERSIGN recognition reload restoration (opened)", () => {
     // Runtime auto-advances into recognition after deliverPacket()'s
     // ~1180ms setTimeout — the SECOND auto-save fires here, pinning
     // `io-return-recognition` as the durable restore target.
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await expect(page.locator("#line")).toHaveText(OPENED_RECOGNITION_LINE, {
       timeout: WAIT_MS,
@@ -115,6 +117,7 @@ test.describe("AFTERSIGN recognition reload restoration (opened)", () => {
     // controls — no extra tap on "Return to Io" required.
     await page.reload({ waitUntil: "load" });
 
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await expect(page.locator("#line")).toHaveText(OPENED_RECOGNITION_LINE, {
       timeout: WAIT_MS,

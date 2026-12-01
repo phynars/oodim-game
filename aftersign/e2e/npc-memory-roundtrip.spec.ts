@@ -1,5 +1,6 @@
 import { test, expect, Page } from "@playwright/test";
 import { dropDeliveryAutoAdvance } from "./helpers/deliveryTimer";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // NPC-memory ROUND-TRIP across a hard session boundary.
 //
@@ -192,6 +193,7 @@ test.describe("AFTERSIGN npc-memory round-trip (hard session boundary)", () => {
     // 1180ms timer had fired), we're already there. Otherwise advance().
     if (sessionB.scene.beat !== "io-return-recognition") {
       await page.evaluate(() => window.__game!.input.advance());
+      await returnToIoAfterDelivery(page);
       await waitForBeat(page, "io-return-recognition");
     }
 
