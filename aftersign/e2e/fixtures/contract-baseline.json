@@ -1,0 +1,4 @@
+{
+  "gameMethods": ["getSnapshot", "resetSliceSave"],
+  "domSelectors": ["#scene", "#speaker", "#line"]
+}
