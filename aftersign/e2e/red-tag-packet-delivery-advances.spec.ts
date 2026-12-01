@@ -136,7 +136,7 @@ test.describe("AFTERSIGN red-tag round-two confirmation (#2829, #2356)", () => {
   // #2829 — tap the visible red-tag tile. Main keeps the original label
   // after this gesture, so the confirmation assertion fails there; the fix
   // names the successful seal on the tile.
-  test("round-two red-tag delivery never flashes Return to Io and has no stale listened receipt", async ({ page }) => {
+  test("round-two red-tag delivery offers Return to Io and has no stale listened receipt", async ({ page }) => {
     const packetButton = await reachRoundTwoRedTag(page, "red-tag-tap");
     await tap(page, "#packetButton");
     await expect(packetButton).toHaveText("Red tag — Saint Orra · seal confirmed");

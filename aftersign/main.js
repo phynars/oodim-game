@@ -1008,14 +1008,6 @@ const offeredJobs = document.querySelector("#offeredJobs");
 // vigil-click delegate installed below `attachRuntimeInputAdapters`.
 const vigilChoice = document.querySelector("#vigilChoice");
 const deliverButton = document.querySelector("#deliverButton");
-// #3068: true from a live delivery until deliverPacket()'s ~1180ms timer
-// advances to Io's recognition beat. In that window the scene moves on by
-// itself, so the delivery control must not say "Return to Io": a phone
-// player would see it and then see it replaced before the tap lands.
-// Declared here (not beside the timer) so renderText() never reads it in
-// its temporal dead zone.
-let deliveryAutoAdvancePending = false;
-const DELIVERY_PENDING_LABEL = "Io is reading the packet…";
 const soundButton = document.querySelector("#soundButton");
 // #2986: the sound control is visible before boot finishes awaiting
 // /player-memory, but its real handler is wired much later in this module.
@@ -3784,15 +3776,9 @@ offeredJobs.appendChild(__ioConsequenceLineNode);
   if (state.story.endingId) {
     // Ending owns the controls; receipt already cleared above.
   } else if (isPacketDeliveredBeat) {
-    // #3068: while the auto-advance is pending the control is a status,
-    // not "Return to Io" (it would vanish before a phone tap). A restored
-    // packet-delivered beat has no timer, so "Return to Io" stays until
-    // the player taps it. Either way the stamp is `return-to-io`, so a
-    // tap still advances exactly as before.
-    setTextContentIfChanged(
-      deliverButton,
-      deliveryAutoAdvancePending ? DELIVERY_PENDING_LABEL : "Return to Io",
-    );
+    // #3147: packet-delivered never auto-advances, live or restored, so
+    // the control is always the player's "Return to Io" tap.
+    setTextContentIfChanged(deliverButton, "Return to Io");
     stampAftersignChoice(deliverButton, "return-to-io");
     acknowledgeRouteButton.disabled = true;
     skipRouteButton.disabled = true;
@@ -5967,13 +5953,11 @@ const deliverPacket = (source = "hud-button") => {
   markStateDirty();
   // Delivery ends on the explicit Return to Io control. The recognition
   // report may finish asynchronously, but it must not replace that control.
-  deliveryAutoAdvancePending = false;
   setBeat("packet-delivered");
   deliveryRecognitionTimeout = setTimeout(() => {
     deliveryRecognitionTimeout = null;
     // Publish recognition state without changing the player-visible beat.
     // `packet-delivered` remains until the player taps Return to Io.
-    deliveryAutoAdvancePending = false;
     const beatEndedAt = performance.now();
     const durableOutcome = state.npcs.io.memory.find((fact) => fact.kind === "delivery-outcome")?.object === "opened" ? "opened" : "sealed";
     const secondAction = secondActionFromMemory(state.npcs.io.memory);
