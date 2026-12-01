@@ -3113,11 +3113,16 @@ const renderText = () => {
   // the acceptance has a distinct visible result without blocking Deliver.
   const secondPacketAccepted =
     isNextJobBeat && state.player.redTagAccepted;
-  // The selected second-packet response is already the beat's primary
-  // `#line` copy through `ioSecondPacketResponseLine`. Do not stamp the
-  // identical sentence into a sibling paragraph: on a phone this read as
-  // Io speaking every response twice.
-  stampIoSecondPacketPointer(document, null, "");
+  // Acceptance needs an explicit, persistent receipt: #line remains Io's
+  // selected dialogue, while this distinct confirmation stays beside it until
+  // the player leaves io-next-job.
+  stampIoSecondPacketPointer(
+    document,
+    secondPacketAccepted ? "accept-second-packet" : null,
+    secondPacketAccepted
+      ? "Accepted. Second packet is yours. Deliver it to Saint Orra."
+      : "",
+  );
   // #2511 — Io's skipped-route recognition. Only rendered at
   // `io-return-recognition` when Io durably remembers the player tapped
   // `skip-kiosk-acknowledge` (explicit route-attention fact, object
