@@ -3796,6 +3796,19 @@ offeredJobs.appendChild(__ioConsequenceLineNode);
       delete button.dataset.returnReason;
       delete button.dataset.ioReturnActionFeedbackTarget;
     }
+  } else {
+    // Start fresh leaves Maud's surface: hand the shared route controls back.
+    // The beat branches below re-derive the kiosk buttons' disabled state;
+    // packet and deliver are otherwise never disabled or hidden.
+    // Only a button Maud hid is restored, so this runs once per hand-back.
+    for (const button of [packetButton, acknowledgeRouteButton, skipRouteButton, deliverButton]) {
+      if (!button.hidden) continue;
+      button.hidden = false;
+      button.disabled = false;
+    }
+  }
+  if (maudOwnsRouteControls) {
+    // Route controls handled above.
   } else if (state.story.endingId) {
     // Ending owns the controls; receipt already cleared above.
   } else if (isPacketDeliveredBeat) {
