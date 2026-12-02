@@ -91,6 +91,25 @@ export function verdict(runs) {
   return { result: "no_repro", fail: true };
 }
 
+/** Pure: the order the base run replays tests in. Tests the PR ADDS come
+ *  first (a new test is the likeliest reproduction); modified ones after,
+ *  each group keeping its input order. Game #3231: #3153 touched 46 specs,
+ *  mostly mechanical call-site edits, and replaying all of them in input
+ *  order ran past the job's 25-min cap after the verdict was already known. */
+export function orderForBase(tests, added = []) {
+  const isNew = new Set(added);
+  return [...tests.filter((t) => isNew.has(t)), ...tests.filter((t) => !isNew.has(t))];
+}
+
+/** Pure: may the base run stop after this run? Only on a REAL reproduction
+ *  (exit ≠ 0 and not a load error): verdict() then returns `reproduced`
+ *  whatever the remaining runs do, because `undiscovered` is decided from
+ *  discovery, which covers every test before any run starts. A load-error
+ *  failure (inconclusive) or a pass never stops the run. */
+export function isRealRepro(run) {
+  return run.runner !== null && run.exit !== null && run.exit !== 0 && !LOAD_ERROR_RE.test(run.output ?? "");
+}
+
 /**
  * Pure: is `file` an argument of a `node --test` invocation in any of the
  * given texts (workflow YAML, package.json)? Exact token match only — a mere
@@ -215,14 +234,20 @@ function run() {
   const { tests, source } = classify(changedFiles(base, head));
   // Discovery happens at HEAD config (a new test may only be registered by
   // this PR), then the source half is rolled back to base.
-  const plans = tests.map((t) => ({ file: t, ...discover(t) }));
+  const added = sh("git", ["diff", "--name-only", "--diff-filter=A", `${base}...${head}`]).split("\n").filter(Boolean);
+  const plans = orderForBase(tests, added).map((t) => ({ file: t, ...discover(t) }));
   const baseHas = (f) => spawnSync("git", ["cat-file", "-e", `${base}:${f}`]).status === 0;
   for (const f of source) {
     if (baseHas(f)) sh("git", ["checkout", base, "--", f]);
     else rmSync(f, { force: true });
   }
-  const runs = plans.map((p) => {
-    if (!p.runner) return { ...p, exit: null, output: "" };
+  // Undiscovered tests are recorded up front (never run), so the early stop
+  // below cannot hide them from verdict().
+  const runs = plans.filter((p) => !p.runner).map((p) => ({ ...p, exit: null, output: "" }));
+  const skipped = [];
+  for (const p of plans) {
+    if (!p.runner) continue;
+    if (runs.some(isRealRepro)) { skipped.push(p.file); continue; }
     const r = p.node
       ? spawnSync("node", p.node, { encoding: "utf8", env: { ...process.env, CI: "1" } })
       : npx(p.args, { env: { ...process.env, CI: "1" } });
@@ -230,11 +255,12 @@ function run() {
     console.log(`::group::${p.file} on BASE source (${p.runner}) → exit ${r.status}`);
     console.log(out.slice(-6000));
     console.log("::endgroup::");
-    return { ...p, exit: r.status, output: out };
-  });
+    runs.push({ ...p, exit: r.status, output: out });
+  }
+  if (skipped.length > 0) console.log(`Reproduced on base; skipped ${skipped.length} remaining test(s): ${skipped.join(", ")}`);
   sh("git", ["checkout", head, "--", "."]);
   const v = verdict(runs);
-  summary(runs.map((r) => `- \`${r.file}\` — ${r.runner ?? "**no runner discovers it**"}: ${r.exit === null ? "not run" : r.exit === 0 ? "passed on base" : "**failed on base**"}`).join("\n") + `\n- verdict: \`${v.result}\``);
+  summary(runs.map((r) => `- \`${r.file}\` — ${r.runner ?? "**no runner discovers it**"}: ${r.exit === null ? "not run" : r.exit === 0 ? "passed on base" : "**failed on base**"}`).concat(skipped.map((f) => `- \`${f}\` — skipped (verdict already reproduced)`)).join("\n") + `\n- verdict: \`${v.result}\``);
   if (v.result === "undiscovered") {
     const dead = runs.filter((r) => !r.runner).map((r) => r.file).join(", ");
     console.log(`::error title=fail-to-pass: test is never run::No runner discovers ${dead} (vitest include list, playwright configs, aftersign/pure-runner.ts). Register it where CI runs it — an unrun test proves nothing.`);

@@ -2,7 +2,39 @@
 // fail-to-pass CI job before the gate itself: `node --test scripts/fail-to-pass.test.mjs`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { classify, decide, exemptReason, isBugIssue, isFeatureIssue, isTddIssue, linkedIssues, nodeTestRegistered, verdict } from "./fail-to-pass.mjs";
+import { classify, decide, exemptReason, isBugIssue, isFeatureIssue, isRealRepro, isTddIssue, linkedIssues, nodeTestRegistered, orderForBase, verdict } from "./fail-to-pass.mjs";
+
+test("orderForBase: added tests first, input order kept within each group (#3231)", () => {
+  const tests = ["a.spec.ts", "b.spec.ts", "c.spec.ts", "d.spec.ts"];
+  assert.deepEqual(orderForBase(tests, ["c.spec.ts", "a.spec.ts"]), ["a.spec.ts", "c.spec.ts", "b.spec.ts", "d.spec.ts"]);
+  assert.deepEqual(orderForBase(tests), tests);
+  assert.deepEqual(orderForBase(tests, ["not-a-test.ts"]), tests);
+});
+
+test("isRealRepro: only a non-load-error failure stops the base run (#3231)", () => {
+  const pw = "playwright:aftersign/playwright.config.ts";
+  assert.equal(isRealRepro({ runner: pw, exit: 1, output: "expect(received).toBe(expected)" }), true);
+  assert.equal(isRealRepro({ runner: pw, exit: 0, output: "" }), false);
+  assert.equal(isRealRepro({ runner: pw, exit: 1, output: "Error: Cannot find module './new.js'" }), false);
+  assert.equal(isRealRepro({ runner: null, exit: null, output: "" }), false);
+});
+
+test("early stop keeps verdict(): a real repro decides `reproduced` regardless of the rest (#3231)", () => {
+  const pw = "playwright:aftersign/playwright.config.ts";
+  const repro = { runner: pw, exit: 1, output: "assertion failed" };
+  const rest = [
+    [{ runner: pw, exit: 0, output: "" }],
+    [{ runner: pw, exit: 1, output: "No tests found" }],
+    [{ runner: pw, exit: 1, output: "assertion failed" }],
+  ];
+  for (const tail of rest) assert.equal(verdict([repro, ...tail]).result, verdict([repro]).result);
+  assert.equal(verdict([repro]).result, "reproduced");
+  // Undiscovered still wins: run() records undiscovered tests before any run.
+  assert.equal(verdict([{ runner: null, exit: null, output: "" }, repro]).result, "undiscovered");
+  // No early stop without a real repro: small-PR outcomes unchanged.
+  assert.equal(verdict([{ runner: pw, exit: 0, output: "" }]).result, "no_repro");
+  assert.equal(verdict([{ runner: pw, exit: 1, output: "Cannot find module" }]).result, "inconclusive:load_error");
+});
 
 test("nodeTestRegistered: scripts run by `node --test` in CI or package.json are discovered", () => {
   const ci = "      - run: node --test scripts/served-reach.test.mjs\n          node --test scripts/pr-ci-evidence.test.mjs\n";
