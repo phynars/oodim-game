@@ -482,15 +482,13 @@ import { chooseAftersignJobOfferCopy } from "../apps/web/src/aftersign/aftersign
 // `aftersign/e2e/io-loop-consequence-line-served.spec.ts` real-taps
 // the served page across a full loop and pins the fresh-boot
 // (`pending`) → sealed literal divergence element-level.
-import { ioLoopConsequenceLine } from "./src/ioLoopConsequenceCopy.js";
 import { renderAftersignIoLoopAffordance } from "./ioLoopAffordance.js";
-import { IO_DEFAULT_OFFER_LINE } from "./src/ioDefaultOfferCopy.js";
-import { ioOfferLineFor } from "./src/ioOfferMemoryLine.js";
 import {
-  aftersignJobAcceptedLine,
-  ioOfferCopyFor,
-  ioOfferHeading,
-} from "./src/ioLoopCopy.js";
+  renderIoRoundVoice,
+  resolveIoReturnVoice,
+  resolveIoRoundOfferLine,
+} from "./orchestrators/voice-orchestrator.js";
+import { aftersignJobAcceptedLine } from "./src/ioLoopCopy.js";
 // #1812 (Refs #1812) — Io's return-recognition voice, wired into the
 // served page as a SIBLING paragraph next to `#line`. Same shape as
 // the `#ioConsequenceLine` sibling that `ioLoopConsequenceLine` above
@@ -514,7 +512,6 @@ import {
 import {
   IO_VOICE,
   IO_TARGET_LOSS_LINE,
-  ioReturnLine,
 } from "./src/ioVoice.js";
 
 // #1829 (Soren's fourth REQUEST_CHANGES) — Io's target-loss line is
@@ -1916,13 +1913,13 @@ const lineForBeat = () => {
     // io-next-job → deliver-packet loop resets packet.delivered, but
     // returnReason survives). A fresh slot has neither, so it keeps the
     // default first offer.
-    offerLine: (memory, offers, returnReason) => {
-      const resolved = ioOfferLineFor(memory, offers, returnReason);
-      const sealDecisionMade = state.packet.delivered || Boolean(state.player.returnReason);
-      return sealDecisionMade && state.packet.sealed && resolved === IO_DEFAULT_OFFER_LINE
-        ? "You kept the blue seal closed. The city noticed; choose the work you can carry next."
-        : resolved;
-    },
+    offerLine: (memory, offers, returnReason) => resolveIoRoundOfferLine({
+      memory,
+      offers,
+      returnReason,
+      packetDelivered: state.packet.delivered,
+      packetSealed: state.packet.sealed,
+    }),
     jobOffers: selectIoJobOffers,
     offersMemory: offeredJobsMemoryFromIoMemory,
     redTagReturnAcknowledgement: servedIoDialogue.redTagReturnAcknowledgement,
@@ -2840,10 +2837,9 @@ const renderText = () => {
   // Return-recognition copy remains a sibling of the beat-owned `#line`.
   // State and copy selection stay in this runtime; the focused renderer owns
   // the idempotent DOM lifecycle, ordering, and off-beat cleanup.
-  const returnOutcome =
-    state.delivery && typeof state.delivery.outcome === "string"
-      ? state.delivery.outcome
-      : "unknown";
+  const { outcome: returnOutcome, line: returnLineText } = resolveIoReturnVoice(
+    state.delivery,
+  );
   // #2799: a later delivery with no fresh route tap keeps the earlier
   // explicit route-attention fact in Io's memory (see the delivery mint
   // site), so a player who listened on round one still reads "listened".
@@ -2866,7 +2862,7 @@ const renderText = () => {
     line,
     isReturnRecognitionBeat,
     returnOutcome,
-    returnLineText: ioReturnLine(returnOutcome),
+    returnLineText,
     skippedRouteLine,
     // PR #2721 F2 — same gate as `showSkippedRouteReturn` /
     // `stampIoRouteReturnLine` below: only an explicit remembered skipped
@@ -3499,10 +3495,12 @@ const renderText = () => {
         label.className = "route-choice-label";
         label.textContent = "Offered jobs";
         offeredJobs.appendChild(label);
-        const ioOfferHeadingNode = document.createElement("p");
-        ioOfferHeadingNode.setAttribute("data-aftersign-io-offer-heading", "true");
-        ioOfferHeadingNode.textContent = ioOfferHeading(packetOutcomeFactObject);
-        offeredJobs.appendChild(ioOfferHeadingNode);
+        renderIoRoundVoice({
+          document,
+          offeredJobs,
+          packetOutcome: packetOutcomeFactObject,
+          renderAffordance: renderAftersignIoLoopAffordance,
+        });
         const offerCopy = chooseAftersignJobOfferCopy({
           firstPacketOutcome: packetOutcomeFactObject ?? null,
           packetOpened: packetOutcomeFactObject === "opened",
@@ -3543,43 +3541,8 @@ const renderText = () => {
           handoffNode.textContent = secondPacketHandoffLine;
           offeredJobs.appendChild(handoffNode);
         }
-// #1765 — Io's round-to-round consequence line, stamped onto the
-// served `#offeredJobs` tray as a player-visible paragraph right
-// beside the route/risk copy. Fresh boot (no delivery-outcome fact)
-// → the neutral "pending" line; a sealed first delivery → the
-// trust line; an opened first delivery → the "narrow, watched"
-// line. Keyed on the SAME `packetOutcomeFactObject` the offer copy
-// narrows on, so voice and mechanics never drift. The
-// `data-aftersign-io-consequence-line` attribute mirrors the outcome
-// branch so a taps-only e2e can pin the literal element-level.
-const __ioConsequenceOutcome = packetOutcomeFactObject ?? "pending";
-const __ioConsequenceLineNode = document.createElement("p");
-__ioConsequenceLineNode.id = "ioConsequenceLine";
-__ioConsequenceLineNode.setAttribute(
-  "data-aftersign-io-consequence-line",
-  __ioConsequenceOutcome,
-);
-__ioConsequenceLineNode.textContent = ioLoopConsequenceLine(
-  packetOutcomeFactObject,
-);
-offeredJobs.appendChild(__ioConsequenceLineNode);
-        // #2688 — Io's repeat-job affordance is a distinct, player-visible
-        // control. The returned copy follows the outcome fact recorded by
-        // deliverPacket: sealed → trusted route; opened → watched route;
-        // no fact → first run. Single declaration (PR #2689 review F1).
-        const ioLoopAffordance = document.createElement("section");
-        ioLoopAffordance.id = "ioLoopAffordance";
-        ioLoopAffordance.setAttribute("data-aftersign-io-loop-affordance", "true");
-        ioLoopAffordance.setAttribute("data-aftersign-io-loop-outcome", __ioConsequenceOutcome);
-        renderAftersignIoLoopAffordance(
-          ioLoopAffordance,
-          ioOfferCopyFor(
-            __ioConsequenceOutcome === "sealed" || __ioConsequenceOutcome === "opened"
-              ? __ioConsequenceOutcome
-              : null,
-          ),
-        );
-        offeredJobs.appendChild(ioLoopAffordance);
+        // The voice orchestrator appends consequence and affordance siblings
+        // before the tappable offer buttons, preserving their tray ordering.
         for (const offer of offers) {
           // PR #1422 — per-jobId M-LOOP copy + memory-gated action.
           // `selectMloopJobCopy` currently mirrors the visible label

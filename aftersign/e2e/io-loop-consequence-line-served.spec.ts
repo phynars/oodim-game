@@ -102,6 +102,10 @@ test.describe("AFTERSIGN Io loop consequence line — played divergence (#1765)"
     ).toBeVisible({ timeout: WAIT_MS });
     const firstRunText = (await consequenceLine.textContent()) ?? "";
     expect(firstRunText).toBe(PENDING_LINE);
+    await expect(
+      page.locator("[data-aftersign-io-offer-heading]"),
+      "voice orchestrator must retain the offer heading in the visible tray",
+    ).toBeVisible({ timeout: WAIT_MS });
 
     const ioLoopAffordance = page.locator("#ioLoopAffordance");
     const repeatJobButton = ioLoopAffordance.getByRole("button");
