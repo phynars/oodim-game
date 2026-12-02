@@ -4,15 +4,23 @@
 
 ## Components
 
-`aftersign/src/nikoThread.js` owns Niko's authored route and shortcut lines, which already prefix dialogue with `Niko Thread`. `aftersign/main.js` owns the rendered Act II branch through `lineForBeat()`: it resolves the current scene, sends it to the Act II orchestration renderer, and re-renders after a visible control invokes its transition handler. The build must make the Niko identity explicit in the rendered presentation and make each rendered scene's control set the complete actionable set, rather than retaining controls from the prior scene.
+Each AC has its own rendering owner. None of them goes through the Act II renderer. Niko speaks only at the Night Post in Episode 2 Act I. The Act II opening has narration and the Unaddressed Child, but no Niko line.
+
+| AC | Owner | Change |
+|---|---|---|
+| AC-1 | `aftersign/src/nightPostRenderer.js` (greeting branch, which builds `#nikoThread`), with copy in `aftersign/src/nikoThread.js` | Add an exported `NIKO_NAME_CARD = { name: "Niko Thread", intro: "<one line>" }`. The greeting and accepted branches insert a `[data-niko-name-card]` element (title plus intro `<p>`) before the `[data-niko-route]` line. |
+| AC-2 / AC-2a | `aftersign/main.js` (`vigilVisible` block, about line 3213) and `#vigilChoice` in `aftersign/index.html` | At `io-next-job`, `#vigilChoice` stays collapsed and shows one `Go to Saint Orra's vigil` opener. Tapping the opener hides the job controls and shows `Meet Saint Orra` / `Light the vigil` / `Spare the vigil`. The route buttons (`#acknowledgeRouteButton` / `#skipRouteButton` holding return-tone labels) and route-risk labels stay hidden at this beat. |
+| AC-3 | `aftersign/main.js` `applyButtonCopy` (red-tag branch) | Change the sealed copy from `Red tag — Saint Orra · seal confirmed` to `Red tag — Saint Orra · You chose to keep the seal`. |
+| AC-3a | the `packet-offered` render in `aftersign/main.js`, with copy in `aftersign/src/packetChoiceAffordance.js` | Add `SEAL_EXPLANATION` and render it once as `[data-seal-explanation]` on the first screen. |
+| AC-4 | `aftersign/src/maudBellArchive.js` door-choice loop | Remove the inline `fontSize = "11px"` on `.maud-bell-archive__door-consequence` so it inherits or matches `.episode-one-ending__recall`. |
 
 ```mermaid
 flowchart LR
-  P[Player] --> C[Visible Act II scene control]
-  C --> M[aftersign/main.js lineForBeat]
-  M --> O[Act II orchestration renderer]
-  N[aftersign/src/nikoThread.js] --> O
-  O --> V[Visible Niko identity and current-scene controls]
+  P[Player tap] --> NP[nightPostRenderer.js] --> NC["#nikoThread: name card, then route line"]
+  P --> M[main.js io-next-job render] --> J[job controls only]
+  M --> VO[vigil opener] --> V[vigil buttons]
+  P --> AB[main.js applyButtonCopy] --> RT[red tag: You chose to keep the seal]
+  P --> MB[maudBellArchive.js] --> D[door consequences at dialogue size]
 ```
 
 ## Flow
@@ -20,29 +28,37 @@ flowchart LR
 ```mermaid
 sequenceDiagram
   participant P as Player
-  participant UI as Rendered Act II scene
+  participant UI as Served page (390x844)
   participant M as main.js
-  participant O as Act II orchestration
-  P->>UI: pointer-tap visible current-scene control
-  UI->>M: transition handler
-  M->>O: resolve and render resulting scene
-  O-->>P: show Niko identity and only resulting-scene controls
+  P->>UI: tap through Episode 1 to io-next-job
+  UI-->>P: job controls only, plus one vigil opener (AC-2)
+  P->>UI: tap vigil opener
+  UI-->>P: Meet Saint Orra / Light / Spare (AC-2a)
+  P->>UI: Take the second packet, then tap the red-tag packet
+  M-->>P: "Red tag — Saint Orra · You chose to keep the seal" (AC-3)
+  P->>UI: Begin Episode 2
+  UI-->>P: Niko name card, then Niko's first line (AC-1)
 ```
 
 ## Data
 
-The story's existing scene beat selects the current Act II scene. This story does not add or change a persistence field: the renderer reads the current beat and replaces the scene-owned control set on transition. Niko's authored identity remains presentation copy supplied by the Niko thread module; route data continues to select its existing authored route line.
+No persistence field changes. Whether the vigil opener is expanded is transient presentation state. It resets on each `io-next-job` entry and is never saved. `vigilAction`, `redTagAccepted`, `packet.sealed` and `doorChoice` keep their current meaning. The `episodeOneVigilEnd` route in `aftersign/e2e/helpers/routes.ts` gains one `tap` on the vigil opener before `choice(vigil)`, and its checkpoint is re-recorded only if the saved state changes.
 
 ## Test map
 
-| AC | Test file | Test name | Fails on main because |
+All tests go in `aftersign/e2e/niko-identity-and-current-controls.playtest.spec.ts`. Each one uses 390×844 with `hasTouch`, starts from a `playRoute` route in `routes.ts`, and taps visible controls. Every fail-on-main reason comes from served-page behaviour observed at this PR's head.
+
+| AC | Start route | Test name | Fails on main because |
 |---|---|---|---|
-| AC-1 | `aftersign/e2e/niko-identity-and-current-controls.playtest.spec.ts` | `shows Niko's explicit textual identity in the Act II scene at 390x844` | The served Act II presentation does not yet have a test that establishes an explicit player-visible Niko identity independent of styling or earlier context. |
-| AC-2 | `aftersign/e2e/niko-identity-and-current-controls.playtest.spec.ts` | `replaces controls after tapping the visible Act II scene control at 390x844` | Main has no played acceptance test proving that a rendered control transition replaces the actionable control set. |
-| AC-3 | `aftersign/e2e/niko-identity-and-current-controls.playtest.spec.ts` | `does not leave the prior Act II control actionable after the visible transition` | Main has no played acceptance test asserting that the prior scene's control is absent after transition. |
+| AC-1 | `beginEpisodeTwo("blunt","archive-decoy","keep-official-record")`, then tap `#beginEpisodeTwo` | `shows a Niko Thread name card with a one-line intro before Niko's first line` | `#nikoThread` holds only `<p data-niko-route>Niko Thread: I have no route from you to claim.</p>`. `[data-niko-name-card]` has 0 matches, so there is no title and no intro before the first line. |
+| AC-2 | `nextJob("blunt")` | `next-job screen shows no Lit stair, return-tone, Saint Orra or vigil buttons` | The visible buttons at `io-next-job` include `Meet Saint Orra`, `Light the vigil — end Episode 1; …` and `Spare the vigil — end Episode 1; …`, so 3 forbidden buttons are visible. |
+| AC-2a | `nextJob("kind")` | `vigil ending stays reachable through one opener from the next-job screen` | No vigil opener exists. The vigil buttons sit directly on the job panel, so the opener locator has 0 matches. |
+| AC-3 | `nextJob("blunt")`, tap `Take the second packet`, tap `#packetButton` | `red tag says the tapped button was the seal choice` | The button text after the seal tap is `Red tag — Saint Orra · seal confirmed`, which does not contain `You chose to keep the seal`. |
+| AC-3a | fresh boot at `packet-offered` | `first screen shows one line explaining what the seal means` | `[data-seal-explanation]` has 0 matches. The first screen has Io's line, the packet control and the job copy, but no seal explanation. |
+| AC-4 | `doorChoices("kind","remembered-name")` | `Unlit Door option explanations match the dialogue body text size` | `.maud-bell-archive__door-consequence` computes to `11px`, while `.episode-one-ending__recall` computes to `16px`. |
 
 ## Risks
 
-- A test that mutates scene state through `window.__game` would not prove the player-visible transition required by AC-2; the test must pointer-tap the rendered control.
-- A Niko label conveyed solely by styling would not meet AC-1; the rendered text must identify Niko.
-- Rendering a new control without removing the previous scene's DOM control would leave the available action set ambiguous; AC-3 catches that state.
+- Hiding the vigil tray at `io-next-job` without an opener would remove the only path to the Episode 1 vigil ending (#2577 / #2724 AC-5). AC-2a and `episode-one-ending-served.spec.ts` guard that path.
+- `aftersign/e2e/orra-spare-vigil-*.spec.ts`, `orra-return-control.spec.ts`, `m4-act-two.playtest.spec.ts` and `episode-one-ending*.spec.ts` tap vigil buttons straight from `io-next-job`. They need the extra opener tap. Update them in the build PR. Their assertions must stay as they are.
+- `niko-thread-shortcut.playtest.spec.ts` asserts `toContainText(routeText)` on `#nikoThread`. The name card adds text but must not replace the route line.
