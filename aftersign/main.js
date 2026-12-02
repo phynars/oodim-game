@@ -3997,7 +3997,7 @@ offeredJobs.appendChild(__ioConsequenceLineNode);
     });
     setTextContentIfChanged(acknowledgeRouteButton, secondPacketCopy.choices[0].label);
     setTextContentIfChanged(skipRouteButton, secondPacketCopy.choices[1].label);
-    setTextContentIfChanged(deliverButton, "Deliver next packet");
+    setTextContentIfChanged(deliverButton, "View next jobs");
     stampAftersignChoice(acknowledgeRouteButton, secondPacketCopy.choices[0].id);
     stampAftersignChoice(skipRouteButton, secondPacketCopy.choices[1].id);
     stampAftersignChoice(deliverButton, "deliver-packet");
@@ -4011,8 +4011,8 @@ offeredJobs.appendChild(__ioConsequenceLineNode);
       delete button.dataset.aftersignSelected;
     }
     deliverButton.dataset.aftersignChoiceKind = "primary";
-    deliverButton.setAttribute("aria-description", "Next job step");
-    deliverButton.setAttribute("title", "Next job step");
+    deliverButton.setAttribute("aria-description", "Opens the next job board");
+    deliverButton.setAttribute("title", "Opens the next job board");
     // PR #1236: same cleanup as above — no recognition-beat stamps
     // should leak into a beat where the buttons carry different
     // choice ids.

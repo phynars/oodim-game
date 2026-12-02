@@ -23,8 +23,8 @@ test.describe("job-step progress hierarchy", () => {
     const primary = page.locator('[data-aftersign-choice-kind="primary"]');
     const flavour = page.locator('#routeChoice [data-aftersign-choice-kind="flavour"]');
     await expect(primary).toHaveCount(1);
-    await expect(primary).toHaveText("Deliver next packet");
-    await expect(primary).toHaveAttribute("aria-description", "Next job step");
+    await expect(primary).toHaveText("View next jobs");
+    await expect(primary).toHaveAttribute("aria-description", "Opens the next job board");
     await expect(flavour).toHaveCount(2);
     await expect(flavour.first()).toHaveAttribute(
       "aria-description",
@@ -34,7 +34,7 @@ test.describe("job-step progress hierarchy", () => {
       "title",
       "Optional response; this does not advance the job",
     );
-    await expect(primary).toHaveAttribute("title", "Next job step");
+    await expect(primary).toHaveAttribute("title", "Opens the next job board");
     // The vigil is a real choice on this beat (#2261/#2577): its buttons
     // must stay tappable, and none of them may claim the primary slot.
     await expect(page.locator("#vigilChoice")).toBeVisible();
@@ -43,5 +43,6 @@ test.describe("job-step progress hierarchy", () => {
 
     await primary.tap();
     await expect(page.locator('[data-beat-id="packet-offered"]')).toBeVisible();
+    await expect(page.locator("#offeredJobs")).toBeVisible();
   });
 });
