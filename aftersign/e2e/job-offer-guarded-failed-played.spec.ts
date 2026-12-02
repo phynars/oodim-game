@@ -142,6 +142,15 @@ test.describe("AFTERSIGN guarded / failed offered jobs — real-tap played diver
       page.locator("#job-offer-job-night-transfer"),
       "a skipped route must not reach the completed set",
     ).toHaveCount(0);
+    await expect(
+      page
+        .locator('[data-aftersign-job-offer-route-risk="true"]')
+        .filter({
+          hasText:
+            "Risk: Low risk in public. Open route, public names, and witnesses keep this work safe.",
+        }),
+      "the visible risk copy must agree with the low-risk errand label",
+    ).toBeVisible({ timeout: WAIT_MS });
     await tapOfferAndExpectAck(page, "job-low-risk-errand");
   });
 
