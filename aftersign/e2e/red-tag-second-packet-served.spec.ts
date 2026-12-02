@@ -52,7 +52,7 @@ test.describe("AFTERSIGN red-tag second packet", () => {
     await waitForBeat(page, "io-next-job");
 
     const secondPacket = page.locator('button[data-choice-id="accept-second-packet"]');
-    await expect(secondPacket).toHaveText("Take the second packet");
+    await expect(secondPacket).toHaveText("Take the second packet (the red tag)");
     await secondPacket.tap();
     await tap(page, "#deliverButton");
     await waitForBeat(page, "packet-offered");
