@@ -1946,6 +1946,20 @@ const memoryFacts = () => {
   };
 };
 
+// A committed played save supersedes any earlier failed write, so clear
+// the polite retry notice as soon as the server accepts a snapshot.
+const onAuthoritativeSaveSuccess = async () => {
+  setSaveFailureNotice(false, { authoritative: true });
+  // The full snapshot is already committed. Memory replication must not make
+  // that successful player-visible save reject when its endpoint is unavailable.
+  await writePlayerMemory({
+    playerId: state.player.id,
+    facts: { ioMemory: clone(state.npcs.io.memory) },
+  }).catch((err) => {
+    // eslint-disable-next-line no-console
+    console.warn("[aftersign player-memory] write failed; save already committed", err);
+  });
+};
 const persistence = createPersistenceOrchestrator({
   storage: window.localStorage,
   storageKey,
@@ -1961,18 +1975,7 @@ const persistence = createPersistenceOrchestrator({
     renderText();
     publishState();
   },
-  onAuthoritativeSaveSuccess: async () => {
-    // The full snapshot is already committed. Memory replication must not make
-    // that successful player-visible save reject when its endpoint is unavailable.
-    setSaveFailureNotice(false, { authoritative: true });
-    await writePlayerMemory({
-      playerId: state.player.id,
-      facts: { ioMemory: clone(state.npcs.io.memory) },
-    }).catch((err) => {
-      // eslint-disable-next-line no-console
-      console.warn("[aftersign player-memory] write failed; save already committed", err);
-    });
-  },
+  onAuthoritativeSaveSuccess,
 });
 const { buildPersistPayload, persist, persistAuthoritative } = persistence;
 

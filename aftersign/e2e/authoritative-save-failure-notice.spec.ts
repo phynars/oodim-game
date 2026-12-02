@@ -125,5 +125,16 @@ test.describe("AFTERSIGN authoritative save failure notice", () => {
     await expect(page.locator('[data-beat-id="return-tone-choice"]')).toBeVisible({ timeout: WAIT_MS });
     await tap(page, 'button[data-choice-id="ask-for-next-job"]');
     await expect(page.locator("#saveFailureNotice")).toHaveCount(0);
+
+    // The persistence orchestrator's success callback cleared the notice only
+    // after the server committed the snapshot, so a real reload restores the
+    // parked beat with no save-failure notice carried over.
+    const parkedBeat = await page.evaluate(() => window.__game!.scene.beat);
+    await expect
+      .poll(() => page.evaluate(() => window.__game!.save.dirty), { timeout: WAIT_MS })
+      .toBe(false);
+    await page.reload({ waitUntil: "load" });
+    await expect(page.locator(`[data-beat-id="${parkedBeat}"]`)).toBeVisible({ timeout: WAIT_MS });
+    await expect(page.locator("#saveFailureNotice")).toHaveCount(0);
   });
 });
