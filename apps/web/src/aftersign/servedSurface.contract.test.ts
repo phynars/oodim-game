@@ -546,8 +546,21 @@ describe("Aftersign served surface contract", () => {
     // drops the invocation from setBeat leaves the seam ornamental.
     // Assert setBeat calls the transition wiring so the played page
     // gets a layer on every real beat advance.
+    // setBeat now lives in the scene orchestrator; main.js must inject
+    // the beat→scene mapping + resolver into it and alias its setBeat,
+    // and the orchestrator's setBeat must call the transition wiring.
     expect(main).toContain("sceneIdForBeat");
-    expect(main).toContain("playSceneTransitionForBeatChange(");
+    expect(main).toContain("createSceneOrchestrator(");
+    expect(main).toContain(
+      "resolveAndPlayTransition: resolveAndPlayAftersignSceneTransition",
+    );
+    expect(main).toContain("const setBeat = sceneOrchestrator.setBeat");
+    const sceneOrchestrator = readServedAftersignFile(
+      "orchestrators/scene-orchestrator.js",
+    );
+    expect(sceneOrchestrator).toMatch(
+      /const setBeat = [\s\S]*playSceneTransitionForBeatChange\(previousBeat, nextBeat\)/,
+    );
 
     // Served DOM container — the writer stamps
     // `.aftersign-scene-transition` under a node marked with

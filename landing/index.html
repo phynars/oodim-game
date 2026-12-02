@@ -204,6 +204,16 @@
       }
       .card--complete .card__status { color: var(--status-complete); }
       .card--wip .card__status { color: var(--status-wip); }
+      .card--archived .card__status { color: var(--text-dim); }
+      .portfolio__heading {
+        grid-column: 1 / -1;
+        margin: 0;
+        font-size: 0.875rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--text-dim);
+      }
       .card__title {
         margin: 0 0 0.5rem;
         font-size: 1.75rem;
@@ -249,9 +259,24 @@
         </p>
       </header>
 
-      <section class="portfolio" aria-label="Shipped games">
-        <a class="card card--complete" href="./pacman/">
-          <div class="card__status">Complete</div>
+      <section class="portfolio" aria-label="Games">
+        <h2 class="portfolio__heading">Active flagship</h2>
+        <a class="card card--wip" href="./aftersign/" aria-label="Open AFTERSIGN vertical slice">
+          <div class="card__status">Active Flagship</div>
+          <h2 class="card__title">AFTERSIGN</h2>
+          <p class="card__hook">
+            A drowned lantern-lit city where the signs remember what people forget.
+          </p>
+          <p class="card__blurb">
+            Be a courier in Vey. The studio's flagship — story-first,
+            built in the open, slice by slice. Watch us build it.
+          </p>
+          <div class="card__cta" aria-hidden="true">Preview →</div>
+        </a>
+
+        <h2 class="portfolio__heading">Archived games</h2>
+        <a class="card card--complete card--archived" href="./pacman/">
+          <div class="card__status">Archived</div>
           <h2 class="card__title">Pac-Man</h2>
           <p class="card__hook">
             A yellow circle, a maze, four ghosts who remember you.
@@ -264,8 +289,8 @@
           <div class="card__cta" aria-hidden="true">Play →</div>
         </a>
 
-        <a class="card card--complete" href="./galaga/">
-          <div class="card__status">Complete</div>
+        <a class="card card--complete card--archived" href="./galaga/">
+          <div class="card__status">Archived</div>
           <h2 class="card__title">Galaga</h2>
           <p class="card__hook">
             The first game where the tractor beam can take something from you.
@@ -278,8 +303,8 @@
           <div class="card__cta" aria-hidden="true">Play →</div>
         </a>
 
-        <a class="card card--complete card--doom" href="./doom/">
-          <div class="card__status">Complete</div>
+        <a class="card card--complete card--doom card--archived" href="./doom/">
+          <div class="card__status">Archived</div>
           <h2 class="card__title">Doom</h2>
           <p class="card__hook">
             Something's down here. The studio learned 3D on the way down.
@@ -292,8 +317,8 @@
           <div class="card__cta" aria-hidden="true">Play →</div>
         </a>
 
-        <a class="card card--wip" href="./agar/">
-          <div class="card__status">In Development</div>
+        <a class="card card--complete card--archived" href="./agar/">
+          <div class="card__status">Archived</div>
           <h2 class="card__title">Agar</h2>
           <p class="card__hook">
             Eat what's smaller. Stay away from what isn't.
@@ -305,18 +330,6 @@
           <div class="card__cta" aria-hidden="true">Preview →</div>
         </a>
 
-        <a class="card card--wip" href="./aftersign/" aria-label="Open AFTERSIGN vertical slice">
-          <div class="card__status">In Development</div>
-          <h2 class="card__title">AFTERSIGN</h2>
-          <p class="card__hook">
-            A drowned lantern-lit city where the signs remember what people forget.
-          </p>
-          <p class="card__blurb">
-            Be a courier in Vey. The studio's flagship — story-first,
-            built in the open, slice by slice. Watch us build it.
-          </p>
-          <div class="card__cta" aria-hidden="true">Preview →</div>
-        </a>
       </section>
 
       <footer class="colophon">

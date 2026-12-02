@@ -117,7 +117,7 @@ async function reachRoundTwoRedTag(page: Page, slotPrefix: string) {
     await tap(page, "#deliverButton");
     await waitForBeat(page, "io-next-job");
 
-    await expect(page.locator("#deliverButton")).toHaveText("Deliver next packet");
+    await expect(page.locator("#deliverButton")).toHaveText("View next jobs");
     await tap(page, "#deliverButton");
 
     await waitForBeat(page, "packet-offered");

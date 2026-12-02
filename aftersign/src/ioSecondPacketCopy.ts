@@ -132,7 +132,7 @@ export function selectIoSecondPacketCopy(
     choices: Object.freeze([
       Object.freeze({
         id: 'accept-second-packet',
-        label: 'Take the second packet',
+        label: 'Take the second packet (the red tag)',
         response:
           'Good. Take the red tag. Saint Orra keeps the door that asks what you are willing to owe.',
       } as const),

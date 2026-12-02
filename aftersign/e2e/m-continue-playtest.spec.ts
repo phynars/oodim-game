@@ -96,7 +96,7 @@ test.describe("M-CONTINUE played extent", () => {
     await expect(page.locator("#line")).toHaveText(nextJobLine!);
 
     const nextPacket = page.locator("#deliverButton");
-    await expect(nextPacket).toContainText("Deliver next packet");
+    await expect(nextPacket).toContainText("View next jobs");
     await expect(nextPacket).toHaveAttribute("data-aftersign-choice-kind", "primary");
     // The story-advancing control must be visibly marked apart from the
     // optional replies: gold border and a heavier weight than every other

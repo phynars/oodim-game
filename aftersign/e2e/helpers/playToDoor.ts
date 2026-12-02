@@ -14,7 +14,7 @@ export interface DoorJourneyOptions {
   assertShortcutEnabled?: boolean;
 }
 
-async function tap(page: Page, selector: string): Promise<void> {
+export async function tap(page: Page, selector: string): Promise<void> {
   const control = page.locator(selector);
   await expect(control).toBeVisible({ timeout: WAIT });
   await control.tap();

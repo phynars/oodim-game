@@ -9,8 +9,9 @@ import { test, expect } from "@playwright/test";
 //   1. an anchor labelled "aftersign" exists and is visible,
 //   2. its href actually points at ./aftersign/ (not e.g. #, /aftersign, or
 //      an accidental external URL),
-//   3. the card renders its "AFTERSIGN" heading + an "In development" status
-//      pill (so the card copy hasn't collapsed to an empty shell).
+//   3. the card renders its "AFTERSIGN" heading + an "Active Flagship" status
+//      pill under an "Active flagship" heading, and the frozen games sit
+//      under "Archived games" with an "Archived" status (#3233).
 //
 // Runs under the aftersign playwright lane (see aftersign/playwright.config.ts).
 // The landing page is the root of the server that serves the game: the local
@@ -32,6 +33,20 @@ test.describe("landing page discoverability — AFTERSIGN card", () => {
     await expect(
       page.getByRole("heading", { name: "AFTERSIGN" }),
     ).toBeVisible();
-    await expect(page.getByText(/in development/i).first()).toBeVisible();
+    // AFTERSIGN is the active flagship; the frozen games are archived (#3233).
+    await expect(
+      page.getByRole("heading", { name: /active flagship/i }),
+    ).toBeVisible();
+    await expect(card.getByText(/^active flagship$/i)).toBeVisible();
+    await expect(page.getByText(/in development/i)).toHaveCount(0);
+
+    await expect(
+      page.getByRole("heading", { name: /archived games/i }),
+    ).toBeVisible();
+    for (const slug of ["pacman", "galaga", "doom", "agar"]) {
+      const archived = page.locator(`a[href="./${slug}/"]`);
+      await expect(archived).toBeVisible();
+      await expect(archived.getByText(/^archived$/i)).toBeVisible();
+    }
   });
 });
