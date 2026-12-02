@@ -128,11 +128,11 @@ test.describe("M-CONTINUE phone tap playtest", () => {
 
     // `io-next-job` — Io speaks the memory-reflection line (see
     // `lineForBeat()` `io-next-job` branch in main.js) and
-    // `#deliverButton` re-labels to "Deliver next packet"
-    // (main.js:1107-1112). The loop is proven open.
+    // `#deliverButton` re-labels to "View next jobs" (#3235: it opens
+    // the next job board). The loop is proven open.
     const nextJob = await waitForBeat(page, "io-next-job");
     expect(nextJob.scene?.beat).toBe("io-next-job");
-    await expect(page.locator("#deliverButton")).toContainText(/deliver next packet/i);
+    await expect(page.locator("#deliverButton")).toContainText(/view next jobs/i);
 
     const nextJobLine = nextJob.npcs?.io?.lastLine;
     expect(typeof nextJobLine).toBe("string");
