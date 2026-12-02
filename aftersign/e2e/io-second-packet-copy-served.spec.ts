@@ -111,7 +111,7 @@ test.describe("AFTERSIGN served second-packet copy", () => {
       await expect(page.locator("#skipRouteButton")).toHaveText(
         expectedCopy.choices[1].label,
       );
-      await expect(page.locator("#deliverButton")).toHaveText("Deliver next packet");
+      await expect(page.locator("#deliverButton")).toHaveText("View next jobs");
       expect(nextJob.npcs.io.lastLine).toContain(expectedSecondPacketLine);
     });
   }
