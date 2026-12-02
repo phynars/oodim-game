@@ -41,6 +41,36 @@ test.describe("Episode 2 accepted job shortcut choices (#3049)", () => {
     await expect(choices).toHaveCount(2);
     await expect(choices.nth(0)).toBeInViewport({ ratio: 1, timeout: WAIT });
     await expect(choices.nth(1)).toBeInViewport({ ratio: 1, timeout: WAIT });
+    const panel = page.locator(".hud .panel");
+    // #3020: the page scrolls, not a nested card.
+    await expect(panel).toHaveCSS("overflow-y", "visible");
+    const reset = page.locator(".slice-save-controls #resetButton");
+    // #3205: Start fresh is either fully on screen, or the page overflows
+    // and the scroll cue says so — never silently clipped at the bottom.
+    const pageOverflows = await page.evaluate(
+      () => (document.scrollingElement || document.documentElement).scrollHeight > window.innerHeight + 1,
+    );
+    await expect(panel).toHaveAttribute("data-overflows", String(pageOverflows), { timeout: WAIT });
+    const moreBelow = await page.evaluate(() => {
+      const root = document.scrollingElement || document.documentElement;
+      return root.scrollHeight - window.innerHeight - window.scrollY > 24;
+    });
+    await expect(page.locator("html")).toHaveAttribute("data-more-below", String(moreBelow), { timeout: WAIT });
+    if (moreBelow) {
+      await expect(page.locator(".panel-scroll-cue")).toBeVisible({ timeout: WAIT });
+      await expect(page.locator(".panel-scroll-cue")).toContainText("Scroll for more controls");
+    } else {
+      await expect(page.locator(".panel-scroll-cue")).toBeHidden();
+      await expect(reset).toBeInViewport({ ratio: 1, timeout: WAIT });
+    }
+
+    await reset.scrollIntoViewIfNeeded();
+    await expect(reset).toBeInViewport({ ratio: 1, timeout: WAIT });
+    // Once the player reaches the last controls the cue gets out of the way.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(page.locator(".panel-scroll-cue")).toBeHidden({ timeout: WAIT });
+    await reset.tap();
+    await expect(page.locator("#cancelResetButton")).toBeVisible({ timeout: WAIT });
   });
 
   test("tapping a shortcut selects only the tapped action", async ({ page }) => {

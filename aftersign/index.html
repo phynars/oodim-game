@@ -580,6 +580,9 @@
            be scrolled back) and let it scroll by touch. 36px = the .hud's
            18px top + bottom padding. vh first as a fallback for engines
            without dvh. */
+        /* #3020: the page scrolls, not a nested card. #3205: when the page
+           overflows, .panel-scroll-cue (fixed to the viewport bottom)
+           signposts that more controls sit below the fold. */
         max-height: none;
         overflow-y: visible;
         touch-action: pan-y;
@@ -755,6 +758,8 @@
          gap above the phone bottom instead of landing on a sub-pixel edge. */
       .hud button {
         scroll-margin-bottom: 8px;
+        /* #3205: same gap at the top for block:"start" pins. */
+        scroll-margin-top: 8px;
       }
 
       /* #3020: each Io remark at io-next-job is its own visible line. */
@@ -830,6 +835,32 @@
         font-size: 0.72rem;
         letter-spacing: 0.12em;
         text-transform: uppercase;
+      }
+
+      .panel-scroll-cue {
+        /* #3205: fixed to the viewport, out of flow, so showing it never
+           shifts already-pinned controls. Visible only while more of the
+           page sits below the fold. */
+        display: block;
+        visibility: hidden;
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: max(4px, env(safe-area-inset-bottom));
+        z-index: 62;
+        pointer-events: none;
+        padding: 4px 10px;
+        border-radius: 8px;
+        background: rgba(5, 10, 19, 0.92);
+        margin: 0;
+        white-space: nowrap;
+        color: rgba(190, 232, 255, 0.9);
+        font-size: 12px;
+        letter-spacing: 0.06em;
+      }
+
+      html[data-more-below="true"] .panel-scroll-cue {
+        visibility: visible;
       }
 
       /* The start card is the only interactive surface before a player
@@ -1499,6 +1530,9 @@
         </div>
       </div>
     </section>
+    <!-- #3205: outside the 3D-transformed panel so it never adds layout to
+         the card (an in-card line clipped pinned controls by a sub-pixel). -->
+    <p class="panel-scroll-cue" role="status">Scroll for more controls</p>
 
     <!--
       PR #1649 re-review (Soren) — JS `pressing` marker.
