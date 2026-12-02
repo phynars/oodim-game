@@ -1,7 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 import { deliverAndReturnToIo } from "./helpers/returnToIo";
-import { playRoute } from "./helpers/route";
-import { beginEpisodeTwo } from "./helpers/routes";
 
 const WAIT = 15_000;
 
@@ -41,6 +39,17 @@ test.describe("Episode 2 accepted job shortcut choices (#3049)", () => {
     await expect(choices).toHaveCount(2);
     await expect(choices.nth(0)).toBeInViewport({ ratio: 1, timeout: WAIT });
     await expect(choices.nth(1)).toBeInViewport({ ratio: 1, timeout: WAIT });
+    const panel = page.locator(".hud .panel");
+    await expect(panel).toHaveAttribute("data-overflows", "true", { timeout: WAIT });
+    await expect(page.locator(".panel-scroll-cue")).toBeVisible({ timeout: WAIT });
+    await expect(page.locator(".panel-scroll-cue")).toContainText("Scroll for more controls");
+    expect(await panel.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+
+    const reset = page.locator(".slice-save-controls #resetButton");
+    await reset.scrollIntoViewIfNeeded();
+    await expect(reset).toBeInViewport({ ratio: 1, timeout: WAIT });
+    await reset.tap();
+    await expect(page.locator("#cancelResetButton")).toBeVisible({ timeout: WAIT });
   });
 
   test("tapping a shortcut selects only the tapped action", async ({ page }) => {
@@ -111,11 +120,8 @@ async function tap(page: Page, selector: string): Promise<void> {
 
 async function openNightPost(page: Page, scenario: string): Promise<void> {
   const token = `${scenario}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-  // Starts at the Begin Episode 2 control (blunt return, archive decoy,
-  // official record): seeded from its checkpoint in the box, played in CI.
-  await playRoute(page, `/aftersign/?slot=${token}&player=${token}`, beginEpisodeTwo("blunt", "archive-decoy", "keep-official-record"));
-  await tap(page, "#beginEpisodeTwo");
-  await expect(page.locator("#acceptEpisodeTwoJob")).toBeVisible({ timeout: WAIT });
+  await page.goto(`/aftersign/?slot=${token}&player=${token}`, { waitUntil: "load" });
+  await playToNightPost(page);
 }
 
 async function playToNightPost(page: Page): Promise<void> {

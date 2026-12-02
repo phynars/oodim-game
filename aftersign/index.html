@@ -580,8 +580,11 @@
            be scrolled back) and let it scroll by touch. 36px = the .hud's
            18px top + bottom padding. vh first as a fallback for engines
            without dvh. */
-        max-height: none;
-        overflow-y: visible;
+        /* Keep all live controls inside a phone viewport. The content is
+           deliberately scrollable once it exceeds this bound, preserving a
+           visible bottom edge instead of placing the final action at it. */
+        max-height: calc(100dvh - 36px);
+        overflow-y: auto;
         touch-action: pan-y;
         pointer-events: auto;
         border: 1px solid rgba(119, 232, 255, 0.34);
@@ -830,6 +833,18 @@
         font-size: 0.72rem;
         letter-spacing: 0.12em;
         text-transform: uppercase;
+      }
+
+      .panel-scroll-cue {
+        display: none;
+        margin: 10px 0 0;
+        color: rgba(190, 232, 255, 0.9);
+        font-size: 12px;
+        letter-spacing: 0.06em;
+      }
+
+      .panel[data-overflows="true"] .panel-scroll-cue {
+        display: block;
       }
 
       /* The start card is the only interactive surface before a player
@@ -1493,6 +1508,7 @@
              mis-aimed thumb cannot wipe the player's run while reaching
              for the sound button. The spec locator
              `.slice-save-controls #resetButton` pins the separation. -->
+        <p class="panel-scroll-cue" role="status">Scroll for more controls</p>
         <div class="slice-save-controls" aria-label="Slice save">
           <button id="resetButton" type="button">Start fresh</button>
           <button id="cancelResetButton" type="button" hidden>Cancel</button>

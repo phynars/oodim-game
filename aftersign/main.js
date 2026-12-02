@@ -838,6 +838,10 @@ const dialogueController = createDialogueController({ line, speaker });
 const scrollDialogueToNewestSection = (section, { alignStart = false } = {}) => {
   const panel = document.querySelector(".hud .panel");
   if (!panel) return;
+  const syncOverflowCue = () => {
+    panel.dataset.overflows = String(panel.scrollHeight > panel.clientHeight);
+  };
+  syncOverflowCue();
   const host = section || panel.lastElementChild;
   // Prefer the row of live choices inside the newest section: if the
   // section is taller than the card, its controls are what must show.
@@ -889,10 +893,17 @@ const scrollDialogueToNewestSection = (section, { alignStart = false } = {}) => 
   pin();
   requestAnimationFrame(() => {
     pin();
-    requestAnimationFrame(pin);
+    syncOverflowCue();
+    requestAnimationFrame(() => {
+      pin();
+      syncOverflowCue();
+    });
   });
   if (typeof ResizeObserver === "function") {
-    const observer = new ResizeObserver(() => pin());
+    const observer = new ResizeObserver(() => {
+      pin();
+      syncOverflowCue();
+    });
     observer.observe(panel);
     if (host) observer.observe(host);
     setTimeout(() => observer.disconnect(), 1500);
