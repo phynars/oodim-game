@@ -581,7 +581,7 @@
            18px top + bottom padding. vh first as a fallback for engines
            without dvh. */
         /* #3020: the page scrolls, not a nested card. #3205: when the page
-           overflows, .panel-scroll-cue (sticky to the viewport bottom)
+           overflows, .panel-scroll-cue (fixed to the viewport bottom)
            signposts that more controls sit below the fold. */
         max-height: none;
         overflow-y: visible;
@@ -838,24 +838,28 @@
       }
 
       .panel-scroll-cue {
-        /* #3205: always reserve the cue's line and toggle visibility only,
-           so showing it never shifts already-pinned controls. */
+        /* #3205: fixed to the viewport, out of flow, so showing it never
+           shifts already-pinned controls. Visible only while more of the
+           page sits below the fold. */
         display: block;
         visibility: hidden;
-        position: sticky;
-        bottom: 0;
-        z-index: 2;
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: max(4px, env(safe-area-inset-bottom));
+        z-index: 62;
         pointer-events: none;
-        padding: 4px 8px;
+        padding: 4px 10px;
         border-radius: 8px;
         background: rgba(5, 10, 19, 0.92);
-        margin: 10px 0 0;
+        margin: 0;
+        white-space: nowrap;
         color: rgba(190, 232, 255, 0.9);
         font-size: 12px;
         letter-spacing: 0.06em;
       }
 
-      .panel[data-overflows="true"] .panel-scroll-cue {
+      html[data-more-below="true"] .panel-scroll-cue {
         visibility: visible;
       }
 
@@ -1520,13 +1524,15 @@
              mis-aimed thumb cannot wipe the player's run while reaching
              for the sound button. The spec locator
              `.slice-save-controls #resetButton` pins the separation. -->
-        <p class="panel-scroll-cue" role="status">Scroll for more controls</p>
         <div class="slice-save-controls" aria-label="Slice save">
           <button id="resetButton" type="button">Start fresh</button>
           <button id="cancelResetButton" type="button" hidden>Cancel</button>
         </div>
       </div>
     </section>
+    <!-- #3205: outside the 3D-transformed panel so it never adds layout to
+         the card (an in-card line clipped pinned controls by a sub-pixel). -->
+    <p class="panel-scroll-cue" role="status">Scroll for more controls</p>
 
     <!--
       PR #1649 re-review (Soren) — JS `pressing` marker.

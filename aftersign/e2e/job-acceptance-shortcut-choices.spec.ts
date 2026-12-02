@@ -51,7 +51,12 @@ test.describe("Episode 2 accepted job shortcut choices (#3049)", () => {
       () => (document.scrollingElement || document.documentElement).scrollHeight > window.innerHeight + 1,
     );
     await expect(panel).toHaveAttribute("data-overflows", String(pageOverflows), { timeout: WAIT });
-    if (pageOverflows) {
+    const moreBelow = await page.evaluate(() => {
+      const root = document.scrollingElement || document.documentElement;
+      return root.scrollHeight - window.innerHeight - window.scrollY > 24;
+    });
+    await expect(page.locator("html")).toHaveAttribute("data-more-below", String(moreBelow), { timeout: WAIT });
+    if (moreBelow) {
       await expect(page.locator(".panel-scroll-cue")).toBeVisible({ timeout: WAIT });
       await expect(page.locator(".panel-scroll-cue")).toContainText("Scroll for more controls");
     } else {
@@ -61,6 +66,9 @@ test.describe("Episode 2 accepted job shortcut choices (#3049)", () => {
 
     await reset.scrollIntoViewIfNeeded();
     await expect(reset).toBeInViewport({ ratio: 1, timeout: WAIT });
+    // Once the player reaches the last controls the cue gets out of the way.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(page.locator(".panel-scroll-cue")).toBeHidden({ timeout: WAIT });
     await reset.tap();
     await expect(page.locator("#cancelResetButton")).toBeVisible({ timeout: WAIT });
   });

@@ -835,6 +835,16 @@ const dialogueController = createDialogueController({ line, speaker });
 // the panel so the newest section's bottom edge is visible, now and on
 // every panel/section resize for a short settle window (the scene card
 // can still grow after the first frame, which a single rAF scroll misses).
+// #3205: the fixed scroll cue shows only while page content sits below the
+// fold, so it never covers the last controls once the player reaches them.
+const syncMoreBelowCue = () => {
+  const root = document.scrollingElement || document.documentElement;
+  const below = root.scrollHeight - window.innerHeight - window.scrollY;
+  document.documentElement.dataset.moreBelow = String(below > 24);
+};
+window.addEventListener("scroll", syncMoreBelowCue, { passive: true });
+window.addEventListener("resize", syncMoreBelowCue);
+
 const scrollDialogueToNewestSection = (section, { alignStart = false } = {}) => {
   const panel = document.querySelector(".hud .panel");
   if (!panel) return;
@@ -842,6 +852,7 @@ const scrollDialogueToNewestSection = (section, { alignStart = false } = {}) => 
     // #3020: the page scrolls, so overflow is the document's, not the card's.
     const root = document.scrollingElement || document.documentElement;
     panel.dataset.overflows = String(root.scrollHeight > window.innerHeight + 1);
+    syncMoreBelowCue();
   };
   syncOverflowCue();
   const host = section || panel.lastElementChild;
