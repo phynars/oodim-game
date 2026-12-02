@@ -36,7 +36,7 @@ export const createSceneOrchestrator = ({
     return transitionHandle;
   };
 
-  const playTransitionForBeatChange = (previousBeat, nextBeat) =>
+  const playSceneTransitionForBeatChange = (previousBeat, nextBeat) =>
     playSceneTransition(sceneIdForBeat(previousBeat), sceneIdForBeat(nextBeat));
 
   const setBeat = (beat) => {
@@ -47,7 +47,7 @@ export const createSceneOrchestrator = ({
       onBeatChanged(nextBeat);
       markStateDirty();
       try {
-        playTransitionForBeatChange(previousBeat, nextBeat);
+        playSceneTransitionForBeatChange(previousBeat, nextBeat);
       } catch {
         // Scene decoration must never prevent story progression.
       }
@@ -64,7 +64,7 @@ export const createSceneOrchestrator = ({
   return {
     disposeTransition,
     playSceneTransition,
-    playTransitionForBeatChange,
+    playSceneTransitionForBeatChange,
     setBeat,
   };
 };
