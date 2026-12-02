@@ -8,6 +8,7 @@
 // state contract is unchanged and asserted by the e2e suite.
 import * as THREE from "three";
 import { createKioskScene } from "./src/kioskScene.js";
+import { createSceneOrchestrator } from "./orchestrators/scene-orchestrator.js";
 import { resolveIoDialogue } from "./src/ioDialogueResolver.js";
 import { selectDialogueBranch } from "./src/dialogueSelection.js";
 import { EPISODE_TWO_JOBS } from "./src/episodeTwoJobs.js";
@@ -2584,19 +2585,9 @@ const publishState = () => {
    */
   window.__game.playSceneTransition = (previousScene, nextScene) => {
     try {
-      const surface = document.querySelector(
-        "[data-aftersign-scene-transition-surface]",
+      return (
+        sceneOrchestrator.playSceneTransition(previousScene, nextScene) !== null
       );
-      if (!surface) return false;
-      if (!previousScene || !nextScene) return false;
-      if (previousScene === nextScene) return false;
-      sceneTransitionHandle?.dispose();
-      sceneTransitionHandle = resolveAndPlayAftersignSceneTransition(
-        { scene: previousScene },
-        { scene: nextScene },
-        { root: surface, reducedMotion: prefersReducedMotion() },
-      );
-      return sceneTransitionHandle !== null;
     } catch (_err) {
       return false;
     }
@@ -4080,67 +4071,28 @@ const sceneIdForBeat = (beat) => {
   }
 };
 
-// In-flight scene-transition layer. `setBeat` disposes any
-// previous handle before mounting a fresh one so back-to-back
-// beat advances (e.g. a rapid packet-delivered → io-return-
-// recognition) don't stack overlapping envelopes on the DOM —
-// same discipline as `sceneTransitionHandle` in
-// apps/web/src/aftersign/harness/bootWindowGame.ts.
-let sceneTransitionHandle = null;
-
-const playSceneTransitionForBeatChange = (previousBeat, nextBeat) => {
-  const previousScene = sceneIdForBeat(previousBeat);
-  const nextScene = sceneIdForBeat(nextBeat);
-  if (!previousScene || !nextScene) return null;
-  if (previousScene === nextScene) return null;
-  const surface = document.querySelector(
+// Focused scene orchestration owns beat lifecycle and transition routing;
+// main.js injects the existing runtime boundaries and authored dialogue resolver.
+const sceneOrchestrator = createSceneOrchestrator({
+  state,
+  canonicalBeat: canonicalFlagshipBeat,
+  sceneIdForBeat,
+  resolveAndPlayTransition: resolveAndPlayAftersignSceneTransition,
+  getTransitionRoot: () => document.querySelector(
     "[data-aftersign-scene-transition-surface]",
-  );
-  if (!surface) return null;
-  sceneTransitionHandle?.dispose();
-  sceneTransitionHandle = resolveAndPlayAftersignSceneTransition(
-    { scene: previousScene },
-    { scene: nextScene },
-    { root: surface, reducedMotion: prefersReducedMotion() },
-  );
-  return sceneTransitionHandle;
-};
-
-const setBeat = (beat) => {
-  const canonicalBeat = canonicalFlagshipBeat(beat);
-  if (state.scene.beat !== canonicalBeat) {
-    const previousBeat = state.scene.beat;
-    state.scene.beat = canonicalBeat;
-    if (canonicalBeat !== "io-next-job") {
+  ),
+  prefersReducedMotion,
+  markStateDirty,
+  renderText,
+  publishState,
+  onBeatChanged: (beat) => {
+    if (beat !== "io-next-job") {
       ioSecondPacketResponseLine = null;
       ioSecondPacketPointerChoiceId = null;
     }
-    markStateDirty();
-    // Scene-transition juice — mount the three-phase envelope
-    // on the served surface whenever the beat crosses a scene
-    // boundary. Kept AFTER the `state.scene.beat` mutation so
-    // the resolver reads from an authoritative previous → next
-    // pair, and BEFORE `renderText()` so the layer is already
-    // in the DOM when the beat text lands. Failures never throw
-    // (the FEEL projection must never break the STATE update
-    // that follows — same posture as `applyTapConfirmFeel`).
-    try {
-      playSceneTransitionForBeatChange(previousBeat, canonicalBeat);
-    } catch (err) {
-      // Swallow — a broken transition layer can't be allowed to
-      // gate story progression. The seam is a decoration, not a
-      // prerequisite.
-      void err;
-    }
-  }
-  const nextNpcId = canonicalBeat === "io-return-recognition" ? "io" : null;
-  if (state.story.currentNpcId !== nextNpcId) {
-    state.story.currentNpcId = nextNpcId;
-    markStateDirty();
-  }
-  renderText();
-  publishState();
-};
+  },
+});
+const setBeat = sceneOrchestrator.setBeat;
 
 const commitPacketOutcome = (outcome) => {
   const interaction = registerPacketChoice({
