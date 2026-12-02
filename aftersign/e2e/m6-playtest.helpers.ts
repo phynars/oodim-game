@@ -1,14 +1,10 @@
 import { expect, type Browser, type Page } from "@playwright/test";
-import { playToDoor as sharedPlayToDoor } from "./helpers/playToDoor";
+import { playToDoor as sharedPlayToDoor, tap } from "./helpers/playToDoor";
+
+export { tap };
 
 export const WAIT = 15_000;
 export const MOBILE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
-
-export async function tap(page: Page, selector: string): Promise<void> {
-  const control = page.locator(selector);
-  await expect(control).toBeVisible({ timeout: WAIT });
-  await control.tap();
-}
 
 export async function tapAdvance(page: Page, selector: string): Promise<void> {
   const before = await visibleStory(page);
