@@ -20,9 +20,10 @@ export const createSceneOrchestrator = ({
     transitionHandle = null;
   };
 
-  const playTransitionForBeatChange = (previousBeat, nextBeat) => {
-    const previousScene = sceneIdForBeat(previousBeat);
-    const nextScene = sceneIdForBeat(nextBeat);
+  // Scene-id entry point shared by beat changes and the harness seam
+  // (`window.__game.playSceneTransition`), so both dispose the same
+  // in-flight handle and never stack overlapping layers.
+  const playSceneTransition = (previousScene, nextScene) => {
     if (!previousScene || !nextScene || previousScene === nextScene) return null;
     const root = getTransitionRoot();
     if (!root) return null;
@@ -34,6 +35,9 @@ export const createSceneOrchestrator = ({
     );
     return transitionHandle;
   };
+
+  const playTransitionForBeatChange = (previousBeat, nextBeat) =>
+    playSceneTransition(sceneIdForBeat(previousBeat), sceneIdForBeat(nextBeat));
 
   const setBeat = (beat) => {
     const nextBeat = canonicalBeat(beat);
@@ -59,6 +63,7 @@ export const createSceneOrchestrator = ({
 
   return {
     disposeTransition,
+    playSceneTransition,
     playTransitionForBeatChange,
     setBeat,
   };

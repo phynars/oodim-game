@@ -2585,19 +2585,9 @@ const publishState = () => {
    */
   window.__game.playSceneTransition = (previousScene, nextScene) => {
     try {
-      const surface = document.querySelector(
-        "[data-aftersign-scene-transition-surface]",
+      return (
+        sceneOrchestrator.playSceneTransition(previousScene, nextScene) !== null
       );
-      if (!surface) return false;
-      if (!previousScene || !nextScene) return false;
-      if (previousScene === nextScene) return false;
-      sceneTransitionHandle?.dispose();
-      sceneTransitionHandle = resolveAndPlayAftersignSceneTransition(
-        { scene: previousScene },
-        { scene: nextScene },
-        { root: surface, reducedMotion: prefersReducedMotion() },
-      );
-      return sceneTransitionHandle !== null;
     } catch (_err) {
       return false;
     }

@@ -140,6 +140,7 @@ declare global {
       version?: number;
       getSnapshot?: () => FlagshipSnapshot;
       getSceneTransitionFeel?: () => SceneTransitionFeel;
+      playSceneTransition?: (previousScene: string, nextScene: string) => boolean;
     };
     // Durable capture stash — the observer installed BELOW writes the
     // matching layer snapshot here the instant it sees the mounted
@@ -358,5 +359,22 @@ test.describe("AFTERSIGN scene transition — served-surface consumer", () => {
     // context) is `"false"`. A regression that inverted the boolean
     // would red here.
     expect(snapshot.reducedMotion).toBe("false");
+
+    // #3218: the extracted scene orchestrator owns the single in-flight
+    // transition handle for both the beat change and the harness seam.
+    // Replaying the seam while the tap-mounted layer may still be live
+    // must dispose the previous layer, never stack a second envelope.
+    const seamPlayed = await page.evaluate(() =>
+      window.__game?.playSceneTransition?.("kiosk", "io-return") ?? false,
+    );
+    expect(seamPlayed).toBe(true);
+    expect(
+      await page
+        .locator(
+          "[data-aftersign-scene-transition-surface] .aftersign-scene-transition",
+        )
+        .count(),
+    ).toBeLessThanOrEqual(1);
+    await expect(page.locator("#line")).toBeVisible();
   });
 });
