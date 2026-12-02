@@ -91,6 +91,19 @@ export function verdict(runs) {
   return { result: "no_repro", fail: true };
 }
 
+/** Put tests most likely to reproduce first without changing final verdict rules. */
+export function orderBaseRuns(plans) {
+  return [...plans].sort((a, b) =>
+    Number(b.added) - Number(a.added)
+    || Number(b.touchesAssertion) - Number(a.touchesAssertion)
+    || a.file.localeCompare(b.file));
+}
+
+/** Discovery is complete before replay; a real failure is then irrevocably reproduced. */
+export function shouldStopBaseRuns(plans, runs) {
+  return plans.every((p) => p.runner !== null) && verdict(runs).result === "reproduced";
+}
+
 /**
  * Pure: is `file` an argument of a `node --test` invocation in any of the
  * given texts (workflow YAML, package.json)? Exact token match only — a mere
@@ -215,14 +228,26 @@ function run() {
   const { tests, source } = classify(changedFiles(base, head));
   // Discovery happens at HEAD config (a new test may only be registered by
   // this PR), then the source half is rolled back to base.
-  const plans = tests.map((t) => ({ file: t, ...discover(t) }));
+  const plans = orderBaseRuns(tests.map((t) => {
+    const diff = sh("git", ["diff", "--unified=0", `${base}...${head}`, "--", t]);
+    return {
+      file: t,
+      added: spawnSync("git", ["cat-file", "-e", `${base}:${t}`]).status !== 0,
+      touchesAssertion: /^\+.*\b(expect|assert)\b/m.test(diff),
+      ...discover(t),
+    };
+  }));
   const baseHas = (f) => spawnSync("git", ["cat-file", "-e", `${base}:${f}`]).status === 0;
   for (const f of source) {
     if (baseHas(f)) sh("git", ["checkout", base, "--", f]);
     else rmSync(f, { force: true });
   }
-  const runs = plans.map((p) => {
-    if (!p.runner) return { ...p, exit: null, output: "" };
+  const runs = [];
+  for (const p of plans) {
+    if (!p.runner) {
+      runs.push({ ...p, exit: null, output: "" });
+      continue;
+    }
     const r = p.node
       ? spawnSync("node", p.node, { encoding: "utf8", env: { ...process.env, CI: "1" } })
       : npx(p.args, { env: { ...process.env, CI: "1" } });
@@ -230,8 +255,9 @@ function run() {
     console.log(`::group::${p.file} on BASE source (${p.runner}) → exit ${r.status}`);
     console.log(out.slice(-6000));
     console.log("::endgroup::");
-    return { ...p, exit: r.status, output: out };
-  });
+    runs.push({ ...p, exit: r.status, output: out });
+    if (shouldStopBaseRuns(plans, runs)) break;
+  }
   sh("git", ["checkout", head, "--", "."]);
   const v = verdict(runs);
   summary(runs.map((r) => `- \`${r.file}\` — ${r.runner ?? "**no runner discovers it**"}: ${r.exit === null ? "not run" : r.exit === 0 ? "passed on base" : "**failed on base**"}`).join("\n") + `\n- verdict: \`${v.result}\``);

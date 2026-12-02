@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { classify, decide, exemptReason, isBugIssue, isFeatureIssue, isTddIssue, linkedIssues, nodeTestRegistered, verdict } from "./fail-to-pass.mjs";
+import * as gate from "./fail-to-pass.mjs";
 
 test("nodeTestRegistered: scripts run by `node --test` in CI or package.json are discovered", () => {
   const ci = "      - run: node --test scripts/served-reach.test.mjs\n          node --test scripts/pr-ci-evidence.test.mjs\n";
@@ -87,6 +88,20 @@ test("verdict: reproduced / no_repro / load-error inconclusive / undiscovered", 
   );
   assert.deepEqual(verdict([{ runner: "vitest", exit: 1, output: "No test files found, exiting with code 1" }]), { result: "inconclusive:load_error", fail: false });
   assert.deepEqual(verdict([{ runner: null, exit: null, output: "" }, { runner: "vitest", exit: 1, output: "assert" }]), { result: "undiscovered", fail: true });
+});
+
+test("base replay ordering runs added assertion specs first and stops only for a decisive reproduction", () => {
+  assert.equal(typeof gate.orderBaseRuns, "function");
+  assert.equal(typeof gate.shouldStopBaseRuns, "function");
+  const plans = gate.orderBaseRuns([
+    { file: "mechanical.spec.ts", added: false, touchesAssertion: false, runner: "playwright" },
+    { file: "assertion.spec.ts", added: false, touchesAssertion: true, runner: "playwright" },
+    { file: "added.spec.ts", added: true, touchesAssertion: false, runner: "playwright" },
+  ]);
+  assert.deepEqual(plans.map((p) => p.file), ["added.spec.ts", "assertion.spec.ts", "mechanical.spec.ts"]);
+  assert.equal(gate.shouldStopBaseRuns(plans, [{ ...plans[0], exit: 1, output: "AssertionError" }]), true);
+  assert.equal(gate.shouldStopBaseRuns(plans, [{ ...plans[0], exit: 1, output: "Cannot find module" }]), false);
+  assert.equal(gate.shouldStopBaseRuns([{ ...plans[0], runner: null }, ...plans.slice(1)], [{ ...plans[1], exit: 1, output: "AssertionError" }]), false);
 });
 
 test("isBugIssue: a bug: title (engine facts live in its ledger since oodim labels PR B) or a type:bug label", () => {
