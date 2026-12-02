@@ -43,7 +43,7 @@ const FIRST_RUN_COPY =
   + "Risk: Low risk. Long light. Io can see most of it from the kiosk.";
 const BLUNT_RETURN_COPY =
   "Route: Carry the ledger through the lit square. Write down every name that follows it. "
-  + "Risk: Open route. Public names. The work is safe only while witnesses remain.";
+  + "Risk: Low risk in public. Open route, public names, and witnesses keep this work safe.";
 
 async function waitForReady(page: Page): Promise<void> {
   await page.waitForFunction(
@@ -163,7 +163,7 @@ test.describe("AFTERSIGN job-offer route/risk copy — played divergence (#1551)
       "Ledger witness. Open work.",
       "Take the ledger-witness job",
       "Io gives you a public errand: carry the ledger through the lit square and let it be seen.",
-      "Open route. Public names. Io is testing what your bluntness costs in daylight.",
+      "Low risk in public. Open route, public names, and witnesses keep this work safe.",
       "Lit square — stay in view",
       "Market cut — quicker, less cover",
     ]) {
