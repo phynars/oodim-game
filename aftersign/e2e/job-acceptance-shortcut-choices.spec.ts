@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { deliverAndReturnToIo } from "./helpers/returnToIo";
+import { playRoute } from "./helpers/route";
+import { beginEpisodeTwo } from "./helpers/routes";
 
 const WAIT = 15_000;
 
@@ -109,8 +111,11 @@ async function tap(page: Page, selector: string): Promise<void> {
 
 async function openNightPost(page: Page, scenario: string): Promise<void> {
   const token = `${scenario}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-  await page.goto(`/aftersign/?slot=${token}&player=${token}`, { waitUntil: "load" });
-  await playToNightPost(page);
+  // Starts at the Begin Episode 2 control (blunt return, archive decoy,
+  // official record): seeded from its checkpoint in the box, played in CI.
+  await playRoute(page, `/aftersign/?slot=${token}&player=${token}`, beginEpisodeTwo("blunt", "archive-decoy", "keep-official-record"));
+  await tap(page, "#beginEpisodeTwo");
+  await expect(page.locator("#acceptEpisodeTwoJob")).toBeVisible({ timeout: WAIT });
 }
 
 async function playToNightPost(page: Page): Promise<void> {

@@ -154,6 +154,7 @@ export const USED_ROUTES: Route[] = [
   nextJob("evasive"),
   nextJob("blunt"),
   doorChoices("kind", "remembered-name"),
+  beginEpisodeTwo("blunt", "archive-decoy", "keep-official-record"),
   episodeTwoJob("kind", "remembered-name", "keep-official-record"),
   episodeTwoJob("blunt", "archive-decoy", "keep-official-record"),
   episodeOneVigilEnd("kind", "light-vigil"),
