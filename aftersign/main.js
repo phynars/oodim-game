@@ -708,11 +708,8 @@ import { createPointerToRenderLatencyRuntime } from "./src/pointerToRenderRuntim
 // duplicate binding is a parse-time SyntaxError that would black-screen
 // the page). `createPersistHelpers` is the persistence-runtime factory
 // that returns { buildPersistPayload, persist, persistAuthoritative }.
-import {
-  createStoragePersistence,
-  createPersistHelpers,
-  emptySave,
-} from "./src/runtime/persistence.js";
+import { emptySave } from "./src/runtime/persistence.js";
+import { createPersistenceOrchestrator } from "./orchestrators/persistence-orchestrator.js";
 import { attachRuntimeInputAdapters } from "./src/runtime/inputAdapters.js";
 import { attachVigilChoiceController } from "./src/vigilChoiceController.js";
 import { readPlayerMemory, selectBootIoMemory, writePlayerMemory } from "./src/runtime/playerMemory.js";
@@ -1134,17 +1131,6 @@ const breakMode = window.__FLAGSHIP_BREAK_MODE || params.get("breakMode") || "";
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-// Browser storage is deliberately not part of the player-memory authority
-// path. The backend receives every durable mutation via
-// `persistAuthoritative`; this cache seam is what the `local-only-save`
-// red probe writes through. #2715: `persist()` needs a real writer so
-// its failure branch actually fires against the browser storage and
-// surfaces to the player.
-const { writeStored: writeCachedSnapshot } = createStoragePersistence({
-  storage: window.localStorage,
-  storageKey,
-});
-const writeStored = (payload) => writeCachedSnapshot(payload);
 
 // Io's trust posture is a pure function of the delivery outcome
 // (#564 test #1 asserts it; Phase 3 #566 grows the rest of npcs.io):
@@ -1960,46 +1946,9 @@ const memoryFacts = () => {
   };
 };
 
-// PR #1249 (Soren review) — durability stamp for the `io-next-job`
-// beat. `choose('ask-for-next-job')` now `await forceSave()`s right
-// after `setBeat('io-next-job')`, so the persisted payload must
-// carry an unambiguous record that the player parked at this beat.
-// The stamp lives under `save.ioNextJob` and is READ back in
-// `reloadFromSave` below: if `parked === true` and `playerId`
-// matches, the restore path snaps `state.scene.beat` to
-// `io-next-job` and re-hydrates `state.player.returnReason` from
-// the stamp — that's what makes the field load-bearing rather than
-// a write-only ornament (Soren's second review point).
-//
-// Pure: no closure over live state; every input is passed by the
-// caller so `buildPersistPayload` remains the single owner of what
-// gets snapshotted.
-const persistence = createPersistHelpers({
-  state,
-  slot,
-  clone,
-  markStateDirty,
-  writeStored,
-  writeAuthoritativeSave,
-  // #2446 — mirror the module-scoped slice flag into the save
-  // payload. Reads `aftersignVerticalSlice.redTagDeliveredToThirdNpc`
-  // at write time (not at helpers-construction time) so a delivery
-  // tap that flips the slice right before a persist writes the fresh
-  // value, not a stale closure.
-  getRedTagDeliveredToThirdNpc: () =>
-    aftersignVerticalSlice.redTagDeliveredToThirdNpc === true,
-});
-const { buildPersistPayload, persist } = persistence;
-const persistAuthoritative = async (options) => {
-  const persisted = await persistence.persistAuthoritative(options);
-  if (!persisted) {
-    setSaveFailureNotice(true, { authoritative: true });
-    renderText();
-    publishState();
-    return false;
-  }
-  // A committed played save supersedes any earlier failed write, so clear
-  // the polite retry notice as soon as the server accepts a snapshot.
+// A committed played save supersedes any earlier failed write, so clear
+// the polite retry notice as soon as the server accepts a snapshot.
+const onAuthoritativeSaveSuccess = async () => {
   setSaveFailureNotice(false, { authoritative: true });
   // The full snapshot is already committed. Memory replication must not make
   // that successful player-visible save reject when its endpoint is unavailable.
@@ -2010,8 +1959,25 @@ const persistAuthoritative = async (options) => {
     // eslint-disable-next-line no-console
     console.warn("[aftersign player-memory] write failed; save already committed", err);
   });
-  return true;
 };
+const persistence = createPersistenceOrchestrator({
+  storage: window.localStorage,
+  storageKey,
+  state,
+  slot,
+  clone,
+  markStateDirty,
+  writeAuthoritativeSave,
+  getRedTagDeliveredToThirdNpc: () =>
+    aftersignVerticalSlice.redTagDeliveredToThirdNpc === true,
+  onAuthoritativeSaveFailure: () => {
+    setSaveFailureNotice(true, { authoritative: true });
+    renderText();
+    publishState();
+  },
+  onAuthoritativeSaveSuccess,
+});
+const { buildPersistPayload, persist, persistAuthoritative } = persistence;
 
 // Apply an authored per-tier feel cue (or clear it) as CSS custom
 // properties on documentElement.  These `--io-recognition-*` vars are
