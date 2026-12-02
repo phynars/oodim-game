@@ -16,14 +16,17 @@ test.describe("next-job board keeps the packet path unambiguous (#3144)", () => 
     const tray = page.locator("#vigilChoice");
     await expect(page.locator('[data-beat-id="io-next-job"]')).toBeVisible();
     await expect(tray).toHaveAttribute("data-visible", "true");
-    await expect(tray.locator(".route-choice-label")).toHaveText(/Not the job — or end Episode 1/);
+    await expect(tray.locator(".route-choice-label")).toHaveText("End Episode 1 at Saint Orra's vigil");
+    await expect(tray).toHaveClass(/episode-ending-choice/);
     // Exactly one control claims the job's next step, and it is not in the tray.
     await expect(page.locator('[data-aftersign-choice-kind="primary"]')).toHaveCount(1);
     await expect(tray.locator('[data-aftersign-choice-kind="primary"]')).toHaveCount(0);
 
     const take = page.getByRole("button", { name: /Take the second packet/ });
     await expect(take).toBeVisible();
+    await expect(take).toHaveText(/red tag/i);
     await take.tap();
+    await expect(page.locator("#line")).toContainText(/red tag/i);
 
     // Accepting the red tag resets delivery.outcome to "unknown"; the ending
     // must still be reachable from here.

@@ -68,7 +68,7 @@ test.describe("AFTERSIGN red-tag packet retention (#2201, #2258)", () => {
     await reachNextJob(page);
 
     const secondPacket = page.locator('button[data-choice-id="accept-second-packet"]');
-    await expect(secondPacket).toHaveText("Take the second packet");
+    await expect(secondPacket).toHaveText("Take the second packet (the red tag)");
     const askWhatChanged = page.locator('button[data-choice-id="ask-what-changed"]');
     await expect(secondPacket).toHaveAttribute("aria-pressed", "false");
     await expect(askWhatChanged).toHaveAttribute("aria-pressed", "false");

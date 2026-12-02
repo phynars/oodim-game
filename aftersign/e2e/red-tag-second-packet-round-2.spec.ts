@@ -160,11 +160,11 @@ test.describe("AFTERSIGN red-tag second packet — four-surface round-2 contract
     // Accept the red-tag second packet. The two choice buttons at
     // `io-next-job` carry `data-choice-id="accept-second-packet"` /
     // `"decline-second-packet"`; the accept button's visible text is
-    // "Take the second packet".
+    // "Take the second packet (the red tag)".
     const acceptSecondPacket = page.locator(
       'button[data-choice-id="accept-second-packet"]',
     );
-    await expect(acceptSecondPacket).toHaveText("Take the second packet");
+    await expect(acceptSecondPacket).toHaveText("Take the second packet (the red tag)");
     await acceptSecondPacket.tap();
     await tap(page, "#deliverButton");
     await waitForBeat(page, "packet-offered");
@@ -296,7 +296,7 @@ test.describe("AFTERSIGN red-tag second packet — four-surface round-2 contract
     const acceptSecondPacket = page.locator(
       'button[data-choice-id="accept-second-packet"]',
     );
-    await expect(acceptSecondPacket).toHaveText("Take the second packet");
+    await expect(acceptSecondPacket).toHaveText("Take the second packet (the red tag)");
     await acceptSecondPacket.tap();
     await tap(page, "#deliverButton");
     await waitForBeat(page, "packet-offered");
