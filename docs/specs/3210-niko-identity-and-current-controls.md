@@ -25,7 +25,7 @@ On the served page at 390×844, a new player hits four gaps in Episode 1 and Epi
 - AC-2a: WHILE AC-2 holds, THE served page SHALL keep the Episode 1 vigil ending reachable from `io-next-job`: one visible control opens the vigil choice, and its `Light the vigil` / `Spare the vigil` buttons still commit the Episode 1 ending.
 - AC-3: WHEN the player taps the red-tag packet to keep the seal at 390×844, THE red-tag button SHALL state in words that the tapped button was the seal choice. Its text contains `You chose to keep the seal`, and it no longer reads only `seal confirmed`.
 - AC-3a: WHEN the first screen (`packet-offered`) is shown at 390×844, THE served page SHALL show exactly one visible `[data-seal-explanation]` line that explains what the seal means.
-- AC-4: WHEN the Unlit Door choices are shown at 390×844, EACH `.maud-bell-archive__door-consequence` SHALL have the same computed `font-size` as the card's `.episode-one-ending__recall` dialogue body.
+- AC-4: WHEN the Unlit Door choices are shown at 390×844, THE served page SHALL give each `.maud-bell-archive__door-consequence` the same computed `font-size` as the card's `.episode-one-ending__recall` dialogue body.
 
 ## Out of scope
 
