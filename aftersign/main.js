@@ -839,7 +839,9 @@ const scrollDialogueToNewestSection = (section, { alignStart = false } = {}) => 
   const panel = document.querySelector(".hud .panel");
   if (!panel) return;
   const syncOverflowCue = () => {
-    panel.dataset.overflows = String(panel.scrollHeight > panel.clientHeight);
+    // #3020: the page scrolls, so overflow is the document's, not the card's.
+    const root = document.scrollingElement || document.documentElement;
+    panel.dataset.overflows = String(root.scrollHeight > window.innerHeight + 1);
   };
   syncOverflowCue();
   const host = section || panel.lastElementChild;
@@ -891,18 +893,20 @@ const scrollDialogueToNewestSection = (section, { alignStart = false } = {}) => 
     window.scrollTo(0, document.documentElement.scrollHeight);
   };
   pin();
+  // #3205: toggle the scroll cue BEFORE each pin — showing it after the
+  // pin shifts the controls below it and leaves them clipped at the edge.
   requestAnimationFrame(() => {
-    pin();
     syncOverflowCue();
+    pin();
     requestAnimationFrame(() => {
-      pin();
       syncOverflowCue();
+      pin();
     });
   });
   if (typeof ResizeObserver === "function") {
     const observer = new ResizeObserver(() => {
-      pin();
       syncOverflowCue();
+      pin();
     });
     observer.observe(panel);
     if (host) observer.observe(host);

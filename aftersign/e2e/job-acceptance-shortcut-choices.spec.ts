@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { deliverAndReturnToIo } from "./helpers/returnToIo";
+import { playRoute } from "./helpers/route";
+import { beginEpisodeTwo } from "./helpers/routes";
 
 const WAIT = 15_000;
 
@@ -40,12 +42,23 @@ test.describe("Episode 2 accepted job shortcut choices (#3049)", () => {
     await expect(choices.nth(0)).toBeInViewport({ ratio: 1, timeout: WAIT });
     await expect(choices.nth(1)).toBeInViewport({ ratio: 1, timeout: WAIT });
     const panel = page.locator(".hud .panel");
-    await expect(panel).toHaveAttribute("data-overflows", "true", { timeout: WAIT });
-    await expect(page.locator(".panel-scroll-cue")).toBeVisible({ timeout: WAIT });
-    await expect(page.locator(".panel-scroll-cue")).toContainText("Scroll for more controls");
-    expect(await panel.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
-
+    // #3020: the page scrolls, not a nested card.
+    await expect(panel).toHaveCSS("overflow-y", "visible");
     const reset = page.locator(".slice-save-controls #resetButton");
+    // #3205: Start fresh is either fully on screen, or the page overflows
+    // and the scroll cue says so — never silently clipped at the bottom.
+    const pageOverflows = await page.evaluate(
+      () => (document.scrollingElement || document.documentElement).scrollHeight > window.innerHeight + 1,
+    );
+    await expect(panel).toHaveAttribute("data-overflows", String(pageOverflows), { timeout: WAIT });
+    if (pageOverflows) {
+      await expect(page.locator(".panel-scroll-cue")).toBeVisible({ timeout: WAIT });
+      await expect(page.locator(".panel-scroll-cue")).toContainText("Scroll for more controls");
+    } else {
+      await expect(page.locator(".panel-scroll-cue")).toBeHidden();
+      await expect(reset).toBeInViewport({ ratio: 1, timeout: WAIT });
+    }
+
     await reset.scrollIntoViewIfNeeded();
     await expect(reset).toBeInViewport({ ratio: 1, timeout: WAIT });
     await reset.tap();
@@ -120,8 +133,11 @@ async function tap(page: Page, selector: string): Promise<void> {
 
 async function openNightPost(page: Page, scenario: string): Promise<void> {
   const token = `${scenario}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-  await page.goto(`/aftersign/?slot=${token}&player=${token}`, { waitUntil: "load" });
-  await playToNightPost(page);
+  // Starts at the Begin Episode 2 control (blunt return, archive decoy,
+  // official record): seeded from its checkpoint in the box, played in CI.
+  await playRoute(page, `/aftersign/?slot=${token}&player=${token}`, beginEpisodeTwo("blunt", "archive-decoy", "keep-official-record"));
+  await tap(page, "#beginEpisodeTwo");
+  await expect(page.locator("#acceptEpisodeTwoJob")).toBeVisible({ timeout: WAIT });
 }
 
 async function playToNightPost(page: Page): Promise<void> {

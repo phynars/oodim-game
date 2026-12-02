@@ -580,11 +580,11 @@
            be scrolled back) and let it scroll by touch. 36px = the .hud's
            18px top + bottom padding. vh first as a fallback for engines
            without dvh. */
-        /* Keep all live controls inside a phone viewport. The content is
-           deliberately scrollable once it exceeds this bound, preserving a
-           visible bottom edge instead of placing the final action at it. */
-        max-height: calc(100dvh - 36px);
-        overflow-y: auto;
+        /* #3020: the page scrolls, not a nested card. #3205: when the page
+           overflows, .panel-scroll-cue (sticky to the viewport bottom)
+           signposts that more controls sit below the fold. */
+        max-height: none;
+        overflow-y: visible;
         touch-action: pan-y;
         pointer-events: auto;
         border: 1px solid rgba(119, 232, 255, 0.34);
@@ -758,6 +758,8 @@
          gap above the phone bottom instead of landing on a sub-pixel edge. */
       .hud button {
         scroll-margin-bottom: 8px;
+        /* #3205: same gap at the top for block:"start" pins. */
+        scroll-margin-top: 8px;
       }
 
       /* #3020: each Io remark at io-next-job is its own visible line. */
@@ -836,7 +838,17 @@
       }
 
       .panel-scroll-cue {
-        display: none;
+        /* #3205: always reserve the cue's line and toggle visibility only,
+           so showing it never shifts already-pinned controls. */
+        display: block;
+        visibility: hidden;
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        pointer-events: none;
+        padding: 4px 8px;
+        border-radius: 8px;
+        background: rgba(5, 10, 19, 0.92);
         margin: 10px 0 0;
         color: rgba(190, 232, 255, 0.9);
         font-size: 12px;
@@ -844,7 +856,7 @@
       }
 
       .panel[data-overflows="true"] .panel-scroll-cue {
-        display: block;
+        visibility: visible;
       }
 
       /* The start card is the only interactive surface before a player
