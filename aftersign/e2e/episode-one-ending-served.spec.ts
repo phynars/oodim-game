@@ -740,6 +740,10 @@ test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
 
     const card = await readEndingCard(page);
     await expect(card).toContainText("protected the private lie");
+    await expect(card).toContainText("Orra Bell pays with this district's light, which goes out");
+    await expect(card).toContainText("District light: out");
+    await expect(card).not.toContainText("Maud loses the district light");
+    await expect(card).not.toContainText("Mara Vell pays by carrying the darkness elsewhere");
     await expect(card).not.toContainText("kept the official record");
     await expect(card).not.toContainText("hung a new sign");
   });
