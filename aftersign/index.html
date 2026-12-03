@@ -1443,7 +1443,7 @@
             are utility controls, not forks, and stay unlabeled.
           -->
           <button id="packetButton" class="packet-button" type="button" data-aftersign-tap-choice="packet" aria-label="Tap the packet to preserve the seal, or hold to open it"><span>Tap packet / hold to open</span></button>
-          <div id="routeChoice" class="route-choice" data-visible="false" aria-label="Choose whether you listened to Io's route before delivery">
+          <div id="routeChoice" class="route-choice" data-visible="false" role="group" aria-label="Choose whether you listened to Io's route before delivery">
             <span class="route-choice-label">Your route choice</span>
             <button id="acknowledgeRouteButton" type="button" data-aftersign-tap-choice="acknowledge-kiosk">I listened</button>
             <button id="skipRouteButton" type="button" data-aftersign-tap-choice="skip-kiosk-acknowledge">I ran early</button>
@@ -1455,7 +1455,7 @@
                writes `state.player.routeRisk`, which the persist
                payload clones — so the fact round-trips across reload
                and feeds `computeOfferedActions` on the next run. -->
-          <div id="routeRiskChoice" class="route-choice" data-visible="false" data-aftersign-route-risk-surface aria-label="Choose a fast or safe route for this delivery run">
+          <div id="routeRiskChoice" class="route-choice" data-visible="false" data-aftersign-route-risk-surface role="group" aria-label="Choose a fast or safe route for this delivery run">
             <span class="route-choice-label">Your route</span>
           </div>
           <!-- #1395 M-CONTINUE — computeOfferedJobs served surface.
@@ -1489,7 +1489,7 @@
            properties this writer stamps alongside the marker.
            Ready at render, armed on tap — same shape as the
            tap-confirm seam a few nodes up. -->
-          <div id="offeredJobs" class="route-choice" data-visible="false" data-aftersign-offered-jobs-surface aria-label="Choose the next packet Io hands you">
+          <div id="offeredJobs" class="route-choice" data-visible="false" data-aftersign-offered-jobs-surface role="group" aria-label="Choose the next packet Io hands you">
             <span class="route-choice-label">Offered jobs</span>
           </div>
           <button id="deliverButton" type="button" data-aftersign-tap-choice="deliver-packet">Deliver at the blue kiosk</button>
@@ -1513,7 +1513,7 @@
              Both buttons carry `data-choice-id="…"` so the shipped
              document-level delegate in main.js can route the tap through
              the canonical `choose()` seam a tap-played spec drives. -->
-        <div id="vigilChoice" class="route-choice episode-ending-choice" data-visible="false" aria-label="Choose Saint Orra's vigil action">
+        <div id="vigilChoice" class="route-choice episode-ending-choice" data-visible="false" role="group" aria-label="Choose Saint Orra's vigil action">
           <span class="route-choice-label">End Episode 1 at Saint Orra's vigil</span>
           <span class="scroll-cue">Scroll the page to see every choice</span>
           <button id="meetOrraButton" type="button" data-choice-id="meet-orra" data-aftersign-tap-choice="meet-orra">Meet Saint Orra — talk first; Episode 1 continues</button>

@@ -243,10 +243,33 @@ test.describe("AFTERSIGN route-choice reload playtest", () => {
         "a real reload should retain the restored packet-choice beat",
       ).toBe("packet-choice");
 
+      // Accessibility contract: each dynamic choice surface is a named group,
+      // so its prompt remains associated with its buttons. At packet-choice,
+      // the route and route-risk groups are exposed; the job and vigil groups
+      // remain hidden and cannot leak inactive choice context.
+      const routeGroup = page.getByRole("group", {
+        name: "Choose whether you listened to Io's route before delivery",
+      });
+      const routeRiskGroup = page.getByRole("group", {
+        name: "Choose a fast or safe route for this delivery run",
+      });
+      const offeredJobsGroup = page.locator(
+        '#offeredJobs[role="group"][aria-label="Choose the next packet Io hands you"]',
+      );
+      const vigilGroup = page.locator(
+        '#vigilChoice[role="group"][aria-label="Choose Saint Orra\'s vigil action"]',
+      );
+      await expect(routeGroup).toBeVisible({ timeout: WAIT_MS });
+      await expect(routeRiskGroup).toBeVisible({ timeout: WAIT_MS });
+      await expect(offeredJobsGroup).toHaveCount(1);
+      await expect(offeredJobsGroup).toBeHidden();
+      await expect(vigilGroup).toHaveCount(1);
+      await expect(vigilGroup).toBeHidden();
+
       // Visible-player-input proof on the RESTORED packet-choice: tap the
       // first route-memory choice inside `#routeRiskChoice` and assert the
       // confirmation stamp echoes it — a frozen remount would not update it.
-      const routeChoice = page.locator("#routeRiskChoice");
+      const routeChoice = routeRiskGroup;
       const firstRouteMemoryChoice = routeChoice.locator("button").first();
       await expect(
         firstRouteMemoryChoice,
