@@ -214,7 +214,22 @@ export function renderRouteRiskChoice(
     button.setAttribute("type", "button");
     button.setAttribute(AFTERSIGN_ROUTE_RISK_TAP_ATTRIBUTE, action);
     button.textContent = labelForAction ? labelForAction(action) : action;
-    button.addEventListener("click", () => {
+    // #3250: a phone tap on the packet re-renders this tray under the
+    // finger, and the browser's synthesized click then lands on a route
+    // button the player never pressed. Accept a pointer click only when its
+    // press started on this button; keyboard / programmatic clicks
+    // (`detail === 0`) carry no press and stay accepted.
+    let pressedHere = false;
+    button.addEventListener("pointerdown", () => {
+      pressedHere = true;
+    });
+    button.addEventListener("click", (event) => {
+      const pointerClick = (event as MouseEvent).detail > 0;
+      const pressed = pressedHere;
+      pressedHere = false;
+      if (pointerClick && !pressed) {
+        return;
+      }
       // Feel guard: drop route-risk taps that arrive inside the 180ms
       // lock window on a DIFFERENT choice — the finger that lifted
       // after reflow can't confirm the wrong action.

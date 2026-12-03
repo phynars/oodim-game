@@ -4438,6 +4438,7 @@ const choose = async (choiceId) => {
         outcome: "unknown",
       };
       state.player.secondAction = null;
+      clearVisibleRouteSelections();
       if (state.delivery.id === "red-tag" && packetButton) {
         packetButton.textContent = "Red tag — Saint Orra";
         packetButton.dataset.packetJob = "red-tag";
@@ -5968,6 +5969,20 @@ const deliverPacket = (source = "hud-button") => {
   void persistAuthoritative({ dirty: true });
 };
 
+const clearVisibleRouteSelections = () => {
+  routeMemoryConfirmation = null;
+  routeMemoryConfirmationDeliveryId = null;
+  delete routeRiskChoice.dataset.routeMemoryConfirmation;
+  delete routeRiskChoice.dataset.aftersignSelectedAction;
+  stampRouteMemoryConfirmation();
+  for (const button of [acknowledgeRouteButton, skipRouteButton, deliverButton]) {
+    button.setAttribute("aria-pressed", "false");
+    delete button.dataset.aftersignSelected;
+    button.style.backgroundColor = "";
+    button.style.borderColor = "";
+  }
+};
+
 // `coldRecognition` is set only by the player's confirmed Start fresh tap
 // (#3099). The harness reset (`__game.resetSliceSave`) is a setup step that
 // places a returning player before the memory-citing dialogue, so it must not
@@ -6022,20 +6037,9 @@ const resetSliceSave = async ({ coldRecognition = false } = {}) => {
   // question is asked again.
   state.story.unaddressedChildAnswer = null;
   // #3046: Start fresh must also clear the visible route selections. The
-  // route-risk receipt is module state re-stamped by a MutationObserver on
-  // every tray rebuild, and the acknowledge/skip tap writes aria-pressed +
-  // inline highlight on the reused route buttons; neither lives in `state`.
-  routeMemoryConfirmation = null;
-  routeMemoryConfirmationDeliveryId = null;
-  delete routeRiskChoice.dataset.routeMemoryConfirmation;
-  delete routeRiskChoice.dataset.aftersignSelectedAction;
-  stampRouteMemoryConfirmation();
-  for (const button of [acknowledgeRouteButton, skipRouteButton, deliverButton]) {
-    button.setAttribute("aria-pressed", "false");
-    delete button.dataset.aftersignSelected;
-    button.style.backgroundColor = "";
-    button.style.borderColor = "";
-  }
+  // receipt and reused-button affordances are module/DOM state rather than
+  // durable state, so a fresh run cannot rely on a delivery id changing.
+  clearVisibleRouteSelections();
   { 
     const endingHost = document.getElementById("episodeOneEnding");
     while (endingHost?.firstChild) endingHost.removeChild(endingHost.firstChild);
