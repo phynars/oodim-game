@@ -54,6 +54,13 @@ test.describe("AFTERSIGN second-packet continuity", () => {
     // than a phone viewport. Players must receive a visible, in-panel cue
     // before they need to scroll for a lower choice.
     const vigilTray = page.locator("#vigilChoice[data-visible=\"true\"]");
+    // #3265: while the tray is collapsed behind its opener, neither the
+    // cue nor the vigil actions show; tapping the opener reveals both.
+    const opener = vigilTray.locator("#openVigilChoiceButton");
+    await expect(opener).toBeVisible({ timeout: WAIT_MS });
+    await expect(vigilTray.locator(".scroll-cue")).toBeHidden();
+    await expect(vigilTray.locator("#lightVigilButton")).toBeHidden();
+    await opener.tap();
     await expect(vigilTray.locator(".scroll-cue")).toBeVisible({ timeout: WAIT_MS });
     // #3020: the page scrolls, not a nested card.
     await expect(vigilTray.locator(".scroll-cue")).toContainText(/scroll.*page/i);

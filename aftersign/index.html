@@ -797,6 +797,13 @@
         font-size: 12px;
         letter-spacing: 0.06em;
       }
+      /* #3265: the cue and vigil actions stay hidden while the tray is
+         collapsed behind its opener; author display rules must not beat
+         the [hidden] attribute. */
+      #vigilChoice .scroll-cue[hidden],
+      #vigilChoice button[hidden] {
+        display: none;
+      }
       /* PR #2653 / #2649: Maud Underbell's Bell Archive card renders its
          name-choice buttons into #episodeOneEnding, another `.hud`
          sibling of `.controls`. Without this opt-in the buttons inherit
