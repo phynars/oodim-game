@@ -99,7 +99,7 @@ export const renderMaudBellArchiveEnding = (
   door.style.pointerEvents = "auto";
   const doorChoices = [
     { id: "keep-official-record", label: "Keep the official record", consequence: `Record ${ending.name} in the official archive; Maud carries the district's darkness.` },
-    { id: "protect-private-lie", label: "Protect the private lie", consequence: `Place the false name Mara Vell in ${ending.name}'s record and seal the true name away; Orra Bell pays with this district's light, which goes out.` },
+    { id: "protect-private-lie", label: "Protect the private lie", consequence: `Place the false name Mara Vell in ${ending.name}'s record and seal the true name away; ${ending.light === "lit" ? "Mara Vell pays by carrying the darkness elsewhere, and this district stays lit" : "Orra Bell pays with this district's light, which goes out"}.` },
     { id: "hang-new-sign", label: "Hang a new sign", consequence: `Replace ${ending.name}'s record with a new sign; Maud bears its false name.` },
   ];
   const showDoorChoices = () => {
