@@ -489,6 +489,7 @@ import {
   resolveIoRoundOfferLine,
 } from "./orchestrators/voice-orchestrator.js";
 import { aftersignJobAcceptedLine } from "./src/ioLoopCopy.js";
+import { IO_DEFAULT_OFFER_LINE } from "./src/ioDefaultOfferCopy.js";
 // #1812 (Refs #1812) — Io's return-recognition voice, wired into the
 // served page as a SIBLING paragraph next to `#line`. Same shape as
 // the `#ioConsequenceLine` sibling that `ioLoopConsequenceLine` above
