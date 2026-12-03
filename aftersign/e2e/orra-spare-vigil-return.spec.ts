@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { performPacketGesture } from "./helpers/packetGesture";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
+import { openVigilTray } from "./helpers/vigil";
 
 const WAIT_MS = 60_000;
 
@@ -42,6 +43,7 @@ async function playToSpareVigil(page: Page): Promise<void> {
   // The visible vigil actions must commit their distinct labeled outcomes.
   // The phone viewport assertion guards the original report: neither button
   // may extend below the screen.
+  await openVigilTray(page, WAIT_MS);
   const light = page.locator('button[data-choice-id="light-vigil"]:not([disabled])').first();
   const spare = page.locator('button[data-choice-id="spare-vigil"]:not([disabled])').first();
   await expect(light).toBeVisible({ timeout: WAIT_MS });

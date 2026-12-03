@@ -66,6 +66,7 @@ test("no-scroll replay reports the off-screen vigil control, not reset", async (
   } catch (error) {
     failure = error as Error;
   }
-  expect(failure?.message).toMatch(/lightVigilButton|spareVigilButton/);
+  // #3265: the collapsed tray's only revealed control is its opener.
+  expect(failure?.message).toMatch(/openVigilChoiceButton|lightVigilButton|spareVigilButton/);
   expect(failure?.message).not.toContain("resetButton");
 });

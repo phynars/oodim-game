@@ -81,6 +81,8 @@ const toActOneEnd = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice, n
 // handles light-vigil / spare-vigil by committing the Episode 1 ending card).
 const toEpisodeOneVigilEnd = (reason: ReturnReason, vigil: VigilChoice): RouteStep[] => [
   ...firstDelivery(reason),
+  // #3265: the vigil actions stay behind the "Go to Saint Orra's vigil" opener.
+  tap("#openVigilChoiceButton"),
   choice(vigil),
   see("#episodeOneEnding [data-ending-id]"),
 ];

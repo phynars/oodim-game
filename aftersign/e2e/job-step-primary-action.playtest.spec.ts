@@ -39,7 +39,13 @@ test.describe("job-step progress hierarchy", () => {
     // must stay tappable, and none of them may claim the primary slot.
     const vigil = page.locator("#vigilChoice");
     await expect(vigil).toBeVisible();
-    await expect(vigil.locator("button:enabled")).toHaveCount(3);
+    // #3265: the tray opens collapsed behind one opener; its actions show
+    // only once the player taps it.
+    const opener = vigil.locator("#openVigilChoiceButton");
+    await expect(opener).toBeVisible();
+    await expect(vigil.locator("button[data-choice-id]:visible")).toHaveCount(0);
+    await opener.tap();
+    await expect(vigil.locator("button[data-choice-id]:enabled:visible")).toHaveCount(3);
     // Only the two vigil actions end Episode 1; meeting Orra is talk only
     // (main.js meet-orra branch: no story.endingId change).
     const meetOrra = vigil.locator("#meetOrraButton");

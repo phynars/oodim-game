@@ -31,6 +31,11 @@ test.describe("next-job board keeps the packet path unambiguous (#3144)", () => 
     // Accepting the red tag resets delivery.outcome to "unknown"; the ending
     // must still be reachable from here.
     await expect(tray).toHaveAttribute("data-visible", "true");
+    // #3265: the vigil actions sit behind one opener until the player taps it.
+    const opener = page.locator("#openVigilChoiceButton");
+    await expect(opener).toBeVisible();
+    await expect(page.locator("#lightVigilButton")).toBeHidden();
+    await opener.tap();
     const light = page.getByRole("button", { name: /Light the vigil/ });
     const spare = page.getByRole("button", { name: /Spare the vigil/ });
     await light.scrollIntoViewIfNeeded();
