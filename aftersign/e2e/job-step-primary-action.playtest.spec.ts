@@ -62,6 +62,10 @@ test.describe("job-step progress hierarchy", () => {
     ).toBeNull();
     await expect(page.locator('[data-beat-id="io-next-job"]')).toBeVisible();
     await expect(primary).toHaveCount(1);
+    await expect(meetOrra).toBeDisabled();
+    await expect(meetOrra).toHaveText("Saint Orra heard you. Next: View next jobs.");
+    await expect(meetOrra).toBeInViewport({ ratio: 1 });
+    await expect(primary).toBeInViewport({ ratio: 1 });
 
     await primary.tap();
     await expect(page.locator('[data-beat-id="packet-offered"]')).toBeVisible();
