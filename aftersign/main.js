@@ -2754,7 +2754,12 @@ const renderText = () => {
   // renderText runs per frame.
   {
     let sealExplanation = document.querySelector("[data-seal-explanation]");
-    if (state.scene.beat === "packet-offered") {
+    // Only the first job's offer: later offers keep their controls in
+    // the phone viewport (#2804 / reveal-controls-in-view).
+    const isFirstPacketOffer =
+      state.scene.beat === "packet-offered" &&
+      !state.npcs.io.memory.some((fact) => fact?.kind === "delivery-outcome");
+    if (isFirstPacketOffer) {
       const anchor =
         document.getElementById("packetRecallLine") ?? document.getElementById("line");
       if (!sealExplanation && anchor) {

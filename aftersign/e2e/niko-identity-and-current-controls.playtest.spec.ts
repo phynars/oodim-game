@@ -7,6 +7,8 @@ const WAIT = 15_000;
 
 test.describe("Niko identity and current controls (#3259)", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  // CI replays each route in full (no checkpoint), which outruns 30 s.
+  test.beforeEach(() => test.setTimeout(180_000));
 
   test("shows a Niko Thread name card with a one-line intro before Niko's first line", async ({ page }) => {
     const url = gameUrl("niko-greeting");
