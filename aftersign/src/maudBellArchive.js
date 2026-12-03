@@ -184,7 +184,6 @@ export const renderMaudBellArchiveEnding = (
       consequence.className = "maud-bell-archive__door-consequence";
       consequence.textContent = choice.consequence;
       consequence.style.margin = "0";
-      consequence.style.fontSize = "11px";
       pair.append(button, consequence);
       choices.append(pair);
     }

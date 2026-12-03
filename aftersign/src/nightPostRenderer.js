@@ -1,4 +1,4 @@
-import { NIKO_SHORTCUT_CHOICES, nikoRouteLine, nikoShortcutReceipt } from "./nikoThread.js";
+import { NIKO_NAME_CARD, NIKO_SHORTCUT_CHOICES, nikoRouteLine, nikoShortcutReceipt } from "./nikoThread.js";
 
 /**
  * Renders the Night Post slice from durable-state snapshots. Runtime state and
@@ -71,6 +71,16 @@ export const renderNightPost = ({
   jobCard.append(jobName, jobBrief, offer, accept);
 
   const route = routeRisk?.lastRoute === "safe" ? "safe" : routeRisk?.lastRoute === "fast" ? "risky" : "none";
+  const nameCard = () => {
+    const card = doc.createElement("section");
+    card.setAttribute("data-niko-name-card", "true");
+    const title = doc.createElement("strong");
+    title.textContent = NIKO_NAME_CARD.name;
+    const intro = doc.createElement("p");
+    intro.textContent = NIKO_NAME_CARD.intro;
+    card.append(title, intro);
+    return card;
+  };
   if (!accepted) {
     const greeting = doc.createElement("section");
     greeting.id = "nikoThread";
@@ -79,7 +89,7 @@ export const renderNightPost = ({
     const line = doc.createElement("p");
     line.setAttribute("data-niko-route", route);
     line.textContent = nikoRouteLine(routeRisk, routeRiskDeliveryId);
-    greeting.append(line);
+    greeting.append(nameCard(), line);
     host.append(greeting, jobCard);
     return;
   }
@@ -91,7 +101,7 @@ export const renderNightPost = ({
   const routeLine = doc.createElement("p");
   routeLine.setAttribute("data-niko-route", route);
   routeLine.textContent = nikoRouteLine(routeRisk, routeRiskDeliveryId);
-  nikoCard.append(routeLine);
+  nikoCard.append(nameCard(), routeLine);
   const shortcutExplanation = doc.createElement("p");
   shortcutExplanation.setAttribute("data-niko-shortcut-explanation", "true");
   shortcutExplanation.textContent = "Niko offers a quicker route to the Night Post registry; taking it changes how you arrive.";
