@@ -55,7 +55,9 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await expect(endCard).toContainText(selectedAnswerCopy);
       await expectVisibleInViewport(page, childResponse);
       await expectVisibleInViewport(page, endCard);
-      await expect(opening.getByRole("button")).toHaveCount(0);
+      // The completed card's only control is the replay button (#3263).
+      await expect(opening.getByRole("button")).toHaveCount(1);
+      await expect(opening.getByRole("button", { name: "Replay Act II choices" })).toBeVisible({ timeout: WAIT });
       // A new browser context has no in-memory game state, so this distinguishes
       // slot restoration from reusing the original page's in-memory state.
       const restoredContext = await page.context().browser()!.newContext({
@@ -68,7 +70,8 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       const restoredOpening = restoredPage.locator(`[data-act-two-opening-id="episode-two-act-two-${answer}-opening"]`);
       await expect(restoredOpening.locator('[data-act-two-continuation="content-complete"]'))
         .toHaveText("End of available content — Episode 2 continues in a future update.", { timeout: WAIT });
-      await expect(restoredOpening.getByRole("button")).toHaveCount(0);
+      await expect(restoredOpening.getByRole("button")).toHaveCount(1);
+      await expect(restoredOpening.getByRole("button", { name: "Replay Act II choices" })).toBeVisible({ timeout: WAIT });
       await restoredContext.close();
     });
   }

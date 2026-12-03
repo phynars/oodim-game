@@ -83,9 +83,15 @@ test.describe("Unaddressed Child answer (#3055, moved to Act II by #3067)", () =
     await expect(card).toContainText("Shortcut answer: take");
     await expect(card).toContainText("Where do you begin?");
     await expect(card).toContainText("Your answer: I don't know.");
+    await expect(page.locator('[data-act-two-completion-title="true"]'))
+      .toHaveText("End of Episode 2, Act II", { timeout: WAIT_MS });
     await expect(page.locator('[data-act-two-continuation="content-complete"]'))
       .toHaveText("End of available content — Episode 2 continues in a future update.", { timeout: WAIT_MS });
-    await expect(page.locator(ACT_TWO_TAKE).getByRole("button")).toHaveCount(0);
+    const replay = page.locator('[data-act-two-continuation="replay-act-two"]');
+    await expect(replay).toBeVisible({ timeout: WAIT_MS });
+    await expect(replay).toHaveText("Replay Act II choices");
+    await replay.tap();
+    await expect(page.locator('button[data-unaddressed-child-answer]')).toHaveCount(2);
   });
 
   test("restores the selected Unaddressed Child answer on the Act II end card in a fresh browser context", async ({ page, browser }) => {
