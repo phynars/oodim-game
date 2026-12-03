@@ -18,6 +18,9 @@ const routeLabelFor = (routeRisk, deliveryId) => {
 
 export const nikoRouteLine = (routeRisk, deliveryId = null) => {
   const routeLabel = routeLabelFor(routeRisk, deliveryId);
+  if (!routeLabel && deliveryId) {
+    return "Niko Thread: You carried the job, but never let me see which way you went.";
+  }
   if (!routeLabel) return "Niko Thread: I have no route from you to claim.";
   return routeRisk.lastRoute === "safe"
     ? `Niko Thread: You kept to ${routeLabel}. I noticed.`
