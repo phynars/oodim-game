@@ -482,14 +482,15 @@ import { chooseAftersignJobOfferCopy } from "../apps/web/src/aftersign/aftersign
 // `aftersign/e2e/io-loop-consequence-line-served.spec.ts` real-taps
 // the served page across a full loop and pins the fresh-boot
 // (`pending`) → sealed literal divergence element-level.
+import { ioLoopConsequenceLine } from "./src/ioLoopConsequenceCopy.js";
 import { renderAftersignIoLoopAffordance } from "./ioLoopAffordance.js";
-import {
-  renderIoRoundVoice,
-  resolveIoReturnVoice,
-  resolveIoRoundOfferLine,
-} from "./orchestrators/voice-orchestrator.js";
-import { aftersignJobAcceptedLine } from "./src/ioLoopCopy.js";
 import { IO_DEFAULT_OFFER_LINE } from "./src/ioDefaultOfferCopy.js";
+import { ioOfferLineFor } from "./src/ioOfferMemoryLine.js";
+import {
+  aftersignJobAcceptedLine,
+  ioOfferCopyFor,
+  ioOfferHeading,
+} from "./src/ioLoopCopy.js";
 // #1812 (Refs #1812) — Io's return-recognition voice, wired into the
 // served page as a SIBLING paragraph next to `#line`. Same shape as
 // the `#ioConsequenceLine` sibling that `ioLoopConsequenceLine` above
@@ -513,6 +514,7 @@ import { IO_DEFAULT_OFFER_LINE } from "./src/ioDefaultOfferCopy.js";
 import {
   IO_VOICE,
   IO_TARGET_LOSS_LINE,
+  ioReturnLine,
 } from "./src/ioVoice.js";
 
 // #1829 (Soren's fourth REQUEST_CHANGES) — Io's target-loss line is
@@ -1029,6 +1031,18 @@ const offeredJobs = document.querySelector("#offeredJobs");
 // The buttons' `click` events dispatch through the document-level
 // vigil-click delegate installed below `attachRuntimeInputAdapters`.
 const vigilChoice = document.querySelector("#vigilChoice");
+const openVigilChoiceButton = document.querySelector("#openVigilChoiceButton");
+const vigilChoiceCue = document.querySelector("#vigilChoiceCue");
+const vigilActionButtons = vigilChoice?.querySelectorAll("button[data-choice-id]");
+let vigilChoiceExpanded = false;
+openVigilChoiceButton?.addEventListener("click", () => {
+  vigilChoiceExpanded = true;
+  openVigilChoiceButton.setAttribute("aria-expanded", "true");
+  openVigilChoiceButton.hidden = true;
+  vigilChoiceCue.hidden = false;
+  vigilActionButtons?.forEach((button) => { button.hidden = false; });
+  scrollDialogueToNewestSection(vigilChoice);
+});
 const deliverButton = document.querySelector("#deliverButton");
 const soundButton = document.querySelector("#soundButton");
 // #2986: the sound control is visible before boot finishes awaiting
@@ -1914,13 +1928,13 @@ const lineForBeat = () => {
     // io-next-job → deliver-packet loop resets packet.delivered, but
     // returnReason survives). A fresh slot has neither, so it keeps the
     // default first offer.
-    offerLine: (memory, offers, returnReason) => resolveIoRoundOfferLine({
-      memory,
-      offers,
-      returnReason,
-      packetDelivered: state.packet.delivered,
-      packetSealed: state.packet.sealed,
-    }),
+    offerLine: (memory, offers, returnReason) => {
+      const resolved = ioOfferLineFor(memory, offers, returnReason);
+      const sealDecisionMade = state.packet.delivered || Boolean(state.player.returnReason);
+      return sealDecisionMade && state.packet.sealed && resolved === IO_DEFAULT_OFFER_LINE
+        ? "You kept the blue seal closed. The city noticed; choose the work you can carry next."
+        : resolved;
+    },
     jobOffers: selectIoJobOffers,
     offersMemory: offeredJobsMemoryFromIoMemory,
     redTagReturnAcknowledgement: servedIoDialogue.redTagReturnAcknowledgement,
@@ -2838,9 +2852,10 @@ const renderText = () => {
   // Return-recognition copy remains a sibling of the beat-owned `#line`.
   // State and copy selection stay in this runtime; the focused renderer owns
   // the idempotent DOM lifecycle, ordering, and off-beat cleanup.
-  const { outcome: returnOutcome, line: returnLineText } = resolveIoReturnVoice(
-    state.delivery,
-  );
+  const returnOutcome =
+    state.delivery && typeof state.delivery.outcome === "string"
+      ? state.delivery.outcome
+      : "unknown";
   // #2799: a later delivery with no fresh route tap keeps the earlier
   // explicit route-attention fact in Io's memory (see the delivery mint
   // site), so a player who listened on round one still reads "listened".
@@ -2863,7 +2878,7 @@ const renderText = () => {
     line,
     isReturnRecognitionBeat,
     returnOutcome,
-    returnLineText,
+    returnLineText: ioReturnLine(returnOutcome),
     skippedRouteLine,
     // PR #2721 F2 — same gate as `showSkippedRouteReturn` /
     // `stampIoRouteReturnLine` below: only an explicit remembered skipped
@@ -3202,6 +3217,7 @@ const renderText = () => {
     const vigilVisible =
       isNextJobBeat
       && !state.story.endingId;
+    if (!vigilVisible) vigilChoiceExpanded = false;
     if (vigilChoice.dataset.visible !== String(vigilVisible)) {
       vigilChoice.dataset.visible = String(vigilVisible);
       // #3098: the tray is a reveal. Bring its controls into view on the
@@ -3209,6 +3225,14 @@ const renderText = () => {
       // who has scrolled by hand.
       if (vigilVisible) scrollDialogueToNewestSection(vigilChoice);
     }
+    if (openVigilChoiceButton) {
+      openVigilChoiceButton.hidden = !vigilVisible || vigilChoiceExpanded;
+      openVigilChoiceButton.setAttribute("aria-expanded", String(vigilChoiceExpanded));
+    }
+    if (vigilChoiceCue) vigilChoiceCue.hidden = !vigilChoiceExpanded;
+    vigilActionButtons?.forEach((button) => {
+      button.hidden = !vigilChoiceExpanded;
+    });
   }
 
   // #1372 — M-LOOP-E1: the ROUTE/RISK choice is only offered at
@@ -3496,12 +3520,10 @@ const renderText = () => {
         label.className = "route-choice-label";
         label.textContent = "Offered jobs";
         offeredJobs.appendChild(label);
-        renderIoRoundVoice({
-          document,
-          offeredJobs,
-          packetOutcome: packetOutcomeFactObject,
-          renderAffordance: renderAftersignIoLoopAffordance,
-        });
+        const ioOfferHeadingNode = document.createElement("p");
+        ioOfferHeadingNode.setAttribute("data-aftersign-io-offer-heading", "true");
+        ioOfferHeadingNode.textContent = ioOfferHeading(packetOutcomeFactObject);
+        offeredJobs.appendChild(ioOfferHeadingNode);
         const offerCopy = chooseAftersignJobOfferCopy({
           firstPacketOutcome: packetOutcomeFactObject ?? null,
           packetOpened: packetOutcomeFactObject === "opened",
@@ -3542,8 +3564,43 @@ const renderText = () => {
           handoffNode.textContent = secondPacketHandoffLine;
           offeredJobs.appendChild(handoffNode);
         }
-        // The voice orchestrator appends consequence and affordance siblings
-        // before the tappable offer buttons, preserving their tray ordering.
+// #1765 — Io's round-to-round consequence line, stamped onto the
+// served `#offeredJobs` tray as a player-visible paragraph right
+// beside the route/risk copy. Fresh boot (no delivery-outcome fact)
+// → the neutral "pending" line; a sealed first delivery → the
+// trust line; an opened first delivery → the "narrow, watched"
+// line. Keyed on the SAME `packetOutcomeFactObject` the offer copy
+// narrows on, so voice and mechanics never drift. The
+// `data-aftersign-io-consequence-line` attribute mirrors the outcome
+// branch so a taps-only e2e can pin the literal element-level.
+const __ioConsequenceOutcome = packetOutcomeFactObject ?? "pending";
+const __ioConsequenceLineNode = document.createElement("p");
+__ioConsequenceLineNode.id = "ioConsequenceLine";
+__ioConsequenceLineNode.setAttribute(
+  "data-aftersign-io-consequence-line",
+  __ioConsequenceOutcome,
+);
+__ioConsequenceLineNode.textContent = ioLoopConsequenceLine(
+  packetOutcomeFactObject,
+);
+offeredJobs.appendChild(__ioConsequenceLineNode);
+        // #2688 — Io's repeat-job affordance is a distinct, player-visible
+        // control. The returned copy follows the outcome fact recorded by
+        // deliverPacket: sealed → trusted route; opened → watched route;
+        // no fact → first run. Single declaration (PR #2689 review F1).
+        const ioLoopAffordance = document.createElement("section");
+        ioLoopAffordance.id = "ioLoopAffordance";
+        ioLoopAffordance.setAttribute("data-aftersign-io-loop-affordance", "true");
+        ioLoopAffordance.setAttribute("data-aftersign-io-loop-outcome", __ioConsequenceOutcome);
+        renderAftersignIoLoopAffordance(
+          ioLoopAffordance,
+          ioOfferCopyFor(
+            __ioConsequenceOutcome === "sealed" || __ioConsequenceOutcome === "opened"
+              ? __ioConsequenceOutcome
+              : null,
+          ),
+        );
+        offeredJobs.appendChild(ioLoopAffordance);
         for (const offer of offers) {
           // PR #1422 — per-jobId M-LOOP copy + memory-gated action.
           // `selectMloopJobCopy` currently mirrors the visible label
@@ -4438,7 +4495,6 @@ const choose = async (choiceId) => {
         outcome: "unknown",
       };
       state.player.secondAction = null;
-      clearVisibleRouteSelections();
       if (state.delivery.id === "red-tag" && packetButton) {
         packetButton.textContent = "Red tag — Saint Orra";
         packetButton.dataset.packetJob = "red-tag";
@@ -5969,20 +6025,6 @@ const deliverPacket = (source = "hud-button") => {
   void persistAuthoritative({ dirty: true });
 };
 
-const clearVisibleRouteSelections = () => {
-  routeMemoryConfirmation = null;
-  routeMemoryConfirmationDeliveryId = null;
-  delete routeRiskChoice.dataset.routeMemoryConfirmation;
-  delete routeRiskChoice.dataset.aftersignSelectedAction;
-  stampRouteMemoryConfirmation();
-  for (const button of [acknowledgeRouteButton, skipRouteButton, deliverButton]) {
-    button.setAttribute("aria-pressed", "false");
-    delete button.dataset.aftersignSelected;
-    button.style.backgroundColor = "";
-    button.style.borderColor = "";
-  }
-};
-
 // `coldRecognition` is set only by the player's confirmed Start fresh tap
 // (#3099). The harness reset (`__game.resetSliceSave`) is a setup step that
 // places a returning player before the memory-citing dialogue, so it must not
@@ -6037,9 +6079,20 @@ const resetSliceSave = async ({ coldRecognition = false } = {}) => {
   // question is asked again.
   state.story.unaddressedChildAnswer = null;
   // #3046: Start fresh must also clear the visible route selections. The
-  // receipt and reused-button affordances are module/DOM state rather than
-  // durable state, so a fresh run cannot rely on a delivery id changing.
-  clearVisibleRouteSelections();
+  // route-risk receipt is module state re-stamped by a MutationObserver on
+  // every tray rebuild, and the acknowledge/skip tap writes aria-pressed +
+  // inline highlight on the reused route buttons; neither lives in `state`.
+  routeMemoryConfirmation = null;
+  routeMemoryConfirmationDeliveryId = null;
+  delete routeRiskChoice.dataset.routeMemoryConfirmation;
+  delete routeRiskChoice.dataset.aftersignSelectedAction;
+  stampRouteMemoryConfirmation();
+  for (const button of [acknowledgeRouteButton, skipRouteButton, deliverButton]) {
+    button.setAttribute("aria-pressed", "false");
+    delete button.dataset.aftersignSelected;
+    button.style.backgroundColor = "";
+    button.style.borderColor = "";
+  }
   { 
     const endingHost = document.getElementById("episodeOneEnding");
     while (endingHost?.firstChild) endingHost.removeChild(endingHost.firstChild);

@@ -155,6 +155,12 @@ async function tapChoice(page: Page, choiceId: string): Promise<void> {
 }
 
 async function expectVigilChoicesReachableOnPhone(page: Page): Promise<void> {
+  const opener = page.locator("#openVigilChoiceButton");
+  await expect(opener, "next-job offers one visible path to Saint Orra's vigil").toBeVisible({ timeout: WAIT_MS });
+  for (const id of ["meetOrraButton", "lightVigilButton", "spareVigilButton"]) {
+    await expect(page.locator(`#${id}`), `${id} must stay hidden until the vigil opener is tapped`).toBeHidden();
+  }
+  await opener.click();
   for (const id of ["meetOrraButton", "lightVigilButton", "spareVigilButton"]) {
     const button = page.locator(`#${id}`);
     await expect(button, `${id} must be visible in the phone viewport`).toBeVisible({ timeout: WAIT_MS });
@@ -400,6 +406,8 @@ test("taking the second packet visibly confirms acceptance while leaving its nex
   // available; this proves the acknowledgement survives the active handoff.
   await expect(page.locator("#deliverButton")).toBeVisible();
   await expect(acceptance).toBeVisible();
+  await expect(page.locator('button[data-choice-id="light-vigil"]')).toBeHidden();
+  await page.locator("#openVigilChoiceButton").click();
   await expect(page.locator('button[data-choice-id="light-vigil"]')).toBeVisible();
 });
 
@@ -428,8 +436,10 @@ test("asking what changed retires that button but keeps the red tag takeable (#2
   const take = page.locator('button[data-choice-id="accept-second-packet"]');
   await expect(take).toBeVisible();
   await expect(take).toBeEnabled();
-  // The vigil stays offered: lighting it after asking is the
-  // ask-what-changed Episode 1 path Saint Orra later recalls.
+  // The vigil remains reachable after asking, but the ending actions stay
+  // behind the explicit Saint Orra opener until the player taps it.
+  await expect(page.locator('button[data-choice-id="light-vigil"]')).toBeHidden();
+  await page.locator("#openVigilChoiceButton").click();
   await expect(page.locator('button[data-choice-id="light-vigil"]')).toBeVisible();
   await tapChoice(page, "accept-second-packet");
   await tapChoice(page, "deliver-packet");
@@ -459,6 +469,8 @@ test("asking what changed then lighting the vigil visibly ends Episode 1 with th
   await waitForBeat(page, "io-next-job");
   await tapChoice(page, "ask-what-changed");
   const vigil = page.locator('button[data-choice-id="light-vigil"]:not([disabled])');
+  await expect(vigil).toBeHidden();
+  await page.locator("#openVigilChoiceButton").click();
   await expect(vigil).toBeVisible({ timeout: WAIT_MS });
   await expect(vigil).toHaveText(
     "Light the vigil — end Episode 1; Orra remembers the light you kept",
