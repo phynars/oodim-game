@@ -46,6 +46,32 @@ async function reachArchive(page: Page, returnReason: "blunt" | "kind" = "blunt"
   await beat(page, "io-return-recognition");
 }
 
+// #3264: the blind player reached the archive with the red-tag packet (Red tag ->
+// Deliver red tag to Saint Orra), not by the night-transfer board.
+async function reachArchiveViaRedTag(page: Page) {
+  await beat(page, "packet-offered");
+  await tap(page, '#offeredJobs button[data-offered-job-id="job-safe-delivery"]');
+  await tap(page, "#packetButton");
+  await beat(page, "packet-choice");
+  await tapChoice(page, "acknowledge-kiosk");
+  await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
+  await beat(page, "io-return-recognition");
+  await tap(page, 'button[data-return-reason="kind"]:not([disabled])');
+  await beat(page, "return-tone-choice");
+  await tapChoice(page, "ask-for-next-job");
+  await beat(page, "io-next-job");
+  await tapChoice(page, "accept-second-packet");
+  await expect(page.locator("#packetButton")).toHaveAttribute("data-packet-job", "red-tag", { timeout: WAIT });
+  await tap(page, "#packetButton");
+  await beat(page, "packet-choice");
+  const delivery = page.locator('button[data-choice-id="deliver-packet"]:not([disabled])');
+  await expect(delivery).toHaveText("Deliver red tag to Saint Orra", { timeout: WAIT });
+  await delivery.tap();
+  await returnToIoAfterDelivery(page);
+  await beat(page, "io-return-recognition");
+}
+
 test.describe("Bell Archive phone reachability (#3084)", () => {
   test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
 
@@ -108,5 +134,18 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
     );
     await expect(heading).toBeVisible();
     await expect(carry).toHaveCount(0);
+  });
+  test("red-tag path: Carry the name brings the archive question into view (#3264)", async ({ page }) => {
+    test.setTimeout(120_000);
+    const slot = `bell-redtag-${Date.now()}`;
+    await page.goto(`/aftersign/?slot=${slot}&player=${slot}`, { waitUntil: "load" });
+    await reachArchiveViaRedTag(page);
+
+    await tap(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])');
+    const heading = page.getByText("Maud Underbell — Bell Archive", { exact: true });
+    const name = page.locator('button[data-maud-name-choice="remembered-name"]');
+    // No manual swipe: the archive question must arrive on screen by itself.
+    await expect(heading).toBeInViewport({ ratio: 0.99, timeout: WAIT });
+    await expect(name).toBeInViewport({ ratio: 1, timeout: WAIT });
   });
 });
