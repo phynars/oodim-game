@@ -569,7 +569,7 @@ import { aftersignRouteRiskToJobTone } from "../apps/web/src/aftersign/aftersign
 // markup, simulates the tap-driven commit, and asserts the visible
 // text + data-attr both flip.
 import { applyPacketButtonCopy } from "../apps/web/src/aftersign/packetInteractionCopy.js";
-import { PACKET_CHOICE_AFFORDANCE } from "./src/packetChoiceAffordance.js";
+import { PACKET_CHOICE_AFFORDANCE, SEAL_EXPLANATION } from "./src/packetChoiceAffordance.js";
 // #1701 (Refs #1698) — served-page DOM writer for the PREVIEWED
 // outcome. Wiring it in main.js here turns PREVIEWED from a
 // contract-only enum value into a SHIPPED consumer on the served
@@ -2749,6 +2749,25 @@ const renderText = () => {
       ? aftersignPacketRecallLine(packetRecallToken)
       : "";
   stampPacketRecallLine(document, packetRecallToken, packetRecallLine);
+  // #3210 AC-3a: the first screen explains the seal once, as a sibling
+  // after Io's line (and the recall line when present). Guarded writes:
+  // renderText runs per frame.
+  {
+    let sealExplanation = document.querySelector("[data-seal-explanation]");
+    if (state.scene.beat === "packet-offered") {
+      const anchor =
+        document.getElementById("packetRecallLine") ?? document.getElementById("line");
+      if (!sealExplanation && anchor) {
+        sealExplanation = document.createElement("p");
+        sealExplanation.setAttribute("data-seal-explanation", "true");
+        sealExplanation.style.margin = "6px 0 0 0";
+        anchor.insertAdjacentElement("afterend", sealExplanation);
+      }
+      if (sealExplanation) setTextContentIfChanged(sealExplanation, SEAL_EXPLANATION);
+    } else if (sealExplanation) {
+      sealExplanation.remove();
+    }
+  }
   const isPacketChoiceBeat = state.scene.beat === "packet-choice";
   const isPacketDeliveredBeat = state.scene.beat === "packet-delivered";
   const isReturnRecognitionBeat = state.scene.beat === "io-return-recognition";

@@ -63,7 +63,9 @@ test.describe("Niko identity and current controls (#3259)", () => {
     const consequences = page.locator(".maud-bell-archive__door-consequence");
     await expect(consequences).toHaveCount(3);
     for (let index = 0; index < 3; index += 1) {
-      await expect(consequences.nth(index)).toEvaluate((element, expected) => getComputedStyle(element).fontSize === expected, dialogueSize);
+      await expect
+        .poll(() => consequences.nth(index).evaluate((element) => getComputedStyle(element).fontSize))
+        .toBe(dialogueSize);
     }
   });
 });
