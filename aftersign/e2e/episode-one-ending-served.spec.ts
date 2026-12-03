@@ -740,8 +740,34 @@ test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
 
     const card = await readEndingCard(page);
     await expect(card).toContainText("protected the private lie");
+    await expect(card).toContainText("Orra Bell pays with this district's light, which goes out");
+    await expect(card).toContainText("District light: out");
+    await expect(card).not.toContainText("Maud loses the district light");
+    await expect(card).not.toContainText("Mara Vell pays by carrying the darkness elsewhere");
     await expect(card).not.toContainText("kept the official record");
     await expect(card).not.toContainText("hung a new sign");
+  });
+
+  test("lit ending: protect-private-lie consequence keeps the district lit (#3287)", async ({ page }) => {
+    test.setTimeout(COLD_START_MS);
+    await page.setViewportSize(PHONE_VIEWPORT);
+    const slot = `unlit-private-lie-lit-${Date.now()}`;
+    await page.goto(`/aftersign/?slot=${slot}`, { waitUntil: "load" });
+    await waitForVersion(page);
+    await runToEnding(page, "sealed");
+    await carryRedTagToSaintOrra(page);
+    await carryNameToMaud(page, "remembered-name");
+    await tapChoice(page, "open-unlit-door");
+    await tapChoice(page, "protect-private-lie");
+
+    const card = await readEndingCard(page);
+    await expect(card).toContainText("protected the private lie");
+    await expect(card).toContainText("District light: lit");
+    await expect(card).toContainText("Mara Vell pays by carrying the darkness elsewhere, and this district stays lit");
+    await expect(card).not.toContainText("goes out");
+    await expect(card).not.toContainText("District light: out");
+    await expect(card).not.toContainText("Orra Bell pays with this district's light");
+    await expect(card).not.toContainText("Maud loses the district light");
   });
 
   test("TRUE ending: sealed packet + carried red tag → ending-bell-true, lit light, no false memory", async ({
