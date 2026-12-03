@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN red-tag second packet — four-surface round-2 contract (#2243,
 // decomposed from #2240; blocked-by #2242).
@@ -149,6 +150,7 @@ test.describe("AFTERSIGN red-tag second packet — four-surface round-2 contract
     // Round one — deliver sealed, kind return tone, ask for the next
     // job. Same opening walk as the sibling specs.
     await tap(page, "#deliverButton");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await tap(page, "#acknowledgeRouteButton");
     await waitForBeat(page, "return-tone-choice");
@@ -158,11 +160,11 @@ test.describe("AFTERSIGN red-tag second packet — four-surface round-2 contract
     // Accept the red-tag second packet. The two choice buttons at
     // `io-next-job` carry `data-choice-id="accept-second-packet"` /
     // `"decline-second-packet"`; the accept button's visible text is
-    // "Take the second packet".
+    // "Take the second packet (the red tag)".
     const acceptSecondPacket = page.locator(
       'button[data-choice-id="accept-second-packet"]',
     );
-    await expect(acceptSecondPacket).toHaveText("Take the second packet");
+    await expect(acceptSecondPacket).toHaveText("Take the second packet (the red tag)");
     await acceptSecondPacket.tap();
     await tap(page, "#deliverButton");
     await waitForBeat(page, "packet-offered");
@@ -284,6 +286,7 @@ test.describe("AFTERSIGN red-tag second packet — four-surface round-2 contract
     // the sibling spec keeps round-1 drivable without the fork.
     await tapChoice(page, "acknowledge-kiosk");
     await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await tapReturnReason(page, "blunt");
     await waitForBeat(page, "return-tone-choice");
@@ -293,7 +296,7 @@ test.describe("AFTERSIGN red-tag second packet — four-surface round-2 contract
     const acceptSecondPacket = page.locator(
       'button[data-choice-id="accept-second-packet"]',
     );
-    await expect(acceptSecondPacket).toHaveText("Take the second packet");
+    await expect(acceptSecondPacket).toHaveText("Take the second packet (the red tag)");
     await acceptSecondPacket.tap();
     await tap(page, "#deliverButton");
     await waitForBeat(page, "packet-offered");

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // #2829 — the round-two red tag retains its packet gesture. The served
 // spec reaches it through the visible touch flow and proves its tap gives a
@@ -70,14 +71,17 @@ async function installDeliverLabelRecorder(page: Page): Promise<void> {
 async function tapDeliverAndReachIo(page: Page): Promise<ReturnBeat> {
   await installDeliverLabelRecorder(page);
   await tap(page, "#deliverButton");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   const labels = await page.evaluate(() => {
     const w = window as unknown as { __deliverLabels: string[]; __deliverLabelObserver?: MutationObserver };
     w.__deliverLabelObserver?.disconnect();
     return w.__deliverLabels;
   });
-  expect(labels, "Return to Io must not be drawn while the scene auto-advances").not.toContain("Return to Io");
-  expect(labels, "the delivered control names the pending return").toContain("Io is reading the packet…");
+  // #3147: delivery no longer auto-advances. The delivered control is the
+  // player's "Return to Io" tap, never a pending status it gets swapped from.
+  expect(labels, "the delivered control offers Return to Io").toContain("Return to Io");
+  expect(labels, "no pending status replaces the player's control").not.toContain("Io is reading the packet…");
   return "io-return-recognition";
 }
 
@@ -113,7 +117,7 @@ async function reachRoundTwoRedTag(page: Page, slotPrefix: string) {
     await tap(page, "#deliverButton");
     await waitForBeat(page, "io-next-job");
 
-    await expect(page.locator("#deliverButton")).toHaveText("Deliver next packet");
+    await expect(page.locator("#deliverButton")).toHaveText("View next jobs");
     await tap(page, "#deliverButton");
 
     await waitForBeat(page, "packet-offered");
@@ -132,7 +136,7 @@ test.describe("AFTERSIGN red-tag round-two confirmation (#2829, #2356)", () => {
   // #2829 — tap the visible red-tag tile. Main keeps the original label
   // after this gesture, so the confirmation assertion fails there; the fix
   // names the successful seal on the tile.
-  test("round-two red-tag delivery never flashes Return to Io and has no stale listened receipt", async ({ page }) => {
+  test("round-two red-tag delivery offers Return to Io and has no stale listened receipt", async ({ page }) => {
     const packetButton = await reachRoundTwoRedTag(page, "red-tag-tap");
     await tap(page, "#packetButton");
     await expect(packetButton).toHaveText("Red tag — Saint Orra · seal confirmed");

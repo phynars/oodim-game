@@ -59,6 +59,8 @@ export default defineConfig({
       "aftersign/src/nightPostRenderer.test.js",
       // #2710 — return-action feedback controller extracted from main.js
       "aftersign/src/presentation/ioReturnActionFeedbackController.test.js",
+      // #3190 — stale Bell Archive handoff must not reappear beside Maud
+      "aftersign/src/presentation/terminalEndingRenderer.test.js",
       // #2766 — per-player memory replica must not seed a cold slot
       "aftersign/src/runtime/playerMemory.test.js",
       // Return-surface swipe guard — a 300px drag-release never commits

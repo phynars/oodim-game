@@ -146,6 +146,7 @@ test.describe("AFTERSIGN player-memory returning-player playtest", () => {
 
     await page.reload({ waitUntil: "load" });
 
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await expect(page.locator("#line")).toHaveText(SEALED_RECOGNITION_LINE, { timeout: WAIT_MS });
 

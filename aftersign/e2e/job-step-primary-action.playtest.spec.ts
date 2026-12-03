@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { tapAdvance } from "./m6-playtest.helpers";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 test.describe("job-step progress hierarchy", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -14,6 +15,7 @@ test.describe("job-step progress hierarchy", () => {
     await tap('button[data-aftersign-tap-choice="take-the-long-way"]');
     await tap('#acknowledgeRouteButton');
     await tap('#deliverButton');
+    await returnToIoAfterDelivery(page);
     await tap('#acknowledgeRouteButton');
     await tap('#deliverButton');
     await expect(page.locator('[data-beat-id="io-next-job"]')).toBeVisible();
@@ -21,8 +23,8 @@ test.describe("job-step progress hierarchy", () => {
     const primary = page.locator('[data-aftersign-choice-kind="primary"]');
     const flavour = page.locator('#routeChoice [data-aftersign-choice-kind="flavour"]');
     await expect(primary).toHaveCount(1);
-    await expect(primary).toHaveText("Deliver next packet");
-    await expect(primary).toHaveAttribute("aria-description", "Next job step");
+    await expect(primary).toHaveText("View next jobs");
+    await expect(primary).toHaveAttribute("aria-description", "Opens the next job board");
     await expect(flavour).toHaveCount(2);
     await expect(flavour.first()).toHaveAttribute(
       "aria-description",
@@ -32,14 +34,37 @@ test.describe("job-step progress hierarchy", () => {
       "title",
       "Optional response; this does not advance the job",
     );
-    await expect(primary).toHaveAttribute("title", "Next job step");
+    await expect(primary).toHaveAttribute("title", "Opens the next job board");
     // The vigil is a real choice on this beat (#2261/#2577): its buttons
     // must stay tappable, and none of them may claim the primary slot.
-    await expect(page.locator("#vigilChoice")).toBeVisible();
-    await expect(page.locator("#vigilChoice button:enabled")).toHaveCount(3);
-    await expect(page.locator('#vigilChoice [data-aftersign-choice-kind="primary"]')).toHaveCount(0);
+    const vigil = page.locator("#vigilChoice");
+    await expect(vigil).toBeVisible();
+    await expect(vigil.locator("button:enabled")).toHaveCount(3);
+    // Only the two vigil actions end Episode 1; meeting Orra is talk only
+    // (main.js meet-orra branch: no story.endingId change).
+    const meetOrra = vigil.locator("#meetOrraButton");
+    await expect(meetOrra).toContainText("Episode 1 continues");
+    await expect(meetOrra).not.toContainText("end Episode 1");
+    await expect(vigil.locator("#lightVigilButton")).toContainText("end Episode 1");
+    await expect(vigil.locator("#spareVigilButton")).toContainText("end Episode 1");
+    await expect(vigil.locator('[data-aftersign-choice-kind="primary"]')).toHaveCount(0);
+
+    // Tap Meet Saint Orra: the copy says the episode continues, so the
+    // ending must stay unset and the job step must stay available.
+    await meetOrra.tap();
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as any).__game?.npcs?.orra?.lastLineId ?? null),
+      )
+      .not.toBeNull();
+    expect(
+      await page.evaluate(() => (window as any).__game?.story?.endingId ?? null),
+    ).toBeNull();
+    await expect(page.locator('[data-beat-id="io-next-job"]')).toBeVisible();
+    await expect(primary).toHaveCount(1);
 
     await primary.tap();
     await expect(page.locator('[data-beat-id="packet-offered"]')).toBeVisible();
+    await expect(page.locator("#offeredJobs")).toBeVisible();
   });
 });

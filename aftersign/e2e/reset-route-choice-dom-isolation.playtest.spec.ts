@@ -78,8 +78,21 @@ test.describe("AFTERSIGN Start fresh clears visible route selections (#3046)", (
     const reset = page.locator("#resetButton");
     await reset.tap();
     await expect(reset).toHaveText("Confirm start fresh");
+    // Keep the confirmed button visible while reproducing the carried scroll
+    // offset reported from the ending card; the reset itself remains a touch tap.
+    await page.evaluate(() => {
+      document.documentElement.style.minHeight = "200vh";
+      window.scrollTo(0, 600);
+    });
+    await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: WAIT_MS }).toBeGreaterThan(0);
     await reset.tap();
     await expect(reset).toHaveText("Start fresh", { timeout: WAIT_MS });
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY), {
+        message: "a confirmed Start fresh must return the player to the page top",
+        timeout: WAIT_MS,
+      })
+      .toBe(0);
 
     // Fresh run: walk back to the route tray the player saw.
     await reachPacketChoice(page);

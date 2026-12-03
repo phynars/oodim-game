@@ -4,6 +4,7 @@ import {
   PACKET_RECALL_LINE_ID,
 } from "../../apps/web/src/aftersign/aftersignPacketRecallRender.ts";
 import { ROUTE_RISK_CHOICE_LOCK_MS } from "../../apps/web/src/aftersign/routeRiskChoiceIntent.ts";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN played failed-route — fresh-context durable-save contract.
 //
@@ -195,6 +196,7 @@ test.describe("AFTERSIGN fragile-packet durable-save contract", () => {
       await tapChoice(firstPage, "acknowledge-kiosk");
       await tapChoice(firstPage, "deliver-packet");
 
+      await returnToIoAfterDelivery(firstPage);
       await waitForBeat(firstPage, "io-return-recognition");
       await tapReturnReason(firstPage, "blunt");
 

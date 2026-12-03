@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // Tap-driven proof that `ioMemoryResponseLinesFor` — the exports Soren
 // flagged as orphaned on PR #1228 — reach the shipped `#line` DOM
@@ -83,6 +84,7 @@ test.describe("AFTERSIGN NPC memory dialogue — served surface consumer", () =>
     // Deliver the packet sealed (default) without using the packet-choice
     // route-acknowledgment controls ("I listened" / "I ran early").
     await page.locator("#deliverButton").click();
+    await returnToIoAfterDelivery(page);
 
     const recognition = await waitForBeat(page, "io-return-recognition");
     expect(recognition.scene?.beat).toBe("io-return-recognition");

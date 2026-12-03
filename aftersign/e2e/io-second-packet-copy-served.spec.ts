@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { selectIoSecondPacketCopyForReturnReason } from "../src/ioSecondPacketCopy.ts";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const PHONE_VIEWPORT = { width: 390, height: 844 };
 const WAIT_MS = 10_000;
@@ -84,6 +85,7 @@ test.describe("AFTERSIGN served second-packet copy", () => {
       // recognition beat, choose a visible return tone, then ask for
       // the next job. No harness input calls.
       await tap(page, "#deliverButton");
+      await returnToIoAfterDelivery(page);
       await waitForBeat(page, "io-return-recognition");
 
       await expect(page.locator(tone.selector)).toHaveText(tone.buttonLabel);
@@ -109,7 +111,7 @@ test.describe("AFTERSIGN served second-packet copy", () => {
       await expect(page.locator("#skipRouteButton")).toHaveText(
         expectedCopy.choices[1].label,
       );
-      await expect(page.locator("#deliverButton")).toHaveText("Deliver next packet");
+      await expect(page.locator("#deliverButton")).toHaveText("View next jobs");
       expect(nextJob.npcs.io.lastLine).toContain(expectedSecondPacketLine);
     });
   }

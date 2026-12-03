@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { deliverAndReturnToIo } from "./helpers/returnToIo";
+import { deliverAndReturnToIo, returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const WAIT_MS = 30_000;
 
@@ -71,6 +71,7 @@ test.describe("AFTERSIGN authoritative save failure notice", () => {
     // The extracted boot-restore module reports the failed read through the
     // injected failure reporter before the notice renders.
     expect(bootFailureReports.length).toBeGreaterThan(0);
+    expect(bootFailureReports[0]).toContain("booting with empty state");
     await expect(notice).toHaveAttribute("role", "alert");
     await expect(notice).toContainText("Unable to load saved progress");
     await expect(page.locator("#retryLoadSave")).toHaveText("Retry loading save");
@@ -118,10 +119,22 @@ test.describe("AFTERSIGN authoritative save failure notice", () => {
     await expect(page.locator('[data-beat-id="packet-delivered"]')).toBeVisible();
 
     failWrites = false;
+    await returnToIoAfterDelivery(page);
     await expect(page.locator('[data-beat-id="io-return-recognition"]')).toBeVisible({ timeout: WAIT_MS });
     await tap(page, 'button[data-return-reason="blunt"]');
     await expect(page.locator('[data-beat-id="return-tone-choice"]')).toBeVisible({ timeout: WAIT_MS });
     await tap(page, 'button[data-choice-id="ask-for-next-job"]');
+    await expect(page.locator("#saveFailureNotice")).toHaveCount(0);
+
+    // The persistence orchestrator's success callback cleared the notice only
+    // after the server committed the snapshot, so a real reload restores the
+    // parked beat with no save-failure notice carried over.
+    const parkedBeat = await page.evaluate(() => window.__game!.scene.beat);
+    await expect
+      .poll(() => page.evaluate(() => window.__game!.save.dirty), { timeout: WAIT_MS })
+      .toBe(false);
+    await page.reload({ waitUntil: "load" });
+    await expect(page.locator(`[data-beat-id="${parkedBeat}"]`)).toBeVisible({ timeout: WAIT_MS });
     await expect(page.locator("#saveFailureNotice")).toHaveCount(0);
   });
 });

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 import { type FlagshipGameSurface } from "../../e2e-shared/flagshipStoryStateContract";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const COLD_START_MS = 90_000;
 const WAIT_MS = 60_000;
@@ -54,6 +55,7 @@ test.describe("AFTERSIGN phase 2 input/delivery harness contract", () => {
     expect(delivered.delivery.outcome).toBe("sealed");
     expect(delivered.scene.beat).toBe("packet-delivered");
 
+    await returnToIoAfterDelivery(page);
     await page.waitForFunction(
       () => window.__game?.scene.beat === "io-return-recognition",
       undefined,

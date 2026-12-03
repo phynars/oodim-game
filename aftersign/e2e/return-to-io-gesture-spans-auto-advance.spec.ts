@@ -67,14 +67,18 @@ async function holdReturnToIoThroughAutoAdvance(page: Page, label: string): Prom
   expect(box, `${label}: "Return to Io" has a box`).not.toBeNull();
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await page.mouse.down();
-  await expect(page.locator("#deliverButton"), `${label}: the held button is re-labelled as a tone`).toHaveAttribute(
+  // #3147: there is no timer re-label any more; the beat only moves on the
+  // release. Hold past the settle gate, then lift: the one gesture must
+  // reach Io's recognition beat and must not also commit the tone control
+  // that renders in the same place.
+  const releaseAfter = await page.evaluate((ms) => Date.now() + ms, HOLD_PAST_SETTLE_MS);
+  await page.waitForFunction((deadline) => Date.now() >= deadline, releaseAfter, { timeout: WAIT_MS });
+  await page.mouse.up();
+  await expect(page.locator("#deliverButton"), `${label}: the released button is re-labelled as a tone`).toHaveAttribute(
     "data-choice-id",
     "choose-return-tone",
     { timeout: WAIT_MS },
   );
-  const releaseAfter = await page.evaluate((ms) => Date.now() + ms, HOLD_PAST_SETTLE_MS);
-  await page.waitForFunction((deadline) => Date.now() >= deadline, releaseAfter, { timeout: WAIT_MS });
-  await page.mouse.up();
 }
 
 // Browser-generated mouse drags released off-target do not click the button,

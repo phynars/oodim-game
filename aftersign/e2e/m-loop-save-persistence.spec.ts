@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN save persistence + slot isolation regression.
 //
@@ -74,6 +75,7 @@ async function completeDelivery(page: Page): Promise<SavePayload> {
 }
 
 async function reachNextJob(page: Page): Promise<SavePayload> {
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await tap(page, 'button[data-return-reason="blunt"]');
   await waitForBeat(page, "return-tone-choice");

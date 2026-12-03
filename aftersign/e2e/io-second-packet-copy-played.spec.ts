@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { selectIoSecondPacketCopyForReturnReason, type IoReturnReason } from '../src/ioSecondPacketCopy';
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const WAIT_MS = 15_000;
 
@@ -81,6 +82,7 @@ async function playToSecondPacket(page: Page, slot: string, reason: IoReturnReas
 
   await tapChoice(page, 'acknowledge-kiosk');
   await tapChoice(page, 'deliver-packet');
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, 'io-return-recognition');
 
   await tapReturnReason(page, reason);

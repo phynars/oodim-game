@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { aftersignJobAcceptedLine } from "../src/ioLoopCopy.js";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN — real-tap proof for the GUARDED and FAILED offer branches
 // (#2889, PR #2890 review F1/F2).
@@ -98,6 +99,7 @@ async function skipRouteAndLoop(page: Page): Promise<void> {
   await waitForBeat(page, "packet-choice");
   await tapChoice(page, "skip-kiosk-acknowledge");
   await tapChoice(page, "deliver-packet");
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
   await tapReturnReason(page, "blunt");
   await waitForBeat(page, "return-tone-choice");
@@ -140,6 +142,15 @@ test.describe("AFTERSIGN guarded / failed offered jobs — real-tap played diver
       page.locator("#job-offer-job-night-transfer"),
       "a skipped route must not reach the completed set",
     ).toHaveCount(0);
+    await expect(
+      page
+        .locator('[data-aftersign-job-offer-route-risk="true"]')
+        .filter({
+          hasText:
+            "Risk: Low risk in public. Open route, public names, and witnesses keep this work safe.",
+        }),
+      "the visible risk copy must agree with the low-risk errand label",
+    ).toBeVisible({ timeout: WAIT_MS });
     await tapOfferAndExpectAck(page, "job-low-risk-errand");
   });
 

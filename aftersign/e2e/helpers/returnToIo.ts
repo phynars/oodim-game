@@ -2,10 +2,9 @@ import { expect, type Page } from "@playwright/test";
 
 const beat = (page: Page, id: string) => page.locator(`[data-beat-id="${id}"]`);
 
-// main.js stamps `return-to-io` on the deliver button while the delivery
-// auto-advance is still pending, labelled "Io is reading the packet…"
-// (DELIVERY_PENDING_LABEL). Only the "Return to Io" label is the player's
-// control, so the locator filters on it.
+// main.js stamps `return-to-io` on the deliver button at packet-delivered,
+// labelled "Return to Io" (#3147: no auto-advance). The label filter keeps
+// the locator on the player's visible control.
 const returnToIoControl = (page: Page) =>
   page
     .locator('button[data-choice-id="return-to-io"]:not([disabled])')

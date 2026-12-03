@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // M-CONTINUE played acceptance, driven by ACCESSIBLE NAMES.
 //
@@ -131,6 +132,7 @@ test.describe("M-CONTINUE played acceptance (accessible-name taps)", () => {
     // point the three fork buttons re-label to their return-tone
     // options. We commit the EVASIVE branch — the sibling covers KIND;
     // between the two specs both arms are proven.
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await tapExactByName(page, "Evasive return");
 

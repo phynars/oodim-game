@@ -8,6 +8,7 @@
 // state contract is unchanged and asserted by the e2e suite.
 import * as THREE from "three";
 import { createKioskScene } from "./src/kioskScene.js";
+import { createSceneOrchestrator } from "./orchestrators/scene-orchestrator.js";
 import { resolveIoDialogue } from "./src/ioDialogueResolver.js";
 import { selectDialogueBranch } from "./src/dialogueSelection.js";
 import { EPISODE_TWO_JOBS } from "./src/episodeTwoJobs.js";
@@ -69,7 +70,7 @@ import {
   clearRecognitionDomFeedback,
 } from "./recognition-dom-feedback.js";
 import { resetRecognitionAfterReload } from "./src/runtime/recognitionReloadReset.js";
-import { loadAuthoritativeSaveAtBoot } from "./src/runtime/authoritativeBootRestore.js";
+import { createBootSession } from "./src/runtime/bootSession.js";
 import {
   clearAuthoritativeSave,
   readAuthoritativeSave,
@@ -707,11 +708,8 @@ import { createPointerToRenderLatencyRuntime } from "./src/pointerToRenderRuntim
 // duplicate binding is a parse-time SyntaxError that would black-screen
 // the page). `createPersistHelpers` is the persistence-runtime factory
 // that returns { buildPersistPayload, persist, persistAuthoritative }.
-import {
-  createStoragePersistence,
-  createPersistHelpers,
-  emptySave,
-} from "./src/runtime/persistence.js";
+import { emptySave } from "./src/runtime/persistence.js";
+import { createPersistenceOrchestrator } from "./orchestrators/persistence-orchestrator.js";
 import { attachRuntimeInputAdapters } from "./src/runtime/inputAdapters.js";
 import { attachVigilChoiceController } from "./src/vigilChoiceController.js";
 import { readPlayerMemory, selectBootIoMemory, writePlayerMemory } from "./src/runtime/playerMemory.js";
@@ -835,9 +833,26 @@ const dialogueController = createDialogueController({ line, speaker });
 // the panel so the newest section's bottom edge is visible, now and on
 // every panel/section resize for a short settle window (the scene card
 // can still grow after the first frame, which a single rAF scroll misses).
+// #3205: the fixed scroll cue shows only while page content sits below the
+// fold, so it never covers the last controls once the player reaches them.
+const syncMoreBelowCue = () => {
+  const root = document.scrollingElement || document.documentElement;
+  const below = root.scrollHeight - window.innerHeight - window.scrollY;
+  document.documentElement.dataset.moreBelow = String(below > 24);
+};
+window.addEventListener("scroll", syncMoreBelowCue, { passive: true });
+window.addEventListener("resize", syncMoreBelowCue);
+
 const scrollDialogueToNewestSection = (section, { alignStart = false } = {}) => {
   const panel = document.querySelector(".hud .panel");
   if (!panel) return;
+  const syncOverflowCue = () => {
+    // #3020: the page scrolls, so overflow is the document's, not the card's.
+    const root = document.scrollingElement || document.documentElement;
+    panel.dataset.overflows = String(root.scrollHeight > window.innerHeight + 1);
+    syncMoreBelowCue();
+  };
+  syncOverflowCue();
   const host = section || panel.lastElementChild;
   // Prefer the row of live choices inside the newest section: if the
   // section is taller than the card, its controls are what must show.
@@ -887,12 +902,21 @@ const scrollDialogueToNewestSection = (section, { alignStart = false } = {}) => 
     window.scrollTo(0, document.documentElement.scrollHeight);
   };
   pin();
+  // #3205: toggle the scroll cue BEFORE each pin — showing it after the
+  // pin shifts the controls below it and leaves them clipped at the edge.
   requestAnimationFrame(() => {
+    syncOverflowCue();
     pin();
-    requestAnimationFrame(pin);
+    requestAnimationFrame(() => {
+      syncOverflowCue();
+      pin();
+    });
   });
   if (typeof ResizeObserver === "function") {
-    const observer = new ResizeObserver(() => pin());
+    const observer = new ResizeObserver(() => {
+      syncOverflowCue();
+      pin();
+    });
     observer.observe(panel);
     if (host) observer.observe(host);
     setTimeout(() => observer.disconnect(), 1500);
@@ -1008,14 +1032,6 @@ const offeredJobs = document.querySelector("#offeredJobs");
 // vigil-click delegate installed below `attachRuntimeInputAdapters`.
 const vigilChoice = document.querySelector("#vigilChoice");
 const deliverButton = document.querySelector("#deliverButton");
-// #3068: true from a live delivery until deliverPacket()'s ~1180ms timer
-// advances to Io's recognition beat. In that window the scene moves on by
-// itself, so the delivery control must not say "Return to Io": a phone
-// player would see it and then see it replaced before the tap lands.
-// Declared here (not beside the timer) so renderText() never reads it in
-// its temporal dead zone.
-let deliveryAutoAdvancePending = false;
-const DELIVERY_PENDING_LABEL = "Io is reading the packet…";
 const soundButton = document.querySelector("#soundButton");
 // #2986: the sound control is visible before boot finishes awaiting
 // /player-memory, but its real handler is wired much later in this module.
@@ -1028,6 +1044,7 @@ soundButton?.addEventListener("click", () => {
   else soundButtonPendingClick = true;
 });
 const resetButton = document.querySelector("#resetButton");
+const cancelResetButton = document.querySelector("#cancelResetButton");
 const movePad = document.querySelector("#movePad");
 const movePadKnob = document.querySelector("#movePadKnob");
 const impactBurstOverlay = document.querySelector("#recognitionImpactBurst");
@@ -1114,17 +1131,6 @@ const breakMode = window.__FLAGSHIP_BREAK_MODE || params.get("breakMode") || "";
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-// Browser storage is deliberately not part of the player-memory authority
-// path. The backend receives every durable mutation via
-// `persistAuthoritative`; this cache seam is what the `local-only-save`
-// red probe writes through. #2715: `persist()` needs a real writer so
-// its failure branch actually fires against the browser storage and
-// surfaces to the player.
-const { writeStored: writeCachedSnapshot } = createStoragePersistence({
-  storage: window.localStorage,
-  storageKey,
-});
-const writeStored = (payload) => writeCachedSnapshot(payload);
 
 // Io's trust posture is a pure function of the delivery outcome
 // (#564 test #1 asserts it; Phase 3 #566 grows the rest of npcs.io):
@@ -1142,6 +1148,9 @@ const bootstrapPlayerId = resolvePlayerId({
   hostname: window.location.hostname,
   getStorage: () => window.localStorage,
 }).id;
+// The boot session (src/runtime/bootSession.js) owns the authoritative
+// restore and the player-memory read for this id; main.js injects the
+// browser boundaries below.
 // PR #1642 follow-up (Soren's second REQUEST_CHANGES). The prior
 // `.catch(() => null)` swallowed EVERY boot-read failure silently —
 // which is exactly the trap the migration is supposed to close.
@@ -1156,25 +1165,26 @@ const bootstrapPlayerId = resolvePlayerId({
 // player-reachable path to the load-failure notice. The boot tail shows
 // `#loadFailureNotice` with its retry button instead of silently
 // presenting an empty slice as if no save existed.
-const reportBootReadFailure = (err) => {
+const reportBootReadFailure = (err, context) => {
   // eslint-disable-next-line no-console
   console.error(
     "[aftersign boot] readAuthoritativeSave failed — booting with empty state",
-    { slot, playerId: bootstrapPlayerId, error: err?.message ?? String(err) },
+    { ...context, error: err?.message ?? String(err) },
   );
 };
-const { stored, bootLoadFailed } = await loadAuthoritativeSaveAtBoot({
-  readAuthoritativeSave,
-  slot,
+const bootSession = createBootSession({
   playerId: bootstrapPlayerId,
-  onFailure: reportBootReadFailure,
+  readAuthoritativeSave,
+  readPlayerMemory,
+  slot,
+  onSaveReadFailure: reportBootReadFailure,
 });
+const { stored, bootLoadFailed, isContinuingSession } = await bootSession.restoreSave();
 
 const startScreen = document.querySelector("#startScreen");
 const startScreenMessage = document.querySelector("#startScreenMessage");
 const beginButton = document.querySelector("#beginButton");
 const startGatedSurfaces = document.querySelectorAll("[data-start-gated]");
-const isContinuingSession = stored !== null;
 
 if (isContinuingSession) {
   startScreenMessage.textContent = "Continuing — Io remembers you and the delivery you left in motion.";
@@ -1198,19 +1208,13 @@ if (navigator.webdriver === true && params.get("start") !== "1") {
 
 // Recognition facts are owned by player-memory, independently of the full
 // authoritative save. An unavailable endpoint never blocks a playable boot.
-const playerMemoryRecord = await readPlayerMemory({
-  playerId: bootstrapPlayerId,
-}).catch((err) => {
+const durableIoMemory = await bootSession.loadDurableIoMemory((err) => {
   // Non-fatal by design: warn (not error) under a non-boot prefix so the
   // e2e boot-error filter ("[aftersign boot]" console.error) never trips
   // when a preview deploy has no /player-memory route (404).
   // eslint-disable-next-line no-console
   console.warn("[aftersign player-memory] read unavailable; using save memory", err);
-  return { facts: {} };
 });
-const durableIoMemory = Array.isArray(playerMemoryRecord?.facts?.ioMemory)
-  ? playerMemoryRecord.facts.ioMemory
-  : null;
 const packetIntent = new PacketIntentController();
 
 // #2446 — module-scoped slice state that tracks the third
@@ -1942,46 +1946,9 @@ const memoryFacts = () => {
   };
 };
 
-// PR #1249 (Soren review) — durability stamp for the `io-next-job`
-// beat. `choose('ask-for-next-job')` now `await forceSave()`s right
-// after `setBeat('io-next-job')`, so the persisted payload must
-// carry an unambiguous record that the player parked at this beat.
-// The stamp lives under `save.ioNextJob` and is READ back in
-// `reloadFromSave` below: if `parked === true` and `playerId`
-// matches, the restore path snaps `state.scene.beat` to
-// `io-next-job` and re-hydrates `state.player.returnReason` from
-// the stamp — that's what makes the field load-bearing rather than
-// a write-only ornament (Soren's second review point).
-//
-// Pure: no closure over live state; every input is passed by the
-// caller so `buildPersistPayload` remains the single owner of what
-// gets snapshotted.
-const persistence = createPersistHelpers({
-  state,
-  slot,
-  clone,
-  markStateDirty,
-  writeStored,
-  writeAuthoritativeSave,
-  // #2446 — mirror the module-scoped slice flag into the save
-  // payload. Reads `aftersignVerticalSlice.redTagDeliveredToThirdNpc`
-  // at write time (not at helpers-construction time) so a delivery
-  // tap that flips the slice right before a persist writes the fresh
-  // value, not a stale closure.
-  getRedTagDeliveredToThirdNpc: () =>
-    aftersignVerticalSlice.redTagDeliveredToThirdNpc === true,
-});
-const { buildPersistPayload, persist } = persistence;
-const persistAuthoritative = async (options) => {
-  const persisted = await persistence.persistAuthoritative(options);
-  if (!persisted) {
-    setSaveFailureNotice(true, { authoritative: true });
-    renderText();
-    publishState();
-    return false;
-  }
-  // A committed played save supersedes any earlier failed write, so clear
-  // the polite retry notice as soon as the server accepts a snapshot.
+// A committed played save supersedes any earlier failed write, so clear
+// the polite retry notice as soon as the server accepts a snapshot.
+const onAuthoritativeSaveSuccess = async () => {
   setSaveFailureNotice(false, { authoritative: true });
   // The full snapshot is already committed. Memory replication must not make
   // that successful player-visible save reject when its endpoint is unavailable.
@@ -1992,8 +1959,25 @@ const persistAuthoritative = async (options) => {
     // eslint-disable-next-line no-console
     console.warn("[aftersign player-memory] write failed; save already committed", err);
   });
-  return true;
 };
+const persistence = createPersistenceOrchestrator({
+  storage: window.localStorage,
+  storageKey,
+  state,
+  slot,
+  clone,
+  markStateDirty,
+  writeAuthoritativeSave,
+  getRedTagDeliveredToThirdNpc: () =>
+    aftersignVerticalSlice.redTagDeliveredToThirdNpc === true,
+  onAuthoritativeSaveFailure: () => {
+    setSaveFailureNotice(true, { authoritative: true });
+    renderText();
+    publishState();
+  },
+  onAuthoritativeSaveSuccess,
+});
+const { buildPersistPayload, persist, persistAuthoritative } = persistence;
 
 // Apply an authored per-tier feel cue (or clear it) as CSS custom
 // properties on documentElement.  These `--io-recognition-*` vars are
@@ -2593,19 +2577,9 @@ const publishState = () => {
    */
   window.__game.playSceneTransition = (previousScene, nextScene) => {
     try {
-      const surface = document.querySelector(
-        "[data-aftersign-scene-transition-surface]",
+      return (
+        sceneOrchestrator.playSceneTransition(previousScene, nextScene) !== null
       );
-      if (!surface) return false;
-      if (!previousScene || !nextScene) return false;
-      if (previousScene === nextScene) return false;
-      sceneTransitionHandle?.dispose();
-      sceneTransitionHandle = resolveAndPlayAftersignSceneTransition(
-        { scene: previousScene },
-        { scene: nextScene },
-        { root: surface, reducedMotion: prefersReducedMotion() },
-      );
-      return sceneTransitionHandle !== null;
     } catch (_err) {
       return false;
     }
@@ -3122,11 +3096,16 @@ const renderText = () => {
   // the acceptance has a distinct visible result without blocking Deliver.
   const secondPacketAccepted =
     isNextJobBeat && state.player.redTagAccepted;
-  // The selected second-packet response is already the beat's primary
-  // `#line` copy through `ioSecondPacketResponseLine`. Do not stamp the
-  // identical sentence into a sibling paragraph: on a phone this read as
-  // Io speaking every response twice.
-  stampIoSecondPacketPointer(document, null, "");
+  // Acceptance needs an explicit, persistent receipt: #line remains Io's
+  // selected dialogue, while this distinct confirmation stays beside it until
+  // the player leaves io-next-job.
+  stampIoSecondPacketPointer(
+    document,
+    secondPacketAccepted ? "accept-second-packet" : null,
+    secondPacketAccepted
+      ? "Accepted. Second packet is yours. Deliver it to Saint Orra."
+      : "",
+  );
   // #2511 — Io's skipped-route recognition. Only rendered at
   // `io-return-recognition` when Io durably remembers the player tapped
   // `skip-kiosk-acknowledge` (explicit route-attention fact, object
@@ -3528,6 +3507,7 @@ const renderText = () => {
           firstPacketOutcome: packetOutcomeFactObject ?? null,
           packetOpened: packetOutcomeFactObject === "opened",
           deliveredSealed: packetOutcomeFactObject === "sealed",
+          returnReason: state.player.returnReason,
         });
         const routeRiskCopy = document.createElement("p");
         routeRiskCopy.setAttribute("data-aftersign-job-offer-route-risk", "true");
@@ -3744,11 +3724,46 @@ offeredJobs.appendChild(__ioConsequenceLineNode);
         }
         // #2544 — appended after the buttons so it never displaces them.
         offeredJobs.appendChild(ioOfferLine);
+        // #3224 — the blunt-return branch is a distinct job, so the
+        // screen shows its brief (title, action, summary, risk, both
+        // routes). It mounts OUTSIDE `.controls`, just before
+        // #episodeOneEnding, so its lines sit below #deliverButton and
+        // cannot push that button past the phone fold (#3128 check).
+        document
+          .querySelectorAll("[data-aftersign-job-offer-brief]")
+          .forEach((node) => node.remove());
+        const bluntBriefHost = document.querySelector("#episodeOneEnding");
+        if (offerCopy.id === "aftersign.jobOffer.bluntReturn" && bluntBriefHost?.parentNode) {
+          const bluntBrief = document.createElement("p");
+          bluntBrief.setAttribute("data-aftersign-job-offer-brief", "blunt-return");
+          bluntBrief.textContent = [
+            `${offerCopy.title}`,
+            `${offerCopy.actionLabel}:`,
+            offerCopy.summary,
+            offerCopy.riskPrompt,
+            `Routes: ${offerCopy.safeRouteLabel} / ${offerCopy.riskyRouteLabel}.`,
+          ].join(" ");
+          bluntBrief.style.display = "block";
+          bluntBrief.style.boxSizing = "border-box";
+          bluntBrief.style.contain = "inline-size";
+          bluntBrief.style.flex = "0 0 auto";
+          bluntBrief.style.width = "100%";
+          bluntBrief.style.minWidth = "0";
+          bluntBrief.style.maxWidth = "100%";
+          bluntBrief.style.margin = "0";
+          bluntBrief.style.whiteSpace = "normal";
+          bluntBrief.style.overflowWrap = "anywhere";
+          bluntBrief.style.pointerEvents = "none";
+          bluntBriefHost.parentNode.insertBefore(bluntBrief, bluntBriefHost);
+        }
       }
     } else if (offeredJobs.firstChild) {
       // The acceptance receipt is anchored beside #line, not in the tray;
       // clear it with the offer beat so it cannot survive on a later beat.
       stampJobAcceptedLine(document, null, "");
+      document
+        .querySelectorAll("[data-aftersign-job-offer-brief]")
+        .forEach((node) => node.remove());
       while (offeredJobs.firstChild) {
         offeredJobs.removeChild(offeredJobs.firstChild);
       }
@@ -3782,18 +3797,40 @@ offeredJobs.appendChild(__ioConsequenceLineNode);
     }
   }
 
-  if (state.story.endingId) {
+  const maudOwnsRouteControls = Boolean(
+    state.story.maudBellArchiveEndingId || hasLiveMaudChoices(document),
+  );
+  if (maudOwnsRouteControls) {
+    // Maud's choice and ending cards replace the route surface. Shared route
+    // buttons must lose their return-tone identity and visibility; otherwise
+    // a prior "Blunt return" survives at the phone viewport edge.
+    for (const button of [packetButton, acknowledgeRouteButton, skipRouteButton, deliverButton]) {
+      button.hidden = true;
+      button.disabled = true;
+    }
+    for (const button of [acknowledgeRouteButton, skipRouteButton, deliverButton]) {
+      delete button.dataset.returnReason;
+      delete button.dataset.ioReturnActionFeedbackTarget;
+    }
+  } else {
+    // Start fresh leaves Maud's surface: hand the shared route controls back.
+    // The beat branches below re-derive the kiosk buttons' disabled state;
+    // packet and deliver are otherwise never disabled or hidden.
+    // Only a button Maud hid is restored, so this runs once per hand-back.
+    for (const button of [packetButton, acknowledgeRouteButton, skipRouteButton, deliverButton]) {
+      if (!button.hidden) continue;
+      button.hidden = false;
+      button.disabled = false;
+    }
+  }
+  if (maudOwnsRouteControls) {
+    // Route controls handled above.
+  } else if (state.story.endingId) {
     // Ending owns the controls; receipt already cleared above.
   } else if (isPacketDeliveredBeat) {
-    // #3068: while the auto-advance is pending the control is a status,
-    // not "Return to Io" (it would vanish before a phone tap). A restored
-    // packet-delivered beat has no timer, so "Return to Io" stays until
-    // the player taps it. Either way the stamp is `return-to-io`, so a
-    // tap still advances exactly as before.
-    setTextContentIfChanged(
-      deliverButton,
-      deliveryAutoAdvancePending ? DELIVERY_PENDING_LABEL : "Return to Io",
-    );
+    // #3147: packet-delivered never auto-advances, live or restored, so
+    // the control is always the player's "Return to Io" tap.
+    setTextContentIfChanged(deliverButton, "Return to Io");
     stampAftersignChoice(deliverButton, "return-to-io");
     acknowledgeRouteButton.disabled = true;
     skipRouteButton.disabled = true;
@@ -3943,7 +3980,7 @@ offeredJobs.appendChild(__ioConsequenceLineNode);
     });
     setTextContentIfChanged(acknowledgeRouteButton, secondPacketCopy.choices[0].label);
     setTextContentIfChanged(skipRouteButton, secondPacketCopy.choices[1].label);
-    setTextContentIfChanged(deliverButton, "Deliver next packet");
+    setTextContentIfChanged(deliverButton, "View next jobs");
     stampAftersignChoice(acknowledgeRouteButton, secondPacketCopy.choices[0].id);
     stampAftersignChoice(skipRouteButton, secondPacketCopy.choices[1].id);
     stampAftersignChoice(deliverButton, "deliver-packet");
@@ -3957,8 +3994,8 @@ offeredJobs.appendChild(__ioConsequenceLineNode);
       delete button.dataset.aftersignSelected;
     }
     deliverButton.dataset.aftersignChoiceKind = "primary";
-    deliverButton.setAttribute("aria-description", "Next job step");
-    deliverButton.setAttribute("title", "Next job step");
+    deliverButton.setAttribute("aria-description", "Opens the next job board");
+    deliverButton.setAttribute("title", "Opens the next job board");
     // PR #1236: same cleanup as above — no recognition-beat stamps
     // should leak into a beat where the buttons carry different
     // choice ids.
@@ -4026,67 +4063,28 @@ const sceneIdForBeat = (beat) => {
   }
 };
 
-// In-flight scene-transition layer. `setBeat` disposes any
-// previous handle before mounting a fresh one so back-to-back
-// beat advances (e.g. a rapid packet-delivered → io-return-
-// recognition) don't stack overlapping envelopes on the DOM —
-// same discipline as `sceneTransitionHandle` in
-// apps/web/src/aftersign/harness/bootWindowGame.ts.
-let sceneTransitionHandle = null;
-
-const playSceneTransitionForBeatChange = (previousBeat, nextBeat) => {
-  const previousScene = sceneIdForBeat(previousBeat);
-  const nextScene = sceneIdForBeat(nextBeat);
-  if (!previousScene || !nextScene) return null;
-  if (previousScene === nextScene) return null;
-  const surface = document.querySelector(
+// Focused scene orchestration owns beat lifecycle and transition routing;
+// main.js injects the existing runtime boundaries and authored dialogue resolver.
+const sceneOrchestrator = createSceneOrchestrator({
+  state,
+  canonicalBeat: canonicalFlagshipBeat,
+  sceneIdForBeat,
+  resolveAndPlayTransition: resolveAndPlayAftersignSceneTransition,
+  getTransitionRoot: () => document.querySelector(
     "[data-aftersign-scene-transition-surface]",
-  );
-  if (!surface) return null;
-  sceneTransitionHandle?.dispose();
-  sceneTransitionHandle = resolveAndPlayAftersignSceneTransition(
-    { scene: previousScene },
-    { scene: nextScene },
-    { root: surface, reducedMotion: prefersReducedMotion() },
-  );
-  return sceneTransitionHandle;
-};
-
-const setBeat = (beat) => {
-  const canonicalBeat = canonicalFlagshipBeat(beat);
-  if (state.scene.beat !== canonicalBeat) {
-    const previousBeat = state.scene.beat;
-    state.scene.beat = canonicalBeat;
-    if (canonicalBeat !== "io-next-job") {
+  ),
+  prefersReducedMotion,
+  markStateDirty,
+  renderText,
+  publishState,
+  onBeatChanged: (beat) => {
+    if (beat !== "io-next-job") {
       ioSecondPacketResponseLine = null;
       ioSecondPacketPointerChoiceId = null;
     }
-    markStateDirty();
-    // Scene-transition juice — mount the three-phase envelope
-    // on the served surface whenever the beat crosses a scene
-    // boundary. Kept AFTER the `state.scene.beat` mutation so
-    // the resolver reads from an authoritative previous → next
-    // pair, and BEFORE `renderText()` so the layer is already
-    // in the DOM when the beat text lands. Failures never throw
-    // (the FEEL projection must never break the STATE update
-    // that follows — same posture as `applyTapConfirmFeel`).
-    try {
-      playSceneTransitionForBeatChange(previousBeat, canonicalBeat);
-    } catch (err) {
-      // Swallow — a broken transition layer can't be allowed to
-      // gate story progression. The seam is a decoration, not a
-      // prerequisite.
-      void err;
-    }
-  }
-  const nextNpcId = canonicalBeat === "io-return-recognition" ? "io" : null;
-  if (state.story.currentNpcId !== nextNpcId) {
-    state.story.currentNpcId = nextNpcId;
-    markStateDirty();
-  }
-  renderText();
-  publishState();
-};
+  },
+});
+const setBeat = sceneOrchestrator.setBeat;
 
 const commitPacketOutcome = (outcome) => {
   const interaction = registerPacketChoice({
@@ -4974,6 +4972,11 @@ const choose = async (choiceId) => {
       console.warn(err);
     });
     publishState();
+    // The door choices were pinned once, synchronously, before this save
+    // resolved; the re-render after it can grow the card and push them below
+    // the phone fold on a slow device. Re-pin with the settling scroll so
+    // every door choice is in view before the player is asked to pick one.
+    scrollDialogueToNewestSection(document.querySelector(".maud-bell-archive__door-choices"));
     return;
   }
 
@@ -5961,38 +5964,13 @@ const deliverPacket = (source = "hud-button") => {
   lastImpactBurstChirpAt = null;
   playKioskConfirm();
   markStateDirty();
-  // #3068: set before setBeat so the first packet-delivered render already
-  // shows the pending status, never a "Return to Io" that the timer below
-  // would replace.
-  deliveryAutoAdvancePending = true;
+  // Delivery ends on the explicit Return to Io control. The recognition
+  // report may finish asynchronously, but it must not replace that control.
   setBeat("packet-delivered");
   deliveryRecognitionTimeout = setTimeout(() => {
     deliveryRecognitionTimeout = null;
-    // Settle-gate producer for the `choose-return-tone` guard above.
-    // This callback synchronously promotes the beat to
-    // `io-return-recognition` (via `setBeat(...)` further down); stamp
-    // the wall-clock instant NOW so a `pointerup` that races the
-    // transition — the "same gesture reinterpreted as the newly-
-    // rendered return-tone control" case — sees
-    // `performance.now() - enteredAt < RECOGNITION_SETTLE_MS` and is
-    // silently no-op'd. The stamp precedes `setBeat(...)` in source
-    // order but both run in this same synchronous callback body, so
-    // no tap handler can observe the beat transition before the
-    // stamp lands. `state.interaction` is initialized at boot; see
-    // its default shape further up.
-    if (!state.interaction || typeof state.interaction !== "object") {
-      state.interaction = {};
-    }
-    // #3068: "Return to Io" is a real tap target at packet-delivered. When
-    // the player taps it before this timer fires, `advance()` has already
-    // moved on (often to a tone choice by now); promoting the beat here
-    // again would snap the screen back to Io's recall. Still publish the
-    // memory beat below, but only advance from `packet-delivered`.
-    deliveryAutoAdvancePending = false;
-    const stillAtDelivery = state.scene.beat === "packet-delivered";
-    if (stillAtDelivery) {
-      state.interaction.recognitionEnteredAt = performance.now();
-    }
+    // Publish recognition state without changing the player-visible beat.
+    // `packet-delivered` remains until the player taps Return to Io.
     const beatEndedAt = performance.now();
     const durableOutcome = state.npcs.io.memory.find((fact) => fact.kind === "delivery-outcome")?.object === "opened" ? "opened" : "sealed";
     const secondAction = secondActionFromMemory(state.npcs.io.memory);
@@ -6020,18 +5998,7 @@ const deliverPacket = (source = "hud-button") => {
         : "io_return_packet_opened",
     };
     markStateDirty();
-    if (stillAtDelivery) {
-      setBeat("io-return-recognition");
-    } else {
-      publishState();
-    }
-    // #2336: the only durable write on this path used to be the
-    // persistAuthoritative() below, which fires at `packet-delivered`
-    // BEFORE this 1180ms auto-advance. A reload while Io was already
-    // speaking the recognition line restored the stale
-    // `packet-delivered` beat (and armed the returning boot line over
-    // it). Persist the advanced beat so reload stays on
-    // `io-return-recognition`.
+    publishState();
     void persistAuthoritative({ dirty: true });
   }, 1180);
   void persistAuthoritative({ dirty: true });
@@ -6237,6 +6204,10 @@ const resetSliceSave = async ({ coldRecognition = false } = {}) => {
   camera.position.x = 0;
   camera.rotation.z = 0;
   renderText();
+  // A confirmed replay replaces the ending card with the opening scene. Keep
+  // that opening visible rather than retaining the ending card's scroll
+  // offset, which can leave the safe-job control clipped above the viewport.
+  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   publishState();
 };
 
@@ -6491,19 +6462,20 @@ const clearResetConfirmation = () => {
   }
   resetButton.textContent = "Start fresh";
   resetButton.removeAttribute("data-reset-confirmation");
+  cancelResetButton.hidden = true;
 };
 resetButton.addEventListener("click", () => {
   if (!resetConfirmationPending) {
     resetConfirmationPending = true;
     resetButton.textContent = "Confirm start fresh";
     resetButton.setAttribute("data-reset-confirmation", "pending");
-    resetConfirmationTimeout = window.setTimeout(clearResetConfirmation, 10_000);
+    cancelResetButton.hidden = false;
     return;
   }
   clearResetConfirmation();
   void resetSliceSave({ coldRecognition: true });
 });
-resetButton.addEventListener("blur", clearResetConfirmation);
+cancelResetButton.addEventListener("click", clearResetConfirmation);
 window.addEventListener("resize", resize, { passive: true });
 
 // Background-open guard listener: fire an immediate hasFocus:false tick

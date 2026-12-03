@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN M-LOOP-E1 — two-round phone playtest (#1552).
 //
@@ -140,6 +141,7 @@ test.describe("M-LOOP-E1 two-round phone playtest", () => {
     await tapChoice(page, "acknowledge-kiosk");
     await tapChoice(page, "deliver-packet");
 
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await expect(
       page.getByText(/I remember you.*blue seal.*unbroken/i),
@@ -237,6 +239,7 @@ test.describe("M-LOOP-E1 two-round phone playtest", () => {
       await waitForBeat(pageB, "packet-choice");
       await tapChoice(pageB, "acknowledge-kiosk");
       await tapChoice(pageB, "deliver-packet");
+      await returnToIoAfterDelivery(pageB);
       await waitForBeat(pageB, "io-return-recognition");
       await tapReturnReason(pageB, "blunt");
       await waitForBeat(pageB, "return-tone-choice");

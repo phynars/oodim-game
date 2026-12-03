@@ -4,6 +4,7 @@ import {
   hasSettledAcrossFrames,
   isWithinFrameSampleTolerance,
 } from "../../apps/web/src/aftersign/aftersignE2eDeterminism";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 type Beat = "packet-offered" | "packet-choice" | "packet-delivered" | "io-return-recognition";
 type Tier = "first-meeting" | "returning" | "deep-recall";
@@ -99,6 +100,7 @@ test("Io recognition beat exposes player-keyed dialogue snippets for all recall 
   await page.evaluate(() => window.__game!.input.forceSave());
   await page.evaluate(() => window.__game!.input.forceReload());
   await page.evaluate(() => window.__game!.input.advance());
+  await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
 
   const snapshot = await page.evaluate(() => window.__game as GameSurface);

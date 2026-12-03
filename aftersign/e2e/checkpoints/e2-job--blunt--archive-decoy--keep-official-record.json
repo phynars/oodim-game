@@ -1,6 +1,6 @@
 {
  "name": "e2-job--blunt--archive-decoy--keep-official-record",
- "stepsHash": "371be8c9b3f04674",
+ "stepsHash": "7404c34b392fe6e7",
  "steps": [
   {
    "beat": "packet-offered"
@@ -19,6 +19,12 @@
   },
   {
    "tap": "button[data-choice-id=\"deliver-packet\"]:not([disabled])"
+  },
+  {
+   "beat": "packet-delivered"
+  },
+  {
+   "tap": "button[data-choice-id=\"return-to-io\"]:not([disabled])"
   },
   {
    "beat": "io-return-recognition"
@@ -58,6 +64,12 @@
   },
   {
    "tap": "button[data-choice-id=\"deliver-packet\"]:not([disabled])"
+  },
+  {
+   "beat": "packet-delivered"
+  },
+  {
+   "tap": "button[data-choice-id=\"return-to-io\"]:not([disabled])"
   },
   {
    "beat": "io-return-recognition"

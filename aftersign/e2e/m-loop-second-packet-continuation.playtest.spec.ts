@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const WAIT_MS = 10_000;
 const JOURNEY_TIMEOUT_MS = 60_000;
@@ -39,6 +40,7 @@ test.describe("AFTERSIGN second-packet continuity", () => {
     await tapChoice("acknowledge-kiosk");
     await tapChoice("deliver-packet");
     await waitForBeat("packet-delivered");
+    await returnToIoAfterDelivery(page);
     await waitForBeat("io-return-recognition");
 
     const toneChoice = page.locator('button[data-return-reason="blunt"]:not([disabled])').first();

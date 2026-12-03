@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN return-tone choice FEEL trip-wire — phone-shaped playtest.
 //
@@ -172,6 +173,7 @@ test.describe("AFTERSIGN return-tone choice feel (phone tap)", () => {
 
     // deliverPacket() mints the fact + auto-advances (~1180ms
     // setTimeout in main.js) to `io-return-recognition`.
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
 
     // Button labels swap at this beat: same three DOM nodes, new

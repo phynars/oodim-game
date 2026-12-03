@@ -81,6 +81,7 @@ test.describe("AFTERSIGN third NPC — fresh-context red-tag recognition", () =>
       await waitForBeat(deliveryPage, "packet-choice");
       await tapChoice(deliveryPage, "acknowledge-kiosk");
       await tapChoice(deliveryPage, "deliver-packet");
+      await returnToIoAfterDelivery(deliveryPage);
       await waitForBeat(deliveryPage, "io-return-recognition");
       await expect(deliveryPage.locator(RECIPIENT_LINE)).toHaveAttribute(
         DISPOSITION_ATTR,
@@ -100,6 +101,7 @@ test.describe("AFTERSIGN third NPC — fresh-context red-tag recognition", () =>
     try {
       await restoredPage.goto(`/aftersign/?slot=${slot}&player=${player}`, { waitUntil: "load" });
       await waitForReady(restoredPage);
+      await returnToIoAfterDelivery(restoredPage);
       await waitForBeat(restoredPage, "io-return-recognition");
       const recipientLine = restoredPage.locator(RECIPIENT_LINE);
       await expect(recipientLine).toBeVisible({ timeout: WAIT_MS });

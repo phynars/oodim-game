@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // M-CONTINUE PHONE TAP playtest — the same journey the sibling
 // `m-continue-playtest.spec.ts` proves works, but driven by REAL touch
@@ -101,6 +102,7 @@ test.describe("M-CONTINUE phone tap playtest", () => {
     // `#deliverButton` mints the durable memory facts and advances to
     // `io-return-recognition`, where all three buttons flip to the
     // return-tone options (main.js:1091-1100).
+    await returnToIoAfterDelivery(page);
     const recognition = await waitForBeat(page, "io-return-recognition");
     expect(recognition.scene?.beat).toBe("io-return-recognition");
 
@@ -126,11 +128,11 @@ test.describe("M-CONTINUE phone tap playtest", () => {
 
     // `io-next-job` — Io speaks the memory-reflection line (see
     // `lineForBeat()` `io-next-job` branch in main.js) and
-    // `#deliverButton` re-labels to "Deliver next packet"
-    // (main.js:1107-1112). The loop is proven open.
+    // `#deliverButton` re-labels to "View next jobs" (#3235: it opens
+    // the next job board). The loop is proven open.
     const nextJob = await waitForBeat(page, "io-next-job");
     expect(nextJob.scene?.beat).toBe("io-next-job");
-    await expect(page.locator("#deliverButton")).toContainText(/deliver next packet/i);
+    await expect(page.locator("#deliverButton")).toContainText(/view next jobs/i);
 
     const nextJobLine = nextJob.npcs?.io?.lastLine;
     expect(typeof nextJobLine).toBe("string");

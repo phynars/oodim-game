@@ -130,6 +130,7 @@ test.describe("AFTERSIGN third remembering NPC — acknowledgment after served r
     // persisted save for the same slot.
     await page.reload({ waitUntil: "load" });
     await waitForReady(page);
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
 
     // #2811: Io's job-keyed line is rebuilt from the hydrated

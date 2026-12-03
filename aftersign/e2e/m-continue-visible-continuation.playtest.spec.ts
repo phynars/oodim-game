@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const WAIT_MS = 10_000;
 // The full rendered phone journey completed in 53.8s on the Oct. 2 Chromium
@@ -54,6 +55,7 @@ test.describe("AFTERSIGN M-CONTINUE visible continuation", () => {
     await tapChoice("deliver-packet");
     await waitForBeat("packet-delivered");
 
+    await returnToIoAfterDelivery(page);
     await waitForBeat("io-return-recognition");
 
     const toneChoice = page.locator('button[data-return-reason="blunt"]:not([disabled])').first();

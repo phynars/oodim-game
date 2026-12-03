@@ -21,7 +21,7 @@ async function tap(page: Page, selector: string) {
   await target.tap();
 }
 
-async function endingByVisibleTaps(page: Page, ending: Ending) {
+async function reachBellArchiveChoice(page: Page) {
   await tap(page, '#offeredJobs button[data-offered-job-id="job-safe-delivery"]');
   await tap(page, "#packetButton");
   await tap(page, 'button[data-choice-id="acknowledge-kiosk"]');
@@ -37,6 +37,10 @@ async function endingByVisibleTaps(page: Page, ending: Ending) {
   await tap(page, 'button[data-choice-id="deliver-packet"]');
   await returnToIoAfterDelivery(page);
   await tap(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]');
+}
+
+async function endingByVisibleTaps(page: Page, ending: Ending) {
+  await reachBellArchiveChoice(page);
   await tap(page, `button[data-maud-name-choice="${ending.choice}"]`);
   const card = page.locator(`[data-ending-id="${ending.id}"]`);
   await expect(card).toBeVisible({ timeout: WAIT_MS });
@@ -88,27 +92,29 @@ test.describe("Act II bell ending containment (#2870)", () => {
     await expect(page.getByRole("button", { name: "Saving name…" })).toHaveCount(0);
   });
 
-  test("keeps a completed bell ending after taps on every visible earlier-stage control, and Ask for next job never returns", async ({ page }) => {
+  test("removes reused return-tone controls when Bell Archive takes over", async ({ page }) => {
     test.setTimeout(180_000);
     await page.goto(`/aftersign/?slot=${unique("bell-stale")}&player=${unique("player")}`, { waitUntil: "load" });
-    const card = await endingByVisibleTaps(page, endings[0]);
-    const endingId = await card.getAttribute("data-ending-id");
-    const outcome = await card.locator(".episode-one-ending__outcome").textContent();
-    const askForNextJob = page.locator('button[data-choice-id="ask-for-next-job"]:visible');
-    // These earlier-stage controls stay on screen beside Maud's card at
-    // 390x844. Ask for next job is gone once the ending commits, so the
-    // check is that tapping the stale controls can't bring it (or a new
-    // beat) back.
-    await expect(askForNextJob).toHaveCount(0);
-    for (const selector of ["#deliverButton", "#acknowledgeRouteButton", "#skipRouteButton", "#packetButton"]) {
-      const stale = page.locator(`${selector}:visible`);
-      await expect(stale).toBeVisible();
-      await stale.tap();
-      await expect(card).toBeVisible();
-      await expect(askForNextJob).toHaveCount(0);
+    await reachBellArchiveChoice(page);
+
+    for (const selector of [
+      "#packetButton",
+      "#deliverButton",
+      "#acknowledgeRouteButton",
+      "#skipRouteButton",
+    ]) {
+      await expect(page.locator(selector)).toBeHidden();
     }
-    await expect(card).toBeVisible();
-    await expect(card).toHaveAttribute("data-ending-id", endingId ?? "");
-    await expect(card.locator(".episode-one-ending__outcome")).toHaveText(outcome ?? "");
+
+    await tap(page, `button[data-maud-name-choice="${endings[0].choice}"]`);
+    await expect(page.locator(`[data-ending-id="${endings[0].id}"]`)).toBeVisible();
+    for (const selector of [
+      "#packetButton",
+      "#deliverButton",
+      "#acknowledgeRouteButton",
+      "#skipRouteButton",
+    ]) {
+      await expect(page.locator(selector)).toBeHidden();
+    }
   });
 });

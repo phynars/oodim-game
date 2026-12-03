@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN — M-LOOP played job action metadata (phone viewport).
 //
@@ -133,6 +134,7 @@ test.describe("M-LOOP played job actions (phone)", () => {
     // `io-return-recognition` becomes visible. No harness snapshot
     // read — a player-outcome story earns its assertion from what the
     // player actually sees on the page.
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
   });
 });

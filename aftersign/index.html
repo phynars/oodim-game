@@ -580,6 +580,9 @@
            be scrolled back) and let it scroll by touch. 36px = the .hud's
            18px top + bottom padding. vh first as a fallback for engines
            without dvh. */
+        /* #3020: the page scrolls, not a nested card. #3205: when the page
+           overflows, .panel-scroll-cue (fixed to the viewport bottom)
+           signposts that more controls sit below the fold. */
         max-height: none;
         overflow-y: visible;
         touch-action: pan-y;
@@ -755,6 +758,8 @@
          gap above the phone bottom instead of landing on a sub-pixel edge. */
       .hud button {
         scroll-margin-bottom: 8px;
+        /* #3205: same gap at the top for block:"start" pins. */
+        scroll-margin-top: 8px;
       }
 
       /* #3020: each Io remark at io-next-job is its own visible line. */
@@ -830,6 +835,32 @@
         font-size: 0.72rem;
         letter-spacing: 0.12em;
         text-transform: uppercase;
+      }
+
+      .panel-scroll-cue {
+        /* #3205: fixed to the viewport, out of flow, so showing it never
+           shifts already-pinned controls. Visible only while more of the
+           page sits below the fold. */
+        display: block;
+        visibility: hidden;
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: max(4px, env(safe-area-inset-bottom));
+        z-index: 62;
+        pointer-events: none;
+        padding: 4px 10px;
+        border-radius: 8px;
+        background: rgba(5, 10, 19, 0.92);
+        margin: 0;
+        white-space: nowrap;
+        color: rgba(190, 232, 255, 0.9);
+        font-size: 12px;
+        letter-spacing: 0.06em;
+      }
+
+      html[data-more-below="true"] .panel-scroll-cue {
+        visibility: visible;
       }
 
       /* The start card is the only interactive surface before a player
@@ -1412,7 +1443,7 @@
             are utility controls, not forks, and stay unlabeled.
           -->
           <button id="packetButton" class="packet-button" type="button" data-aftersign-tap-choice="packet" aria-label="Tap the packet to preserve the seal, or hold to open it"><span>Tap packet / hold to open</span></button>
-          <div id="routeChoice" class="route-choice" data-visible="false" aria-label="Choose whether you listened to Io's route before delivery">
+          <div id="routeChoice" class="route-choice" data-visible="false" role="group" aria-label="Choose whether you listened to Io's route before delivery">
             <span class="route-choice-label">Your route choice</span>
             <button id="acknowledgeRouteButton" type="button" data-aftersign-tap-choice="acknowledge-kiosk">I listened</button>
             <button id="skipRouteButton" type="button" data-aftersign-tap-choice="skip-kiosk-acknowledge">I ran early</button>
@@ -1424,7 +1455,7 @@
                writes `state.player.routeRisk`, which the persist
                payload clones — so the fact round-trips across reload
                and feeds `computeOfferedActions` on the next run. -->
-          <div id="routeRiskChoice" class="route-choice" data-visible="false" data-aftersign-route-risk-surface aria-label="Choose a fast or safe route for this delivery run">
+          <div id="routeRiskChoice" class="route-choice" data-visible="false" data-aftersign-route-risk-surface role="group" aria-label="Choose a fast or safe route for this delivery run">
             <span class="route-choice-label">Your route</span>
           </div>
           <!-- #1395 M-CONTINUE — computeOfferedJobs served surface.
@@ -1458,7 +1489,7 @@
            properties this writer stamps alongside the marker.
            Ready at render, armed on tap — same shape as the
            tap-confirm seam a few nodes up. -->
-          <div id="offeredJobs" class="route-choice" data-visible="false" data-aftersign-offered-jobs-surface aria-label="Choose the next packet Io hands you">
+          <div id="offeredJobs" class="route-choice" data-visible="false" data-aftersign-offered-jobs-surface role="group" aria-label="Choose the next packet Io hands you">
             <span class="route-choice-label">Offered jobs</span>
           </div>
           <button id="deliverButton" type="button" data-aftersign-tap-choice="deliver-packet">Deliver at the blue kiosk</button>
@@ -1482,10 +1513,10 @@
              Both buttons carry `data-choice-id="…"` so the shipped
              document-level delegate in main.js can route the tap through
              the canonical `choose()` seam a tap-played spec drives. -->
-        <div id="vigilChoice" class="route-choice" data-visible="false" aria-label="Choose Saint Orra's vigil action">
-          <span class="route-choice-label">Not the job — or end Episode 1 at Saint Orra's vigil</span>
+        <div id="vigilChoice" class="route-choice episode-ending-choice" data-visible="false" role="group" aria-label="Choose Saint Orra's vigil action">
+          <span class="route-choice-label">End Episode 1 at Saint Orra's vigil</span>
           <span class="scroll-cue">Scroll the page to see every choice</span>
-          <button id="meetOrraButton" type="button" data-choice-id="meet-orra" data-aftersign-tap-choice="meet-orra">Meet Saint Orra</button>
+          <button id="meetOrraButton" type="button" data-choice-id="meet-orra" data-aftersign-tap-choice="meet-orra">Meet Saint Orra — talk first; Episode 1 continues</button>
           <button id="lightVigilButton" type="button" data-choice-id="light-vigil" data-aftersign-tap-choice="light-vigil">Light the vigil — end Episode 1; Orra remembers the light you kept</button>
           <button id="spareVigilButton" type="button" data-choice-id="spare-vigil" data-aftersign-tap-choice="spare-vigil">Spare the vigil — end Episode 1; Orra remembers your mercy</button>
         </div>
@@ -1495,9 +1526,13 @@
              `.slice-save-controls #resetButton` pins the separation. -->
         <div class="slice-save-controls" aria-label="Slice save">
           <button id="resetButton" type="button">Start fresh</button>
+          <button id="cancelResetButton" type="button" hidden>Cancel</button>
         </div>
       </div>
     </section>
+    <!-- #3205: outside the 3D-transformed panel so it never adds layout to
+         the card (an in-card line clipped pinned controls by a sub-pixel). -->
+    <p class="panel-scroll-cue" role="status">Scroll for more controls</p>
 
     <!--
       PR #1649 re-review (Soren) — JS `pressing` marker.

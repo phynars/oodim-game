@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN M-CONTINUE next-packet loop — BUTTON AFFORDANCE regression.
 //
@@ -79,6 +80,7 @@ test.describe("AFTERSIGN M-CONTINUE next-packet loop — button affordance", () 
 
     // io-return-recognition → return-tone "blunt" is enabled the moment
     // the recognition beat lands.
+    await returnToIoAfterDelivery(page);
     await waitForBeat("io-return-recognition");
     await (await expectReturnReasonEnabled("blunt")).click();
 

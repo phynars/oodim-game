@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const WAIT_MS = 60_000;
 
@@ -43,6 +44,7 @@ test.describe("AFTERSIGN red-tag second packet", () => {
     await waitForReady(page);
 
     await tap(page, "#deliverButton");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await tap(page, "#acknowledgeRouteButton");
     await waitForBeat(page, "return-tone-choice");
@@ -50,7 +52,7 @@ test.describe("AFTERSIGN red-tag second packet", () => {
     await waitForBeat(page, "io-next-job");
 
     const secondPacket = page.locator('button[data-choice-id="accept-second-packet"]');
-    await expect(secondPacket).toHaveText("Take the second packet");
+    await expect(secondPacket).toHaveText("Take the second packet (the red tag)");
     await secondPacket.tap();
     await tap(page, "#deliverButton");
     await waitForBeat(page, "packet-offered");

@@ -191,7 +191,7 @@ export function checkChoicesArePinned(): void {
 
   const accept = copy.choices[0];
   assertEqual(accept.id, 'accept-second-packet', 'accept.id');
-  assertEqual(accept.label, 'Take the second packet', 'accept.label');
+  assertEqual(accept.label, 'Take the second packet (the red tag)', 'accept.label');
   assertEqual(
     accept.response,
     'Good. Take the red tag. Saint Orra keeps the door that asks what you are willing to owe.',

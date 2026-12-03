@@ -366,7 +366,7 @@ async function runToEnding(
   };
 }
 
-test("taking the second packet visibly retires Take while leaving its next steps reachable (#3063)", async ({ page }) => {
+test("taking the second packet visibly confirms acceptance while leaving its next steps reachable (#3222)", async ({ page }) => {
   test.setTimeout(150_000);
   await page.setViewportSize(PHONE_VIEWPORT);
   await page.goto(`/aftersign/?slot=take-second-packet-${Date.now()}&player=take-second-packet-${Date.now()}`, { waitUntil: "load" });
@@ -385,10 +385,21 @@ test("taking the second packet visibly retires Take while leaving its next steps
 
   await tapChoice(page, "accept-second-packet");
 
-  // The handoff pre-labels the packet, so retirement of the tapped Take
-  // control is the distinct visible acknowledgement.
+  // The handoff pre-labels the packet, so acceptance must retain an explicit
+  // receipt alongside the next steps, not merely retire the tapped control.
   await expect(page.locator('button[data-choice-id="accept-second-packet"]')).toBeHidden();
+  const acceptance = page.locator(
+    '[data-aftersign-io-second-packet-pointer="accept-second-packet"]',
+  );
+  await expect(acceptance).toHaveCount(1);
+  await expect(acceptance).toBeVisible();
+  await expect(acceptance).toHaveText(
+    "Accepted. Second packet is yours. Deliver it to Saint Orra.",
+  );
+  // The receipt remains on-screen while the next-job controls are still
+  // available; this proves the acknowledgement survives the active handoff.
   await expect(page.locator("#deliverButton")).toBeVisible();
+  await expect(acceptance).toBeVisible();
   await expect(page.locator('button[data-choice-id="light-vigil"]')).toBeVisible();
 });
 
@@ -810,6 +821,7 @@ test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
     await waitForVersion(page);
     await expect(page.locator("#packetButton")).toContainText("Blue packet");
     await expect(page.locator("#packetButton")).not.toContainText("Red tag");
+    await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await expect(page.locator("#line")).toHaveText(
       "I don't know your pattern yet. Stand where the rain can see you.",
