@@ -26,7 +26,13 @@ describe("nikoRouteLine", () => {
     );
   });
 
-  it("keeps the no-claim line without a stored route", () => {
+  it("acknowledges a carried job without inventing an unstored route", () => {
+    expect(nikoRouteLine(null, "blue-packet")).toBe(
+      "Niko Thread: You carried the job, but never let me see which way you went.",
+    );
+  });
+
+  it("keeps the no-claim line when no route or carried job is stored", () => {
     expect(nikoRouteLine(null)).toBe("Niko Thread: I have no route from you to claim.");
   });
 });

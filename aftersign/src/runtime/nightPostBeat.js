@@ -25,7 +25,7 @@ export const runNightPostBeat = ({
       acceptedJobId: state.story.episodeTwoAcceptedJobId,
       nikoShortcutAnswer: state.story.nikoShortcutAnswer,
       routeRisk: state.player.routeRisk,
-      routeRiskDeliveryId: state.player.routeRiskDeliveryId,
+      routeRiskDeliveryId: state.player.routeRiskDeliveryId ?? state.delivery?.id ?? null,
       onAcceptJob: async (acceptedJob) => {
         state.delivery.id = acceptedJob.deliveryId;
         state.story.episodeTwoAcceptedJobId = acceptedJob.id;

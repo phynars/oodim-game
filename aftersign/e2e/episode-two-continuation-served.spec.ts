@@ -94,8 +94,12 @@ test.describe("Episode 2 continuation — served phone flow", () => {
     // already be on screen, saying the stored route, before any Accept tap.
     const nikoGreeting = page.locator('#nikoThread[data-niko-greeting="night-post"]');
     await expect(nikoGreeting).toBeVisible({ timeout: WAIT_MS });
-    // runToEnding never taps a route-risk action, so Niko claims no route.
-    await expect(nikoGreeting).toContainText("Niko Thread: I have no route from you to claim.");
+    // runToEnding never taps a route-risk action, but it does carry a job.
+    // Niko must acknowledge that history without inventing an unstored route.
+    await expect(nikoGreeting).toContainText(
+      "Niko Thread: You carried the job, but never let me see which way you went.",
+    );
+    await expect(nikoGreeting).not.toContainText("I have no route from you to claim.");
     await expect(page.locator("[data-niko-shortcut-choice]")).toHaveCount(0);
     await accept.tap();
     await expect(page.locator("#nikoThread")).toBeVisible({ timeout: WAIT_MS });
