@@ -2,6 +2,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { enabledControlKeys, expectRevealedControlsInView, playRoute } from "./helpers/route";
 import { nextJob } from "./helpers/routes";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
+import { isVigilChoice, openVigilTray } from "./helpers/vigil";
 
 // M4 PLAYTEST gate (#2705): taps-only, phone viewport, served page.
 // #3002: also verifies the focused Unlit Door card after its visible tap.
@@ -56,6 +57,7 @@ async function tapVisible(page: Page, selector: string): Promise<void> {
 }
 
 async function tapChoice(page: Page, choiceId: string): Promise<void> {
+  if (isVigilChoice(choiceId)) await openVigilTray(page, WAIT_MS);
   await tapVisible(page, `button[data-choice-id="${choiceId}"]:not([disabled])`);
 }
 

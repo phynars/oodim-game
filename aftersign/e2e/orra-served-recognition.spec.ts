@@ -4,6 +4,7 @@ import { IO_RETURN_MEMORY_ID } from "../../e2e-shared/flagshipStoryStateContract
 import { ORRA_LINE_COPY_BY_ID } from "../src/orraRuntimeLane";
 import { recordSaveRequests, waitForLandedEndingSave } from "./helpers/saveRequests";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
+import { isVigilChoice, openVigilTray } from "./helpers/vigil";
 
 const WAIT_MS = 60_000;
 const COLD_START_MS = 180_000;
@@ -27,6 +28,7 @@ async function waitForVersion(page: Page): Promise<void> {
 }
 
 async function tapChoice(page: Page, choiceId: string): Promise<void> {
+  if (isVigilChoice(choiceId)) await openVigilTray(page, WAIT_MS);
   const control = page.locator(`button[data-choice-id="${choiceId}"]:not([disabled])`);
   await expect(control).toBeVisible({ timeout: WAIT_MS });
   await control.tap();
@@ -97,6 +99,7 @@ async function runIoBeats(page: Page): Promise<void> {
 // Accept either the dedicated #meetOrraButton or a meet-orra choice button.
 async function tapMeetOrra(page: Page): Promise<void> {
   await waitForBeat(page, "io-next-job");
+  await openVigilTray(page, WAIT_MS);
   const control = page
     .locator("#meetOrraButton:not([disabled])")
     .or(page.locator('button[data-choice-id="meet-orra"]:not([disabled])'))

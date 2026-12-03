@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { performPacketGesture } from "./helpers/packetGesture";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
+import { isVigilChoice, openVigilTray } from "./helpers/vigil";
 
 const WAIT_MS = 60_000;
 const SPARE_VIGIL_GREETING =
@@ -21,6 +22,7 @@ async function waitForBeat(page: Page, beatId: string): Promise<void> {
 }
 
 async function tapChoice(page: Page, choiceId: string): Promise<void> {
+  if (isVigilChoice(choiceId)) await openVigilTray(page, WAIT_MS);
   const button = page.locator(`button[data-choice-id="${choiceId}"]:not([disabled])`).first();
   await expect(button, `visible button[data-choice-id="${choiceId}"] must be present`).toBeVisible({ timeout: WAIT_MS });
   await button.click();

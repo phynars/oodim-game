@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { performPacketGesture } from "./helpers/packetGesture";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
+import { isVigilChoice, openVigilTray } from "./helpers/vigil";
 
 // Verbatim from `aftersign/src/packetChoiceAffordance.js` (same literal as
 // packet-choice-affordance-served.spec.ts AFFORDANCE_LINE).
@@ -18,6 +19,7 @@ async function waitForBeat(page: Page, beatId: string): Promise<void> {
 }
 
 async function tapChoice(page: Page, choiceId: string): Promise<void> {
+  if (isVigilChoice(choiceId)) await openVigilTray(page, WAIT_MS);
   const button: Locator = page.locator(`button[data-choice-id="${choiceId}"]:not([disabled])`).first();
   await expect(button).toBeVisible({ timeout: WAIT_MS });
   await button.click();

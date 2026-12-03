@@ -1029,6 +1029,18 @@ const offeredJobs = document.querySelector("#offeredJobs");
 // The buttons' `click` events dispatch through the document-level
 // vigil-click delegate installed below `attachRuntimeInputAdapters`.
 const vigilChoice = document.querySelector("#vigilChoice");
+const openVigilChoiceButton = document.querySelector("#openVigilChoiceButton");
+const vigilChoiceCue = document.querySelector("#vigilChoiceCue");
+const vigilActionButtons = vigilChoice?.querySelectorAll("button[data-choice-id]");
+let vigilChoiceExpanded = false;
+openVigilChoiceButton?.addEventListener("click", () => {
+  vigilChoiceExpanded = true;
+  openVigilChoiceButton.setAttribute("aria-expanded", "true");
+  openVigilChoiceButton.hidden = true;
+  vigilChoiceCue.hidden = false;
+  vigilActionButtons?.forEach((button) => { button.hidden = false; });
+  scrollDialogueToNewestSection(vigilChoice);
+});
 const deliverButton = document.querySelector("#deliverButton");
 const soundButton = document.querySelector("#soundButton");
 // #2986: the sound control is visible before boot finishes awaiting
@@ -3202,6 +3214,7 @@ const renderText = () => {
     const vigilVisible =
       isNextJobBeat
       && !state.story.endingId;
+    if (!vigilVisible) vigilChoiceExpanded = false;
     if (vigilChoice.dataset.visible !== String(vigilVisible)) {
       vigilChoice.dataset.visible = String(vigilVisible);
       // #3098: the tray is a reveal. Bring its controls into view on the
@@ -3209,6 +3222,14 @@ const renderText = () => {
       // who has scrolled by hand.
       if (vigilVisible) scrollDialogueToNewestSection(vigilChoice);
     }
+    if (openVigilChoiceButton) {
+      openVigilChoiceButton.hidden = !vigilVisible || vigilChoiceExpanded;
+      openVigilChoiceButton.setAttribute("aria-expanded", String(vigilChoiceExpanded));
+    }
+    if (vigilChoiceCue) vigilChoiceCue.hidden = !vigilChoiceExpanded;
+    vigilActionButtons?.forEach((button) => {
+      button.hidden = !vigilChoiceExpanded;
+    });
   }
 
   // #1372 — M-LOOP-E1: the ROUTE/RISK choice is only offered at

@@ -797,6 +797,13 @@
         font-size: 12px;
         letter-spacing: 0.06em;
       }
+      /* #3265: the cue and vigil actions stay hidden while the tray is
+         collapsed behind its opener; author display rules must not beat
+         the [hidden] attribute. */
+      #vigilChoice .scroll-cue[hidden],
+      #vigilChoice button[hidden] {
+        display: none;
+      }
       /* PR #2653 / #2649: Maud Underbell's Bell Archive card renders its
          name-choice buttons into #episodeOneEnding, another `.hud`
          sibling of `.controls`. Without this opt-in the buttons inherit
@@ -1515,10 +1522,11 @@
              the canonical `choose()` seam a tap-played spec drives. -->
         <div id="vigilChoice" class="route-choice episode-ending-choice" data-visible="false" role="group" aria-label="Choose Saint Orra's vigil action">
           <span class="route-choice-label">End Episode 1 at Saint Orra's vigil</span>
-          <span class="scroll-cue">Scroll the page to see every choice</span>
-          <button id="meetOrraButton" type="button" data-choice-id="meet-orra" data-aftersign-tap-choice="meet-orra">Meet Saint Orra — talk first; Episode 1 continues</button>
-          <button id="lightVigilButton" type="button" data-choice-id="light-vigil" data-aftersign-tap-choice="light-vigil">Light the vigil — end Episode 1; Orra remembers the light you kept</button>
-          <button id="spareVigilButton" type="button" data-choice-id="spare-vigil" data-aftersign-tap-choice="spare-vigil">Spare the vigil — end Episode 1; Orra remembers your mercy</button>
+          <button id="openVigilChoiceButton" type="button" aria-expanded="false">Go to Saint Orra's vigil</button>
+          <span id="vigilChoiceCue" class="scroll-cue" hidden>Scroll the page to see every choice</span>
+          <button id="meetOrraButton" type="button" data-choice-id="meet-orra" data-aftersign-tap-choice="meet-orra" hidden>Meet Saint Orra — talk first; Episode 1 continues</button>
+          <button id="lightVigilButton" type="button" data-choice-id="light-vigil" data-aftersign-tap-choice="light-vigil" hidden>Light the vigil — end Episode 1; Orra remembers the light you kept</button>
+          <button id="spareVigilButton" type="button" data-choice-id="spare-vigil" data-aftersign-tap-choice="spare-vigil" hidden>Spare the vigil — end Episode 1; Orra remembers your mercy</button>
         </div>
         <!-- #2225: the slice-save control lives in its own row so a
              mis-aimed thumb cannot wipe the player's run while reaching
