@@ -4628,10 +4628,10 @@ const choose = async (choiceId) => {
     // Meeting Orra is talk-only, but leaving the same three choices untouched
     // makes the job continuation unclear. Retire this one-shot control and
     // name the still-available primary action without changing the beat.
+    const meetOrraButton = document.getElementById("meetOrraButton");
     if (meetOrraButton) {
       meetOrraButton.disabled = true;
       meetOrraButton.textContent = "Saint Orra heard you. Next: View next jobs.";
-      meetOrraButton.setAttribute("aria-description", "Choose View next jobs to continue.");
     }
     markStateDirty();
     publishState();
