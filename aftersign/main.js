@@ -4625,6 +4625,14 @@ const choose = async (choiceId) => {
     state.npcs.orra.lastLineMemoryRefs = orraLineId === ORRA_FIRST_CONTACT_LINE_ID
       ? []
       : [orraLineId];
+    // Meeting Orra is talk-only, but leaving the same three choices untouched
+    // makes the job continuation unclear. Retire this one-shot control and
+    // name the still-available primary action without changing the beat.
+    if (meetOrraButton) {
+      meetOrraButton.disabled = true;
+      meetOrraButton.textContent = "Saint Orra heard you. Next: View next jobs.";
+      meetOrraButton.setAttribute("aria-description", "Choose View next jobs to continue.");
+    }
     markStateDirty();
     publishState();
     return;
