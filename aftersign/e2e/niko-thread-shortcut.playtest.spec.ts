@@ -26,7 +26,9 @@ test.describe("Niko Thread shortcut continuation (#2953)", () => {
       const nameCard = niko.locator("[data-niko-name-card]");
       await expect(nameCard.locator("strong")).toHaveText("Niko Thread");
       await expect(nameCard.locator("p")).toHaveCount(1);
-      await expect(nameCard).toHaveJSProperty("nextElementSibling", await niko.locator("[data-niko-route]").elementHandle());
+      // Name card sits directly before Niko's route line. toHaveJSProperty
+      // cannot compare DOM nodes (it serializes them as "ref: <Node>").
+      await expect(nameCard.locator("xpath=following-sibling::*[1]")).toHaveAttribute("data-niko-route", route);
       await expect(niko).toContainText(routeText);
       const choice = page.locator(`[data-niko-shortcut-choice="${answer}"]`);
       await expect(choice).toHaveText(answerText);
