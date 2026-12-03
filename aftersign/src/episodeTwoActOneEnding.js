@@ -99,10 +99,20 @@ export const renderEpisodeTwoActTwoOpening = (
     const endCard = doc.createElement("p");
     endCard.setAttribute("data-act-two-end-card", "true");
     endCard.textContent = `Act II complete. Shortcut answer: ${opening.answer}. Unaddressed Child: Where do you begin? Your answer: ${UNADDRESSED_CHILD_ANSWER_COPY[childAnswer]}`;
+    const completionTitle = doc.createElement("h2");
+    completionTitle.setAttribute("data-act-two-completion-title", "true");
+    completionTitle.textContent = "End of Episode 2, Act II";
     const completion = doc.createElement("p");
     completion.setAttribute("data-act-two-continuation", "content-complete");
     completion.textContent = "End of available content — Episode 2 continues in a future update.";
-    child.append(response, endCard, completion);
+    const replay = doc.createElement("button");
+    replay.type = "button";
+    replay.textContent = "Replay Act II choices";
+    replay.setAttribute("data-act-two-continuation", "replay-act-two");
+    replay.style.pointerEvents = "auto";
+    replay.style.minHeight = "44px";
+    replay.addEventListener("click", () => onReplayActTwo?.());
+    child.append(response, endCard, completionTitle, completion, replay);
   } else {
     const question = doc.createElement("p");
     question.textContent = "Unaddressed Child: Where do you begin?";

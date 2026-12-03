@@ -48,16 +48,21 @@ describe("Episode 2 Act I ending → Act II opening", () => {
     },
   );
 
-  it("names the completed Act II card as the end of available content without false forward controls", () => {
+  it("marks the completed Act II card as an ending and offers a non-destructive replay", () => {
     const opening = actTwoOpeningForStory({
       beat: ACT_TWO_OPENING_BEATS.take,
       story: { nikoShortcutAnswer: "take", unaddressedChildAnswer: "i-know-where-to-begin" },
     });
-    const card = renderEpisodeTwoActTwoOpening(document, opening);
+    let replayed = 0;
+    const card = renderEpisodeTwoActTwoOpening(document, opening, undefined, () => { replayed += 1; });
+    expect(card.querySelector('[data-act-two-completion-title="true"]')?.textContent)
+      .toBe("End of Episode 2, Act II");
     expect(card.querySelector('[data-act-two-continuation="content-complete"]')?.textContent)
       .toBe("End of available content — Episode 2 continues in a future update.");
-    expect(card.querySelector('[data-act-two-continuation="return-to-act-two"]')).toBeNull();
-    expect(card.querySelectorAll("button")).toHaveLength(0);
+    const replay = card.querySelector('[data-act-two-continuation="replay-act-two"]');
+    expect(replay?.textContent).toBe("Replay Act II choices");
+    replay.click();
+    expect(replayed).toBe(1);
   });
 
   it("only resolves an Act II opening when its saved beat matches its saved answer", () => {
