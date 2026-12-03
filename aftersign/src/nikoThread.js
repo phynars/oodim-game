@@ -1,3 +1,8 @@
+export const NIKO_NAME_CARD = Object.freeze({
+  name: "Niko Thread",
+  intro: "A registry runner who knows the Night Post routes.",
+});
+
 export const NIKO_SHORTCUT_CHOICES = Object.freeze({
   TAKE: "take",
   REFUSE: "refuse",

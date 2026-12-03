@@ -23,6 +23,10 @@ test.describe("Niko Thread shortcut continuation (#2953)", () => {
       await expect(niko).toBeVisible({ timeout: WAIT });
       await expect(niko).toHaveAttribute("data-npc", "niko-thread");
       await expect(niko.locator("[data-niko-route]")).toHaveAttribute("data-niko-route", route);
+      const nameCard = niko.locator("[data-niko-name-card]");
+      await expect(nameCard.locator("strong")).toHaveText("Niko Thread");
+      await expect(nameCard.locator("p")).toHaveCount(1);
+      await expect(nameCard).toHaveJSProperty("nextElementSibling", await niko.locator("[data-niko-route]").elementHandle());
       await expect(niko).toContainText(routeText);
       const choice = page.locator(`[data-niko-shortcut-choice="${answer}"]`);
       await expect(choice).toHaveText(answerText);
