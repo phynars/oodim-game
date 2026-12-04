@@ -77,6 +77,21 @@ const toActOneEnd = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice, n
   see('[data-ending-id="episode-two-act-one"]'),
 ];
 
+// #3264: the second job taken as the red tag (Take the second packet -> Red tag
+// -> Deliver red tag to Saint Orra), back at Io with "Carry the name" offered.
+const toRedTagReturn = (reason: ReturnReason): RouteStep[] => [
+  ...firstDelivery(reason),
+  choice("accept-second-packet"),
+  see('#packetButton[data-packet-job="red-tag"]'),
+  tap("#packetButton"),
+  beat("packet-choice"),
+  choice("deliver-packet"),
+  beat("packet-delivered"),
+  choice("return-to-io"),
+  beat("io-return-recognition"),
+  see('button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])'),
+];
+
 // Episode 1 ends at Io's next-job beat by either vigil choice (main.js
 // handles light-vigil / spare-vigil by committing the Episode 1 ending card).
 const toEpisodeOneVigilEnd = (reason: ReturnReason, vigil: VigilChoice): RouteStep[] => [
@@ -110,6 +125,12 @@ export const packetChoice = (): Route => ({
 export const nextJob = (reason: ReturnReason): Route => ({
   name: `e1-next-job--${reason}`,
   steps: firstDelivery(reason),
+});
+
+/** Episode 1, the red tag reached Saint Orra and Io offers "Carry the name". */
+export const redTagReturn = (reason: ReturnReason): Route => ({
+  name: `e1-red-tag-return--${reason}`,
+  steps: toRedTagReturn(reason),
 });
 
 /** Episode 1, the Unlit Door is open and its three choices are on screen. */
@@ -155,6 +176,7 @@ export const USED_ROUTES: Route[] = [
   nextJob("kind"),
   nextJob("evasive"),
   nextJob("blunt"),
+  redTagReturn("kind"),
   doorChoices("kind", "remembered-name"),
   beginEpisodeTwo("blunt", "archive-decoy", "keep-official-record"),
   episodeTwoJob("kind", "remembered-name", "keep-official-record"),
