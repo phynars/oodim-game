@@ -54,6 +54,12 @@ test.describe("AFTERSIGN red-tag second packet", () => {
     const secondPacket = page.locator('button[data-choice-id="accept-second-packet"]');
     await expect(secondPacket).toHaveText("Take the second packet (the red tag)");
     await secondPacket.tap();
+    // The red-tag acceptance starts a new job before the player chooses its
+    // route. The earlier blue-job choice must not remain selected.
+    await expect(page.locator("#acknowledgeRouteButton")).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
     await tap(page, "#deliverButton");
     await waitForBeat(page, "packet-offered");
 
