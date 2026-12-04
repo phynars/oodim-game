@@ -1857,8 +1857,10 @@ const lineForBeat = () => {
     return "";
   }
   if (dialogueBranch.kind === "episode-one-ending") {
+    // The ending names the blue packet: read its recorded seal, not the
+    // live packet (accepting the red tag resets that to sealed).
     const resolvedEnding = resolveEpisodeOneEnding({
-      packetSealed: state.packet.sealed,
+      packetSealed: firstPacketSealedForIoFinal() ?? state.packet.sealed,
       redTagCarried: state.player.redTagAccepted === true,
       vigilAction: latestOrraRecognitionMemory(state.npcs.orra.memory)?.action,
     });
@@ -4557,7 +4559,7 @@ const choose = async (choiceId) => {
     }
     if (choiceId === "light-vigil" || choiceId === "spare-vigil") {
       const ending = resolveEpisodeOneEnding({
-        packetSealed: state.packet.sealed,
+        packetSealed: firstPacketSealedForIoFinal() ?? state.packet.sealed,
         redTagCarried: state.player.redTagAccepted === true,
         vigilAction: orraAction,
       });

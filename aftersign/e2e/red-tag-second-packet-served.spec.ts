@@ -60,6 +60,17 @@ test.describe("AFTERSIGN red-tag second packet", () => {
       "aria-pressed",
       "false",
     );
+    // #3299: the packet-first path (tap the red tag before Deliver) must not
+    // inherit the blue job's delivered/route outcome.
+    await expect.poll(
+      () => page.evaluate(() => {
+        const packet = (window.__game?.getSnapshot?.() as unknown as {
+          packet?: { delivered?: boolean; route?: string | null };
+        })?.packet;
+        return { delivered: packet?.delivered, route: packet?.route ?? null };
+      }),
+      { timeout: WAIT_MS },
+    ).toEqual({ delivered: false, route: null });
     await tap(page, "#deliverButton");
     await waitForBeat(page, "packet-offered");
 
