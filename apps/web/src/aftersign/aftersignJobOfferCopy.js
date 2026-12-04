@@ -69,8 +69,8 @@ const BLUNT_RETURN = Object.freeze({
   summary: "Io gives you a public errand: carry the ledger through the lit square and let it be seen.",
   ioLine: "You came back plainly. Good. Do this where everyone can watch, and bring me the names you hear.",
   riskPrompt: "Low risk in public. Open route, public names, and witnesses keep this work safe.",
-  safeRouteLabel: "Lit square — stay in view",
-  riskyRouteLabel: "Market cut — quicker, less cover",
+  safeRouteLabel: "Take the lit square — stay in view",
+  riskyRouteLabel: "Avoid the market cut — quicker, less cover",
   route: "Carry the ledger through the lit square. Write down every name that follows it.",
   risk: "Low risk in public. Open route, public names, and witnesses keep this work safe.",
 });

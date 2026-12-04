@@ -164,8 +164,8 @@ test.describe("AFTERSIGN job-offer route/risk copy — played divergence (#1551)
       "Take the ledger-witness job",
       "Io gives you a public errand: carry the ledger through the lit square and let it be seen.",
       "Low risk in public. Open route, public names, and witnesses keep this work safe.",
-      "Lit square — stay in view",
-      "Market cut — quicker, less cover",
+      "Take the lit square — stay in view",
+      "Avoid the market cut — quicker, less cover",
     ]) {
       await expect(bluntBrief, `blunt-return brief must show "${text}"`).toContainText(text);
     }
