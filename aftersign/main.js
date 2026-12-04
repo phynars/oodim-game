@@ -5327,9 +5327,12 @@ const reloadFromSave = async ({ clearLocalState = false } = {}) => {
     : null;
   const restoredDeliveryId = savedDeliveryId
     ?? (state.player?.secondPacketHandoffAccepted ? "red-tag" : "blue-packet");
+  const hasInteractedWithFirstPacket = state.story.firstPacketInteracted === true;
   state.delivery = {
     id: restoredDeliveryId,
-    outcome: saved.delivery?.outcome || (state.packet.delivered ? (state.packet.sealed ? "sealed" : "opened") : "unknown"),
+    outcome: saved.delivery?.outcome || (state.packet.delivered && hasInteractedWithFirstPacket
+      ? (state.packet.sealed ? "sealed" : "opened")
+      : "unknown"),
   };
   // #2267: once `delivery.id === "red-tag"`, mirror the in-session
   // relabel the `ask-for-next-job` handler does on `#packetButton`.
@@ -5551,7 +5554,9 @@ const buildRecognitionBeatReport = (durationMs) => {
     peakCameraDeltaMeters: 0,
     peakCameraYawDegrees: 0,
   };
-  const outcome = state.packet.sealed ? "sealed" : "opened";
+  const outcome = state.story.firstPacketInteracted === true
+    ? (state.packet.sealed ? "sealed" : "opened")
+    : "unknown";
   for (let t = 0; t <= durationMs; t += 8) {
     // recognitionEnvelopeAt is pure over ELAPSED time — sample it
     // directly rather than through recognitionMotionAt, which depends on
@@ -5718,7 +5723,9 @@ const syncRecognitionDomFeedback = (nowMs) => {
     speakerNode: speaker,
     stateReadoutNode: stateReadout,
     elapsedMs,
-    outcome: state.packet.sealed ? "sealed" : "opened",
+    outcome: state.story.firstPacketInteracted === true
+      ? (state.packet.sealed ? "sealed" : "opened")
+      : "unknown",
     envelope: recognitionEnvelopeAt(elapsedMs),
   });
   markStateDirty();
@@ -5899,7 +5906,9 @@ const deliverPacket = (source = "hud-button") => {
   state.packet.delivered = true;
   state.packet.route = "blue rainline";
   state.packet.deliveredAt = new Date().toISOString();
-  state.delivery.outcome = state.packet.sealed ? "sealed" : "opened";
+  state.delivery.outcome = state.story.firstPacketInteracted === true
+    ? (state.packet.sealed ? "sealed" : "opened")
+    : "unknown";
   // #2878: record the first packet's seal once; later packets never overwrite it.
   if (state.story.firstPacketInteracted === true && typeof state.story.firstPacketSealed !== "boolean") {
     state.story.firstPacketSealed = state.packet.sealed === true;

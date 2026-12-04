@@ -28,7 +28,11 @@ test.describe("AFTERSIGN untouched packet memory is served and player-driven (#3
     await waitForBeat(page, "io-return-recognition");
 
     const line = page.locator("#line");
+    const returnLine = page.locator("#ioReturnLine");
     await expect(line).not.toContainText(/seal, unbroken|Still sealed|seal held|closed hands/i);
+    await expect(returnLine).toBeVisible({ timeout: WAIT_MS });
+    await expect(returnLine).not.toContainText(/seal, unbroken|Still sealed|seal held|closed hands/i);
+    await expect(page.locator("body")).not.toContainText(/You made it back\. So did the blue seal, unbroken/i);
 
     await page.locator('button[data-return-reason="kind"]').click();
     await waitForBeat(page, "return-tone-choice");
