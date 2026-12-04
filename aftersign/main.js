@@ -3096,6 +3096,28 @@ const renderText = () => {
   }
   const isReturnToneChoiceBeat = state.scene.beat === "return-tone-choice";
   const isNextJobBeat = state.scene.beat === "io-next-job";
+  // A return-tone tap disables the alternate answers immediately. Keep an
+  // explicit receipt beside Io's reply so the player knows that the fork is
+  // committed, rather than mistaking the warning-like reply for a new prompt.
+  let returnToneReceipt = document.getElementById("ioReturnToneReceipt");
+  if (isReturnToneChoiceBeat && state.player.returnReason) {
+    if (!returnToneReceipt) {
+      returnToneReceipt = document.createElement("p");
+      returnToneReceipt.id = "ioReturnToneReceipt";
+      line.insertAdjacentElement("afterend", returnToneReceipt);
+    }
+    const returnToneLabel = {
+      kind: "Kind return",
+      evasive: "Evasive return",
+      blunt: "Blunt return",
+    }[state.player.returnReason] ?? "Return";
+    setTextContentIfChanged(
+      returnToneReceipt,
+      `${returnToneLabel} chosen. This choice is final.`,
+    );
+  } else if (returnToneReceipt) {
+    returnToneReceipt.remove();
+  }
   // #2981: once Io has answered "Ask what changed", that button is spent —
   // tapping it again only re-shows the same line. Hide just that button
   // (the io-next-job beat stamps it onto `skipRouteButton`). "Take the
