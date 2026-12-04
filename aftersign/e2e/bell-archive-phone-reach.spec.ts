@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
-import { playRoute } from "./helpers/route";
+import { playSteps } from "./helpers/route";
 import { redTagReturn } from "./helpers/routes";
 import { recordSaveRequests, waitForLandedClear } from "./helpers/saveRequests";
 
@@ -114,8 +114,11 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
   test("red-tag path: Carry the name brings the archive question into view (#3264)", async ({ page }) => {
     test.setTimeout(120_000);
     const slot = `bell-redtag-${Date.now()}`;
-    // #3264 red-tag path; the route stops before "Carry the name".
-    await playRoute(page, `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`, redTagReturn("kind"));
+    // #3264 red-tag path; the route stops before "Carry the name". Played, not
+    // seeded: its saved `dirty` flag depends on whether the 1180 ms delivery
+    // persist (main.js deliverPacket) lands before or after the return-to-io
+    // save, so a recorded fixture would not be stable (CI run 47235266759).
+    await playSteps(page, `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`, redTagReturn("kind").steps);
 
     await tap(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])');
     const heading = page.getByText("Maud Underbell — Bell Archive", { exact: true });

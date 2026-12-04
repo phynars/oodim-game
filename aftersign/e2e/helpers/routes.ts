@@ -127,7 +127,9 @@ export const nextJob = (reason: ReturnReason): Route => ({
   steps: firstDelivery(reason),
 });
 
-/** Episode 1, the red tag reached Saint Orra and Io offers "Carry the name". */
+/** Episode 1, the red tag reached Saint Orra and Io offers "Carry the name".
+ *  No checkpoint fixture: the saved `dirty` flag races the 1180 ms delivery
+ *  persist, so specs tap it with playSteps(route.steps). */
 export const redTagReturn = (reason: ReturnReason): Route => ({
   name: `e1-red-tag-return--${reason}`,
   steps: toRedTagReturn(reason),
