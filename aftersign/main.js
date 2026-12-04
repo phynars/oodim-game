@@ -9,6 +9,7 @@
 import * as THREE from "three";
 import { createKioskScene } from "./src/kioskScene.js";
 import { createSceneOrchestrator } from "./orchestrators/scene-orchestrator.js";
+import { createJobOrchestrator } from "./orchestrators/job-orchestrator.js";
 import { resolveIoDialogue } from "./src/ioDialogueResolver.js";
 import { selectDialogueBranch } from "./src/dialogueSelection.js";
 import { EPISODE_TWO_JOBS } from "./src/episodeTwoJobs.js";
@@ -769,42 +770,17 @@ import "./soundButtonSelected.js";
  * @param {"ready" | "armed"} state
  * @returns {void}
  */
-function applyAftersignJobTakeFeelToButton(element, row, state) {
-  if (!element || typeof element.setAttribute !== "function") return;
-  const feel = row && typeof row === "object" ? row : AFTERSIGN_JOB_TAKE_FEEL;
-  const nextState = state === "armed" ? "armed" : "ready";
-  element.setAttribute("data-aftersign-job-take", nextState);
-  if (typeof feel.actionId === "string" && feel.actionId.length > 0) {
-    element.setAttribute("data-aftersign-job-take-action", feel.actionId);
-  }
-  const style = element.style;
-  if (!style || typeof style.setProperty !== "function") return;
-  style.setProperty("--aftersign-job-take-duration-ms", `${feel.durationMs}ms`);
-  style.setProperty("--aftersign-job-take-hold-ms", `${feel.holdMs}ms`);
-  style.setProperty("--aftersign-job-take-travel-px", `${feel.travelPx}px`);
-  style.setProperty("--aftersign-job-take-scale-from", `${feel.scaleFrom}`);
-  style.setProperty("--aftersign-job-take-scale-peak", `${feel.scalePeak}`);
-  style.setProperty(
-    "--aftersign-job-take-scale-settle",
-    `${feel.settleScale}`,
-  );
-  style.setProperty(
-    "--aftersign-job-take-glow-peak",
-    `${feel.glowPeakOpacity}`,
-  );
-  style.setProperty(
-    "--aftersign-job-take-glow-settle",
-    `${feel.glowSettleOpacity}`,
-  );
-  style.setProperty(
-    "--aftersign-job-take-shadow-lift-px",
-    `${feel.shadowLiftPx}px`,
-  );
-  const easing = feel.easing || AFTERSIGN_JOB_TAKE_FEEL.easing;
-  style.setProperty("--aftersign-job-take-easing-press", easing.press);
-  style.setProperty("--aftersign-job-take-easing-release", easing.release);
-  style.setProperty("--aftersign-job-take-easing-glow", easing.glow);
-}
+const jobOrchestrator = createJobOrchestrator({
+  selectIoJobOffers,
+  fingerprintJobOfferAction,
+  offeredJobsMemoryFromIoMemory,
+  resolveAftersignJobTakeFeel,
+  defaultJobTakeFeel: AFTERSIGN_JOB_TAKE_FEEL,
+  offerTrayState,
+  setOfferTrayVisibility,
+  routeRiskMemoryForPacketChoice,
+  buildRouteRiskRenderSignature,
+});
 
 const canvas = document.querySelector("#scene");
 const line = document.querySelector("#line");
@@ -3281,7 +3257,8 @@ const renderText = () => {
       // runtime premise: the hide fires off `routeRisk == null` alone,
       // which is premise-free and pinned by `runKeptSealRouteRiskChecks`
       // in the pure lane).
-      const routeRiskRender = routeRiskMemoryForPacketChoice(
+      const routeRiskRender = jobOrchestrator.resolveRouteRiskRender(
+        state.delivery.id,
         state.player.routeRisk,
       );
       // Delivery identity alone picks the label row: a red-tag
@@ -3298,12 +3275,7 @@ const renderText = () => {
       // and "null memory with full offer set" — never collide into a
       // single cached signature. The pure signature alone sees `null`
       // on both sides and would otherwise skip a re-render.
-      const routeRiskSignature =
-        `${state.delivery.id}|` +
-        buildRouteRiskRenderSignature(routeRiskRender.memory) +
-        (routeRiskRender.hideActions.length > 0
-          ? `|hide:${routeRiskRender.hideActions.join(",")}`
-          : "");
+      const routeRiskSignature = routeRiskRender.signature;
       if (routeRiskChoice.dataset.renderSignature !== routeRiskSignature) {
         routeRiskChoice.dataset.renderSignature = routeRiskSignature;
         renderRouteRiskChoice({
@@ -3410,14 +3382,11 @@ const renderText = () => {
   // walking that selector picks these up without a fork.
   // The tray module owns the explicit beat → visibility projection. Offer
   // selection/copy decoration stays below while it is extracted incrementally.
-  const offerTray = offerTrayState({
-    beat: state.scene.beat,
-    offers: [],
-  });
+  const offerTray = jobOrchestrator.resolveOfferTray(state.scene.beat);
   const isPacketOfferedBeat = offerTray.visible;
   if (offeredJobs) {
     applyPhoneOfferLayout(offeredJobs, window, isPacketOfferedBeat);
-    setOfferTrayVisibility(offeredJobs, isPacketOfferedBeat);
+    jobOrchestrator.setOfferTrayVisibility(offeredJobs, isPacketOfferedBeat);
     if (isPacketOfferedBeat) {
       // Soren review on PR #1396: the signal source must be a CAREER
       // signal ("has the player ever completed a delivery"), not the
@@ -3444,10 +3413,8 @@ const renderText = () => {
       // e2e `aftersign/e2e/job-offer-debt-held-played.spec.ts` plays
       // an opened-packet loop and taps the rendered
       // `#job-offer-job-wax-debt-repair` that lands because of it.
-      const offeredJobsMemory = offeredJobsMemoryFromIoMemory(
-        state.npcs.io.memory,
-      );
-      const offers = selectIoJobOffers(offeredJobsMemory);
+      const { memory: offeredJobsMemory, offers, fingerprints } =
+        jobOrchestrator.resolveOffers(state.npcs.io.memory);
       // The round-one handoff is a concrete job, not just transitional
       // dialogue. Keep its destination on the round-two board after the
       // player visibly accepts the second packet.
@@ -3471,9 +3438,7 @@ const renderText = () => {
       // (`fingerprintJobOfferAction(offer).semanticKey`) sources the
       // key here, so the DOM attribute and the snapshot array are
       // ONE derivation — no way for the two views to drift.
-      const nextOfferedJobs = offers.map((offer) => ({
-        semanticKey: fingerprintJobOfferAction(offer).semanticKey,
-      }));
+      const nextOfferedJobs = fingerprints;
       if (
         JSON.stringify(state.story.offeredJobs) !==
         JSON.stringify(nextOfferedJobs)
@@ -3616,7 +3581,7 @@ const renderText = () => {
           button.setAttribute("data-route-risk", offer.routeRisk);
           button.setAttribute(
         "data-offer-fingerprint",
-        fingerprintJobOfferAction(offer).semanticKey,
+        jobOrchestrator.fingerprintJobOfferAction(offer).semanticKey,
       );
       button.setAttribute("data-mloop-job-id", mloopCopy.id);
           button.setAttribute("data-mloop-memory-gate", mloopAction.memoryGate);
@@ -3647,12 +3612,12 @@ const renderText = () => {
           // memory-gated action id (see mloop-copy.js) — one axis
           // between the button the player saw and the feel row
           // the resolver keyed on.
-          const jobTakeFeelRow = resolveAftersignJobTakeFeel({
+          const jobTakeFeelRow = jobOrchestrator.resolveJobTakeFeel({
             actionId: mloopAction.id,
             route: state.player.routeRisk?.lastRoute ?? "",
             risk: offer.routeRisk,
           });
-          applyAftersignJobTakeFeelToButton(button, jobTakeFeelRow, "ready");
+          jobOrchestrator.applyJobTakeFeelToButton(button, jobTakeFeelRow, "ready");
           // Decorative action-feel stamp only: press feedback below remains
           // the transform authority for the button's real pointer gesture.
           applyAftersignJobOfferActionFeel(
@@ -3718,7 +3683,7 @@ const renderText = () => {
             // projection can never break the STATE update — same
             // discipline as `applyTapConfirmFeel`'s call site.
             try {
-              applyAftersignJobTakeFeelToButton(
+              jobOrchestrator.applyJobTakeFeelToButton(
                 button,
                 jobTakeFeelRow,
                 "armed",

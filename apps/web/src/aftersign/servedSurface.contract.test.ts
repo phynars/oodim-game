@@ -36,6 +36,21 @@ describe("Aftersign served surface contract", () => {
     expect(html).toContain('<script type="module" src="./main.js"></script>');
   });
 
+  it("routes job-board wiring through the injected job orchestrator", () => {
+    const main = readServedAftersignFile("main.js");
+    const orchestrator = readServedAftersignFile("orchestrators/job-orchestrator.js");
+
+    expect(main).toContain('createJobOrchestrator');
+    expect(main).toContain('from "./orchestrators/job-orchestrator.js"');
+    expect(main).toContain("jobOrchestrator.resolveOffers(state.npcs.io.memory)");
+    expect(main).toContain("jobOrchestrator.resolveRouteRiskRender");
+    expect(main).toContain("jobOrchestrator.applyJobTakeFeelToButton");
+    expect(orchestrator).toContain("export const createJobOrchestrator");
+    expect(orchestrator).toContain("routeRiskMemoryForPacketChoice");
+    expect(orchestrator).toContain("selectIoJobOffers");
+    expect(orchestrator).toContain("fingerprintJobOfferAction");
+  });
+
   it("wires Io's target-loss line from ioVoice.js into #targetLossPrompt at boot (#1829)", () => {
     // PR #1829 (Soren's fourth review) — the previous draft defined
     // `IO_TARGET_LOSS_LINE` in a sibling `aftersign/src/ioVoice.ts`
