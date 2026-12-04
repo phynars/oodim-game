@@ -73,6 +73,21 @@ test.describe("AFTERSIGN live-verify control and save path", () => {
     // it exposes the current action ("Mute music" / "Unmute music"),
     // sits outside the story choice group, and deliberately exposes no
     // pressed state.
+    const acknowledgementChoice = page.locator("#routeChoice");
+    const deliveryRouteChoice = page.locator("#routeRiskChoice");
+    await expect(acknowledgementChoice).toHaveAccessibleName(
+      "Before delivery: did you listen to Io's route?",
+    );
+    await expect(acknowledgementChoice.locator(".route-choice-label")).toHaveText(
+      "Before delivery: did you listen to Io?",
+    );
+    await expect(deliveryRouteChoice).toHaveAccessibleName(
+      "Delivery route: choose a fast or safe route for this run",
+    );
+    await expect(deliveryRouteChoice.locator(".route-choice-label")).toHaveText(
+      "Delivery route",
+    );
+
     const acknowledge = page.locator("#acknowledgeRouteButton");
     await expect(acknowledge).toBeVisible({ timeout: WAIT_MS });
     await expect(acknowledge).toHaveText("I listened");

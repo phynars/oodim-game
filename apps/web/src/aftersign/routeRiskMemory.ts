@@ -204,11 +204,22 @@ export function renderRouteRiskChoice(
     ? computed.filter((a) => !hideActions.includes(a))
     : computed;
   container.setAttribute(AFTERSIGN_ROUTE_RISK_SURFACE_ATTRIBUTE, "");
+  // The served tray's static heading distinguishes this delivery-route
+  // choice from the acknowledgement buttons immediately above it. Preserve
+  // its authored text across a dynamic button re-render rather than clearing
+  // the group into an unlabeled list of actions.
+  const headingText = container.getAttribute("data-aftersign-route-risk-heading");
   // Clear any previous render (idempotency).
   while (container.firstChild) {
     container.removeChild(container.firstChild);
   }
   const doc = container.ownerDocument;
+  if (headingText) {
+    const heading = doc.createElement("span");
+    heading.className = "route-choice-label";
+    heading.textContent = headingText;
+    container.appendChild(heading);
+  }
   for (const action of actions) {
     const button = doc.createElement("button");
     button.setAttribute("type", "button");
