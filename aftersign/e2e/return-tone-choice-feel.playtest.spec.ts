@@ -211,6 +211,17 @@ test.describe("AFTERSIGN return-tone choice feel (phone tap)", () => {
     await expect(page.locator("#line")).toHaveText(KIND_RETURN_REPLY, {
       timeout: WAIT_MS,
     });
+    await expect(page.locator("#ioReturnToneReceipt")).toHaveText(
+      "Kind return chosen. This choice is final.",
+    );
+    await expect(page.locator("#acknowledgeRouteButton")).toHaveText(
+      /^\s*Kind return\s*$/,
+    );
+    await expect(page.locator("#skipRouteButton")).toHaveText(
+      /^\s*Evasive return\s*$/,
+    );
+    await expect(page.locator("#acknowledgeRouteButton")).toBeDisabled();
+    await expect(page.locator("#skipRouteButton")).toBeDisabled();
 
     await expect(page.locator("#deliverButton")).toContainText(
       /ask for next job/i,
