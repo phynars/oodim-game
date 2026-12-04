@@ -6,22 +6,9 @@ export { tap };
 export const WAIT = 15_000;
 export const MOBILE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 
-export async function tapAdvance(page: Page, selector: string): Promise<void> {
-  const before = await visibleStory(page);
+export async function tapAdvance(page: Page, selector: string, expected: string): Promise<void> {
   await tap(page, selector);
-  await expect.poll(() => visibleStory(page), { timeout: WAIT }).not.toBe(before);
-}
-
-async function visibleStory(page: Page): Promise<string> {
-  return page
-    .locator("#line, [data-beat-id], #episodeTwoJob, #nikoThread, [data-ending-id], button")
-    .evaluateAll((elements) => elements
-      .filter((element) => {
-        const style = window.getComputedStyle(element);
-        return style.display !== "none" && style.visibility !== "hidden";
-      })
-      .map((element) => `${element.getAttribute("data-beat-id") ?? element.id}:${element.textContent}:${element.getAttribute("aria-pressed")}:${element.hasAttribute("disabled")}`)
-      .join("\n"));
+  await expect(page.locator(expected)).toBeVisible({ timeout: WAIT });
 }
 
 export async function playToDoor(page: Page, door: string, route: "safe" | "risky"): Promise<void> {
