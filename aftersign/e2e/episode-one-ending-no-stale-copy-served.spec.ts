@@ -10,6 +10,7 @@ const STALE_PROMPT = "Choose before you leave: Io will remember whether the seal
 // Verbatim `returned` line from `aftersign/src/ioLedgerLine.ts` (same literal
 // as io-ledger-line-served.spec.ts LEDGER_LINE_BY_FACT.returned).
 const STALE_LEDGER_LINE = "You came back. I kept the work that remembers that.";
+const STALE_SECOND_PACKET_POINTER = "Accepted. Second packet is yours. Deliver it to Saint Orra.";
 
 const WAIT_MS = 60_000;
 const PHONE_VIEWPORT = { width: 390, height: 844 } as const;
@@ -46,6 +47,12 @@ async function runOpenedPacketToEnding(page: Page): Promise<void> {
   // on io-next-job, before the ending commits.
   await expect(page.locator("body")).toContainText(STALE_LEDGER_LINE, { timeout: WAIT_MS });
   await tapChoice(page, "accept-second-packet");
+  // Positive precondition: accepting the red tag stamps the distinct Io
+  // handoff pointer beside #line before the player advances to Saint Orra.
+  await expect(page.locator("#ioSecondPacketPointer")).toHaveText(
+    STALE_SECOND_PACKET_POINTER,
+    { timeout: WAIT_MS },
+  );
   await tapChoice(page, "light-vigil");
   const endingCard = page.locator("#episodeOneEnding [data-ending-id]").first();
   await expect(endingCard).toBeVisible({ timeout: WAIT_MS });
@@ -66,4 +73,5 @@ test("opened-packet ending removes stale prompt and returning-session ledger cop
 
   await expect(page.locator("body")).not.toContainText(STALE_PROMPT);
   await expect(page.locator("body")).not.toContainText(STALE_LEDGER_LINE);
+  await expect(page.locator("#ioSecondPacketPointer")).toHaveCount(0);
 });

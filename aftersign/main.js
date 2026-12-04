@@ -4572,6 +4572,7 @@ const choose = async (choiceId) => {
       state.npcs.io.lastLine = "";
       state.npcs.io.lastLineMemoryRefs = [];
       document.querySelector("[data-aftersign-packet-choice-affordance]")?.remove();
+      stampIoSecondPacketPointer(document, null, "");
       if (ioLedgerLine) {
         ioLedgerLine.textContent = "";
         ioLedgerLine.setAttribute("data-io-ledger-fact", "");
