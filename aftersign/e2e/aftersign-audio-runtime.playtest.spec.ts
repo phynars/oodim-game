@@ -34,6 +34,22 @@ const tapVisible = async (locator: Locator) => {
 test.describe("AFTERSIGN served audio", () => {
   test.use({ viewport: PHONE_VIEWPORT, hasTouch: true, isMobile: true });
 
+  test("audio denial leaves the rendered sound control usable", async ({ page }) => {
+    await page.addInitScript(() => {
+      class RejectedAudioContext {
+        state = "suspended";
+        resume() { return Promise.reject(new Error("autoplay denied")); }
+      }
+      Object.defineProperty(window, "AudioContext", { configurable: true, value: RejectedAudioContext });
+    });
+    await page.goto(`/aftersign/index.html?slot=audio-denied-${Date.now()}`, { waitUntil: "load" });
+    const soundButton = page.getByRole("button", { name: "Enable music" });
+    await tapVisible(soundButton);
+    await expect.poll(async () => (await audio(page)).lastCue, { timeout: STEP_WAIT_MS }).toBe("unavailable");
+    await expect(soundButton).toBeVisible();
+    await expect(soundButton).toBeEnabled();
+  });
+
   test("visible job and music controls unlock, mute, and unmute synthesized music", async ({ page }) => {
     test.setTimeout(150_000);
 
@@ -52,6 +68,7 @@ test.describe("AFTERSIGN served audio", () => {
       await expect.poll(async () => (await audio(page)).ambientStarted, { timeout: STEP_WAIT_MS }).toBe(true);
       await expect.poll(async () => (await audio(page)).musicStarted, { timeout: STEP_WAIT_MS }).toBe(true);
       await expect(page.locator("#soundButton")).toHaveText("Mute music", { timeout: STEP_WAIT_MS });
+      await expect(page.getByRole("button", { name: "Mute music" })).toBeVisible({ timeout: STEP_WAIT_MS });
       await expect(page.locator("#musicButton")).toBeHidden();
     });
 
