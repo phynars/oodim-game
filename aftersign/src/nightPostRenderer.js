@@ -71,15 +71,15 @@ export const renderNightPost = ({
   jobCard.append(jobName, jobBrief, offer, accept);
 
   const route = routeRisk?.lastRoute === "safe" ? "safe" : routeRisk?.lastRoute === "fast" ? "risky" : "none";
-  const nameCard = () => {
-    const card = doc.createElement("section");
-    card.setAttribute("data-niko-name-card", "true");
-    const title = doc.createElement("strong");
-    title.textContent = NIKO_NAME_CARD.name;
+  const appendNameCard = (container) => {
+    const nameCard = doc.createElement("section");
+    nameCard.setAttribute("data-niko-name-card", "true");
+    const name = doc.createElement("strong");
+    name.textContent = NIKO_NAME_CARD.name;
     const intro = doc.createElement("p");
     intro.textContent = NIKO_NAME_CARD.intro;
-    card.append(title, intro);
-    return card;
+    nameCard.append(name, intro);
+    container.append(nameCard);
   };
   if (!accepted) {
     const greeting = doc.createElement("section");
@@ -89,7 +89,8 @@ export const renderNightPost = ({
     const line = doc.createElement("p");
     line.setAttribute("data-niko-route", route);
     line.textContent = nikoRouteLine(routeRisk, routeRiskDeliveryId);
-    greeting.append(nameCard(), line);
+    appendNameCard(greeting);
+    greeting.append(line);
     host.append(greeting, jobCard);
     return;
   }
@@ -101,7 +102,8 @@ export const renderNightPost = ({
   const routeLine = doc.createElement("p");
   routeLine.setAttribute("data-niko-route", route);
   routeLine.textContent = nikoRouteLine(routeRisk, routeRiskDeliveryId);
-  nikoCard.append(nameCard(), routeLine);
+  appendNameCard(nikoCard);
+  nikoCard.append(routeLine);
   const shortcutExplanation = doc.createElement("p");
   shortcutExplanation.setAttribute("data-niko-shortcut-explanation", "true");
   shortcutExplanation.textContent = "Niko offers a quicker route to the Night Post registry; taking it changes how you arrive.";

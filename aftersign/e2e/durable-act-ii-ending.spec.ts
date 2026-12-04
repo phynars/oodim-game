@@ -361,7 +361,7 @@ test.describe("Durable Act II ending (#2726)", () => {
         await expect(page.locator('#resetButton')).toBeVisible();
         for (const selector of [
           '#packetButton', '#deliverButton', '#acknowledgeRouteButton', '#skipRouteButton',
-          '#routeChoice button', '#vigilChoice button', '#offeredJobs button', '#returnToOrra',
+          '#routeChoice button', '#vigilChoice', '#offeredJobs button', '#returnToOrra',
         ]) {
           for (const control of await page.locator(selector).all()) await expect(control).toBeHidden();
         }

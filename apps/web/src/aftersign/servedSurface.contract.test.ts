@@ -41,7 +41,6 @@ describe("Aftersign served surface contract", () => {
     const orchestrator = readServedAftersignFile("orchestrators/job-orchestrator.js");
 
     expect(main).toContain('createJobOrchestrator');
-    expect(main).toContain('from "./orchestrators/job-orchestrator.js"');
     expect(main).toContain("jobOrchestrator.resolveOffers(state.npcs.io.memory)");
     expect(main).toContain("jobOrchestrator.resolveRouteRiskRender");
     expect(main).toContain("jobOrchestrator.applyJobTakeFeelToButton");

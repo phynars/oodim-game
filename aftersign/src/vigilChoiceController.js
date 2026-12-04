@@ -1,4 +1,5 @@
 const VIGIL_CHOICE_SELECTOR = [
+  'button[data-choice-id="open-vigil-choice"]:not([disabled])',
   'button[data-choice-id="meet-orra"]:not([disabled])',
   'button[data-choice-id="light-vigil"]:not([disabled])',
   'button[data-choice-id="spare-vigil"]:not([disabled])',
@@ -6,6 +7,7 @@ const VIGIL_CHOICE_SELECTOR = [
 ].join(", ");
 
 const VIGIL_CHOICE_IDS = new Set([
+  "open-vigil-choice",
   "meet-orra",
   "light-vigil",
   "spare-vigil",

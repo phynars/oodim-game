@@ -184,9 +184,7 @@ export const renderMaudBellArchiveEnding = (
       consequence.className = "maud-bell-archive__door-consequence";
       consequence.textContent = choice.consequence;
       consequence.style.margin = "0";
-      // #3210 AC-4: read at the same size as Maud's dialogue line.
-      consequence.style.fontSize = dialogue.ownerDocument?.defaultView
-        ?.getComputedStyle?.(dialogue)?.fontSize ?? "";
+      consequence.style.fontSize = getComputedStyle(dialogue).fontSize;
       pair.append(button, consequence);
       choices.append(pair);
     }

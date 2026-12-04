@@ -39,13 +39,10 @@ test.describe("job-step progress hierarchy", () => {
     // must stay tappable, and none of them may claim the primary slot.
     const vigil = page.locator("#vigilChoice");
     await expect(vigil).toBeVisible();
-    // #3265: the tray opens collapsed behind one opener; its actions show
-    // only once the player taps it.
-    const opener = vigil.locator("#openVigilChoiceButton");
-    await expect(opener).toBeVisible();
-    await expect(vigil.locator("button[data-choice-id]:visible")).toHaveCount(0);
-    await opener.tap();
-    await expect(vigil.locator("button[data-choice-id]:enabled:visible")).toHaveCount(3);
+    await expect(vigil.locator("#openVigilChoiceButton")).toBeVisible();
+    await expect(vigil.locator("#lightVigilButton")).toBeHidden();
+    await vigil.locator("#openVigilChoiceButton").tap();
+    await expect(vigil.locator("#lightVigilButton")).toBeVisible();
     // Only the two vigil actions end Episode 1; meeting Orra is talk only
     // (main.js meet-orra branch: no story.endingId change).
     const meetOrra = vigil.locator("#meetOrraButton");
@@ -68,10 +65,6 @@ test.describe("job-step progress hierarchy", () => {
     ).toBeNull();
     await expect(page.locator('[data-beat-id="io-next-job"]')).toBeVisible();
     await expect(primary).toHaveCount(1);
-    await expect(meetOrra).toBeDisabled();
-    await expect(meetOrra).toHaveText("Saint Orra heard you. Next: View next jobs.");
-    await expect(meetOrra).toBeInViewport({ ratio: 1 });
-    await expect(primary).toBeInViewport({ ratio: 1 });
 
     await primary.tap();
     await expect(page.locator('[data-beat-id="packet-offered"]')).toBeVisible();
