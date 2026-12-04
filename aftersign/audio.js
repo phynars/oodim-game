@@ -58,24 +58,30 @@ export const createAftersignAudioController = ({
     onMusicStateChange({ started: musicLayer.started, muted: musicLayer.muted });
   };
   const enableAudio = async () => {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) { stamp("unsupported"); return false; }
-    audioContext ||= new AudioContext();
-    if (audioContext.state === "suspended") await audioContext.resume();
-    state._runtime.audio.unlocked = audioContext.state === "running";
-    if (state._runtime.audio.unlocked && !state._runtime.audio.ambientStarted) {
-      startAmbientAudio();
-      stamp("ambient-rainline");
-    } else if (state._runtime.audio.unlocked && musicLayer && !musicLayer.started) {
-      // Music was stopped by Start fresh: the next unlocking gesture
-      // restarts it exactly as the first one did at boot.
-      musicLayer.start();
-      syncMusicRuntime();
-      stamp("music-restarted");
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) { stamp("unsupported"); return false; }
+      audioContext ||= new AudioContext();
+      if (audioContext.state === "suspended") await audioContext.resume();
+      state._runtime.audio.unlocked = audioContext.state === "running";
+      if (state._runtime.audio.unlocked && !state._runtime.audio.ambientStarted) {
+        startAmbientAudio();
+        stamp("ambient-rainline");
+      } else if (state._runtime.audio.unlocked && musicLayer && !musicLayer.started) {
+        // Music was stopped by Start fresh: the next unlocking gesture
+        // restarts it exactly as the first one did at boot.
+        musicLayer.start();
+        syncMusicRuntime();
+        stamp("music-restarted");
+      }
+      markStateDirty();
+      publishState();
+      return state._runtime.audio.unlocked;
+    } catch {
+      state._runtime.audio.unlocked = false;
+      stamp("unavailable");
+      return false;
     }
-    markStateDirty();
-    publishState();
-    return state._runtime.audio.unlocked;
   };
   const syncMusicRuntime = () => {
     const started = Boolean(musicLayer?.started);
