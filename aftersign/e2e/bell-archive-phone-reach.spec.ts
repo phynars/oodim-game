@@ -48,7 +48,6 @@ async function reachArchive(page: Page, returnReason: "blunt" | "kind" = "blunt"
   await beat(page, "io-return-recognition");
 }
 
-
 test.describe("Bell Archive phone reachability (#3084)", () => {
   test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
 
@@ -123,6 +122,8 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
     const name = page.locator('button[data-maud-name-choice="remembered-name"]');
     // No manual swipe: the archive question must arrive on screen by itself.
     await expect(heading).toBeInViewport({ ratio: 0.99, timeout: WAIT });
+    // #3264 triage: the heading lands in the top half of the phone (y < 422).
+    await expect.poll(async () => (await heading.boundingBox())?.y ?? Infinity).toBeLessThan(PHONE.height / 2);
     await expect(name).toBeInViewport({ ratio: 1, timeout: WAIT });
   });
 });
