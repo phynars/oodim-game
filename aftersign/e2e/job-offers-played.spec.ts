@@ -138,6 +138,10 @@ test.describe("AFTERSIGN computeOfferedJobs — real-tap played divergence", () 
       "Night transfer's accessible name must contain its visible offer text",
     ).toHaveAccessibleName(/Night transfer/);
     await expect(nightTransferOffer).toHaveAttribute("aria-pressed", "false");
+    await expect(
+      nightTransferOffer,
+      "the rendered offer must receive the job-take feel before a player touches it",
+    ).toHaveAttribute("data-aftersign-job-take", "ready");
     // This is the player-visible Night transfer button, driven by a real
     // touch tap — __game remains assertion-only throughout this spec.
     await nightTransferOffer.tap();
@@ -145,6 +149,10 @@ test.describe("AFTERSIGN computeOfferedJobs — real-tap played divergence", () 
       nightTransferOffer,
       "the tapped Night transfer offer must visibly expose its selected state",
     ).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      nightTransferOffer,
+      "the tapped offer must retain the armed job-take acknowledgment",
+    ).toHaveAttribute("data-aftersign-job-take", "armed");
 
     const signedReceiptOffer = page.locator("#job-offer-job-signed-receipt");
     await expect(
