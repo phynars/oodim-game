@@ -1857,8 +1857,10 @@ const lineForBeat = () => {
     return "";
   }
   if (dialogueBranch.kind === "episode-one-ending") {
+    // The ending names the blue packet: read its recorded seal, not the
+    // live packet (accepting the red tag resets that to sealed).
     const resolvedEnding = resolveEpisodeOneEnding({
-      packetSealed: state.packet.sealed,
+      packetSealed: firstPacketSealedForIoFinal() ?? state.packet.sealed,
       redTagCarried: state.player.redTagAccepted === true,
       vigilAction: latestOrraRecognitionMemory(state.npcs.orra.memory)?.action,
     });
@@ -4557,7 +4559,7 @@ const choose = async (choiceId) => {
     }
     if (choiceId === "light-vigil" || choiceId === "spare-vigil") {
       const ending = resolveEpisodeOneEnding({
-        packetSealed: state.packet.sealed,
+        packetSealed: firstPacketSealedForIoFinal() ?? state.packet.sealed,
         redTagCarried: state.player.redTagAccepted === true,
         vigilAction: orraAction,
       });
@@ -4788,22 +4790,19 @@ const choose = async (choiceId) => {
     const selectedChoice = secondPacketCopy.choices.find((choice) => choice.id === choiceId);
     if (selectedChoice) {
       if (choiceId === "accept-second-packet") {
-        // #2217 live-verify: the player's finger finds `#packetButton`
-        // before the "Deliver next packet" choice (the big blue packet
-        // tile is right there, carried over from round one). The existing
-        // `choose("deliver-packet")` branch arms the red-tag identity —
-        // but only on that path. Mirror the identity arming here too, so
-        // whichever tap the player makes next (packet-first OR deliver-
-        // first), `#packetButton` already reads "Red tag — Saint Orra"
-        // and `state.delivery.id === "red-tag"` short-circuits the blue-
-        // packet copy writer in `commitPacketOutcome` and `lineForBeat`.
-        // We do NOT advance the beat here: the sibling specs
-        // `red-tag-second-packet-served.spec.ts` /
-        // `red-tag-packet-choice-retention.spec.ts` /
-        // `m-loop-second-packet-continuation.playtest.spec.ts` all tap
-        // `#deliverButton` ("Deliver next packet") right after accept to
-        // reach `packet-offered`, and the beat-transition continues to
-        // live in the `deliver-packet` branch (idempotent re-arm there).
+        // The acceptance path leaves the player on io-next-job, where the
+        // visible packet can be tapped before the alternate Deliver control.
+        // Reset the job-local outcomes here too: otherwise that direct path
+        // carries the blue packet's seal and route selection into the red tag.
+        ioSecondPacketResponseLine = null;
+        state.packet = {
+          delivered: false,
+          route: null,
+          sealed: true,
+          deliveredAt: null,
+        };
+        state.player.secondAction = null;
+        clearVisibleRouteSelections();
         state.player.secondPacketHandoffAccepted = true;
         // #2577: the explicit acceptance fact — the only input the
         // Episode 1 ending resolver accepts for "you accepted the red tag".
