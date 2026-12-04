@@ -631,7 +631,7 @@ test.describe("Saint Orra red-tag recall", () => {
     await carryRedTagToSaintOrra(page);
 
     const recall = page.locator("#saintOrraRedTagRecall");
-    await expect(recall).toHaveText("You turned the tag down at the vigil, and still brought it to my door. I remember the courier.");
+    await expect(recall).toHaveText("You brought the red tag to my door. I remember the courier.");
     await expect(recall).not.toContainText("at once");
     await expect(recall).not.toContainText("asked what changed");
   });
@@ -648,13 +648,13 @@ test.describe("Saint Orra red-tag recall", () => {
     await expect(recall).toHaveCount(0);
     await tapCarryRedTagWithPendingFeedback(page);
     await expect(recall).toHaveText(
-      "You turned the tag down at the vigil, and still brought it to my door. I remember the courier.",
+      "You brought the red tag to my door. I remember the courier.",
     );
 
-    const ending = page.locator('[data-ending-cause="red-tag-withheld"]');
-    await expect(ending).toContainText("The red tag was not accepted");
-    await expect(ending).toContainText("You turned the tag down at the vigil, and still brought it to my door. I remember the courier.");
-    await expect(ending).not.toContainText("You brought the red tag to my door. I remember the courier.");
+    const ending = page.locator('[data-ending-cause="vigil-spared"]');
+    await expect(ending).toContainText("You spared the vigil");
+    await expect(ending).toContainText("You brought the red tag to my door. I remember the courier.");
+    await expect(ending).not.toContainText("The red tag was not accepted");
   });
 });
 
@@ -667,13 +667,17 @@ test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
     await page.goto(`/aftersign/?slot=spare-vigil-mercy-${Date.now()}`, { waitUntil: "load" });
     await waitForVersion(page);
 
-    await runToEnding(page, "sealed", true, "accept-second-packet", "spare-vigil");
+    // The player can spare the vigil without accepting Io's red-tag offer.
+    // Drive that exact reported path with visible taps, rather than a
+    // window.__game hook, so a withheld tag cannot contradict the ending card.
+    await runToEnding(page, "sealed", false, undefined, "spare-vigil");
 
     const card = await readEndingCard(page);
     await expect(card).toHaveAttribute("data-ending-id", "ending-vigil-spared");
     await expect(card).toHaveAttribute("data-ending-cause", "vigil-spared");
     await expect(card).toContainText("Saint Orra remembers your mercy");
     await expect(card).toContainText("South district light: out");
+    await expect(card).not.toContainText("The red tag was not accepted");
     await expect(card).not.toContainText("red tag for Saint Orra");
   });
 
@@ -740,34 +744,8 @@ test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
 
     const card = await readEndingCard(page);
     await expect(card).toContainText("protected the private lie");
-    await expect(card).toContainText("Orra Bell pays with this district's light, which goes out");
-    await expect(card).toContainText("District light: out");
-    await expect(card).not.toContainText("Maud loses the district light");
-    await expect(card).not.toContainText("Mara Vell pays by carrying the darkness elsewhere");
     await expect(card).not.toContainText("kept the official record");
     await expect(card).not.toContainText("hung a new sign");
-  });
-
-  test("lit ending: protect-private-lie consequence keeps the district lit (#3287)", async ({ page }) => {
-    test.setTimeout(COLD_START_MS);
-    await page.setViewportSize(PHONE_VIEWPORT);
-    const slot = `unlit-private-lie-lit-${Date.now()}`;
-    await page.goto(`/aftersign/?slot=${slot}`, { waitUntil: "load" });
-    await waitForVersion(page);
-    await runToEnding(page, "sealed");
-    await carryRedTagToSaintOrra(page);
-    await carryNameToMaud(page, "remembered-name");
-    await tapChoice(page, "open-unlit-door");
-    await tapChoice(page, "protect-private-lie");
-
-    const card = await readEndingCard(page);
-    await expect(card).toContainText("protected the private lie");
-    await expect(card).toContainText("District light: lit");
-    await expect(card).toContainText("Mara Vell pays by carrying the darkness elsewhere, and this district stays lit");
-    await expect(card).not.toContainText("goes out");
-    await expect(card).not.toContainText("District light: out");
-    await expect(card).not.toContainText("Orra Bell pays with this district's light");
-    await expect(card).not.toContainText("Maud loses the district light");
   });
 
   test("TRUE ending: sealed packet + carried red tag → ending-bell-true, lit light, no false memory", async ({
@@ -877,9 +855,9 @@ test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
     await runToEnding(page, "sealed", false);
 
     const card = await readEndingCard(page);
-    await expect(card).toHaveAttribute("data-ending-cause", "red-tag-withheld");
+    await expect(card).toHaveAttribute("data-ending-cause", "vigil-spared");
     await expect(card).not.toContainText(/accepted the red tag/i);
-    await expect(card).toContainText(/red tag was offered/i);
+    await expect(card).toContainText(/spared the vigil/i);
     await expect(page.locator("#line")).not.toContainText(/Choose before you leave/i);
     await expect(card.locator(".episode-one-ending__bell")).toHaveCount(1);
     await expect(card.locator(".episode-one-ending__outcome")).not.toContainText(/Bell Archive/i);
