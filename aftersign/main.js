@@ -4445,15 +4445,27 @@ const choose = async (choiceId) => {
         sealed: true,
         deliveredAt: null,
       };
+      // A selected guarded offer starts a new low-risk errand; it is not
+      // acceptance of the second red-tag handoff. Only an explicit red-tag
+      // acceptance can make this delivery resolve as the red tag.
       state.delivery = {
-        id: state.player.secondPacketHandoffAccepted ? "red-tag" : "blue-packet",
+        id: state.player.secondPacketHandoffAccepted
+          && !state.player.selectedJobOfferId
+          && state.player.redTagAccepted
+          ? "red-tag"
+          : "blue-packet",
         outcome: "unknown",
       };
       state.player.secondAction = null;
       clearVisibleRouteSelections();
-      if (state.delivery.id === "red-tag" && packetButton) {
-        packetButton.textContent = "Red tag — Saint Orra";
-        packetButton.dataset.packetJob = "red-tag";
+      if (packetButton) {
+        if (state.delivery.id === "red-tag") {
+          packetButton.textContent = "Red tag — Saint Orra";
+          packetButton.dataset.packetJob = "red-tag";
+        } else {
+          packetButton.textContent = "Blue packet";
+          packetButton.dataset.packetJob = "blue-packet";
+        }
       }
       // #1395: the next-packet loop is a NEW packet-tap gesture, not a
       // route-choice re-run. `ask-for-next-job` → `io-next-job` →
