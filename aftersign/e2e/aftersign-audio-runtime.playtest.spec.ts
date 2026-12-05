@@ -50,6 +50,31 @@ test.describe("AFTERSIGN served audio", () => {
     await expect(soundButton).toBeEnabled();
   });
 
+  test("a muted music choice survives Start fresh and a later delivery gesture", async ({ page }) => {
+    test.setTimeout(150_000);
+
+    await page.goto(`/aftersign/index.html?slot=audio-reset-${Date.now()}`, { waitUntil: "load" });
+    const offered = page.locator("button[data-offered-job-id]").first();
+    await expect(offered).toBeVisible({ timeout: BOOT_WAIT_MS });
+    await tapVisible(offered);
+    const soundButton = page.getByRole("button", { name: "Mute music" });
+    await tapVisible(soundButton);
+    await expect.poll(async () => (await audio(page)).musicMuted, { timeout: STEP_WAIT_MS }).toBe(true);
+
+    const reset = page.locator(".slice-save-controls #resetButton");
+    await tapVisible(reset);
+    await expect(reset).toHaveText("Confirm start fresh");
+    await tapVisible(reset);
+    await expect(reset).toHaveText("Start fresh");
+    await expect(page.locator("#soundButton")).toHaveText("Enable music");
+
+    await tapVisible(page.locator("#packetButton"));
+    await tapVisible(page.locator("#deliverButton"));
+    await expect.poll(async () => (await audio(page)).musicStarted, { timeout: STEP_WAIT_MS }).toBe(true);
+    await expect.poll(async () => (await audio(page)).musicMuted, { timeout: STEP_WAIT_MS }).toBe(true);
+    await expect(page.locator("#soundButton")).toHaveText("Unmute music");
+  });
+
   test("visible job and music controls unlock, mute, and unmute synthesized music", async ({ page }) => {
     test.setTimeout(150_000);
 

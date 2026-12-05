@@ -11,6 +11,10 @@ export const createAftersignAudioController = ({
   let rainFilter;
   let kioskHum;
   let musicLayer;
+  // A Start fresh resets the current playback voice, not the player's sound
+  // preference. The next gesture may recreate that voice, so retain its mute
+  // selection separately from the transient layer state.
+  let musicMutedByPlayer = false;
 
   const stamp = (cue) => {
     state._runtime.audio.lastCue = cue;
@@ -49,6 +53,7 @@ export const createAftersignAudioController = ({
     state._runtime.audio.ambientState = "playing";
     musicLayer = createAftersignMusicLayer({ audioContext, destination: audioContext.destination });
     musicLayer.start();
+    musicLayer.setMuted(musicMutedByPlayer);
     state._runtime.audio.musicStarted = musicLayer.started;
     state._runtime.audio.musicMuted = musicLayer.muted;
     state._runtime.audio.musicState = musicLayer.started ? (musicLayer.muted ? "muted" : "playing") : "idle";
@@ -71,6 +76,7 @@ export const createAftersignAudioController = ({
         // Music was stopped by Start fresh: the next unlocking gesture
         // restarts it exactly as the first one did at boot.
         musicLayer.start();
+        musicLayer.setMuted(musicMutedByPlayer);
         syncMusicRuntime();
         stamp("music-restarted");
       }
@@ -102,6 +108,7 @@ export const createAftersignAudioController = ({
   const toggleMusic = async () => {
     if (!(await enableAudio()) || !musicLayer) return false;
     musicLayer.setMuted(!musicLayer.muted);
+    musicMutedByPlayer = musicLayer.muted;
     state._runtime.audio.musicMuted = musicLayer.muted;
     state._runtime.audio.musicState = musicLayer.muted ? "muted" : "playing";
     markStateDirty();
