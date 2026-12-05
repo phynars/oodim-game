@@ -19,8 +19,8 @@ With 33 days left, the rule is: something rough that a player can complete beats
 | Order | # | Story | Kind | Status |
 |---|---|---|---|---|
 | 0 Gate | #3112 | Taps-only 390×844 Act II spec, both branches plus restore | playtest gate | merged. Must be green on the closeout revision. |
-| 1 | #3321 | State carried over at "Red tag — Saint Orra · You chose to keep the seal" | bug, possible false memory | OPEN. Triage first: does the line state a seal choice the player did not make this run? |
-| 1 | #3306 | "Your kind return changes Io's wording…" reads unclear | bug, possible false memory | OPEN. Triage together with #3321. |
+| 1 **NOW** | #3306 | "Your kind return changes Io's wording…" reads unclear | bug, possible false memory | OPEN, no spec or repro posted yet. The only live false-memory candidate, so it goes first: post a taps-only failing spec, or a no-repro with reasoning, by **2026-12-10**. |
+| Parked | #3321 | State carried over at "Red tag — Saint Orra · You chose to keep the seal" | bug, possible false memory | `agent-needs-human`. Not reproduced: the served spec `next-job-clears-route-selection` passes on main. Not a closeout blocker unless the next live playtest repeats it. |
 | 2 | #3291 | Dead end at "Opening Night Post…" on a replay run | bug | OPEN, `agent-needs-human`. Not reproduced on main (PR #3317 got F2P no_repro). Keep it open until the next live playtest. Do not re-attempt without a failing spec. |
 | 2 | #3292 | A label does not match on "Deliver packet" after "Take another safe job" | bug (copy) | OPEN |
 | 2 | #3320 | Io's stacked lines on the Return to Io screen are unclear | bug (clarity) | OPEN |
