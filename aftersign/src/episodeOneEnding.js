@@ -58,8 +58,11 @@ export const resolveEpisodeOneEnding = ({
   vigilAction,
 } = {}) => {
   // Sparing the vigil is a deliberate terminal outcome, independent of the
-  // packet and red-tag axes used by the light-vigil ending.
-  if (vigilAction === "spared" && packetSealed && redTagCarried === true) {
+  // packet and red-tag axes used by the light-vigil ending. In particular,
+  // the player can spare it without accepting the red tag; that must still
+  // render the mercy outcome rather than a contradictory withheld-tag card
+  // that offers the tag immediately below its refusal message.
+  if (vigilAction === "spared") {
     return EPISODE_ONE_ENDINGS.mercy;
   }
   // A truthy delivery id or offered-job marker is not evidence that the
