@@ -101,10 +101,10 @@ const CASES = [
     episodeOneLight: "South district light: lit",
     maudChoice: "remembered-name",
     endingId: "maud-bell-archive-lit",
-    endingLine: "The district light stays lit.",
+    endingLine: "The Archive district lamp stays lit.",
     endingDialogue: "The archive rests.",
     doorDialogue: "Mara Vell pays by carrying the darkness elsewhere.",
-    endingLight: "District light: lit",
+    endingLight: "Archive district lamp: lit",
   },
   {
     label: "B",
@@ -121,10 +121,10 @@ const CASES = [
     episodeOneLight: "South district light: out",
     maudChoice: "archive-decoy",
     endingId: "maud-bell-archive-dark",
-    endingLine: "One district light goes out.",
+    endingLine: "One Archive district lamp goes out.",
     endingDialogue: "The archive closes.",
     doorDialogue: "Orra Bell pays with this district's light.",
-    endingLight: "District light: out",
+    endingLight: "Archive district lamp: out",
   },
 ] as const;
 
@@ -435,7 +435,7 @@ test.describe("M4 phone Act II playtest (#2705)", () => {
         await tapRevealed(page, officialRecord);
         const ioFinal = doorCard.locator("[data-io-final-id]");
         await expect(ioFinal).toContainText(tappedName || "");
-        await expect(ioFinal).toContainText(scenario.endingLight === "District light: lit" ? "stays lit" : "goes out");
+        await expect(ioFinal).toContainText(scenario.endingLight.endsWith(": lit") ? "stays lit" : "goes out");
       });
 
       const { context, page: returning } = await openFreshContext(browser, slot, playerId);
@@ -447,7 +447,7 @@ test.describe("M4 phone Act II playtest (#2705)", () => {
         await expect(restored).toHaveAttribute("data-door-choice", "keep-official-record");
         await expect(restored).toContainText("End of Episode 1");
         await expect(restored.locator("[data-io-final-id]")).toContainText(tappedName || "");
-        await expect(restored.locator("[data-io-final-id]")).toContainText(scenario.endingLight === "District light: lit" ? "stays lit" : "goes out");
+        await expect(restored.locator("[data-io-final-id]")).toContainText(scenario.endingLight.endsWith(": lit") ? "stays lit" : "goes out");
         await expect(restored.locator('button[data-choice-id]:not([data-choice-id="open-unlit-door"])')).toHaveCount(0);
         await expect(restored.locator(".maud-bell-archive__door-consequence")).toHaveCount(0);
         await expect(returning.locator("[data-maud-name-choice]")).toHaveCount(0);

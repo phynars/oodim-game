@@ -36,7 +36,7 @@ export const maudBellArchiveEndingForChoice = (choice) => {
         id: "maud-bell-archive-lit",
         light: "lit",
         name,
-        line: `The district light stays lit.${nameLine}`,
+        line: `The Archive district lamp stays lit.${nameLine}`,
         dialogue: `Maud records ${name}. The archive rests.`,
         doorDialogue: `Maud: ${name} was rung to keep this district lit. Mara Vell pays by carrying the darkness elsewhere.`,
       }
@@ -44,7 +44,7 @@ export const maudBellArchiveEndingForChoice = (choice) => {
         id: "maud-bell-archive-dark",
         light: "out",
         name,
-        line: `One district light goes out.${nameLine}`,
+        line: `One Archive district lamp goes out.${nameLine}`,
         dialogue: `Maud records ${name}. The archive closes.`,
         doorDialogue: `Maud: ${name} was rung to close this archive. Orra Bell pays with this district's light.`,
       };
@@ -90,7 +90,7 @@ export const renderMaudBellArchiveEnding = (
   const light = doc.createElement("p");
   light.className = "episode-one-ending__light";
   light.setAttribute("data-district-light", ending.light);
-  light.textContent = ending.light === "lit" ? "District light: lit" : "District light: out";
+  light.textContent = ending.light === "lit" ? "Archive district lamp: lit" : "Archive district lamp: out";
   const door = doc.createElement("button");
   door.type = "button";
   door.className = "maud-bell-archive__unlit-door";
