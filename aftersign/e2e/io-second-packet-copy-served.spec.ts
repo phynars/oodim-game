@@ -113,6 +113,19 @@ test.describe("AFTERSIGN served second-packet copy", () => {
       );
       await expect(page.locator("#deliverButton")).toHaveText("View next jobs");
       expect(nextJob.npcs.io.lastLine).toContain(expectedSecondPacketLine);
+
+      await tap(page, "#deliverButton");
+      // #3301: exercise the bottom-of-document threshold independently of this
+      // compact route's current card height. A 12px remainder is enough to
+      // clip a control but was silently hidden by the former 24px threshold.
+      await page.evaluate(() => {
+        const root = document.scrollingElement || document.documentElement;
+        document.documentElement.style.minHeight = `${window.innerHeight + 100}px`;
+        window.scrollTo(0, root.scrollHeight - window.innerHeight - 12);
+        window.dispatchEvent(new Event("scroll"));
+      });
+      await expect(page.locator("html")).toHaveAttribute("data-more-below", "true");
+      await expect(page.locator(".panel-scroll-cue")).toBeVisible();
     });
   }
 });
