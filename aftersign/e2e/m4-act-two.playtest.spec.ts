@@ -110,12 +110,14 @@ const CASES = [
     label: "B",
     firstTap: "ask-what-changed",
     // #3100: lighting the vigil accepts the red tag (light stays on), so the
-    // light-out record is reached by sparing the vigil instead.
+    // light-out record is reached by sparing the vigil instead. #3285:
+    // sparing the vigil always resolves to the mercy card, even when the
+    // player asked what changed instead of accepting the red tag.
     vigil: "spare-vigil",
     recall: RECALL_ASK,
     otherRecall: RECALL_TAKE,
-    episodeOneEndingId: "ending-light-out",
-    episodeOneBell: "The Bell Archive rings for the wrong name.",
+    episodeOneEndingId: "ending-vigil-spared",
+    episodeOneBell: "The Bell Archive keeps the vigil dark, as you asked.",
     episodeOneLight: "South district light: out",
     maudChoice: "archive-decoy",
     endingId: "maud-bell-archive-dark",
