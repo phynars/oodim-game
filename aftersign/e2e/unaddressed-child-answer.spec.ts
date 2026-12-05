@@ -86,7 +86,7 @@ test.describe("Unaddressed Child answer (#3055, moved to Act II by #3067)", () =
     await expect(page.locator('[data-act-two-completion-title="true"]'))
       .toHaveText("End of Episode 2, Act II", { timeout: WAIT_MS });
     await expect(page.locator('[data-act-two-continuation="content-complete"]'))
-      .toHaveText("End of available content — Episode 2 continues in a future update.", { timeout: WAIT_MS });
+      .toHaveText("Episode 2, Act II is complete.", { timeout: WAIT_MS });
     const replay = page.locator('[data-act-two-continuation="replay-act-two"]');
     await expect(replay).toBeVisible({ timeout: WAIT_MS });
     await expect(replay).toHaveText("Replay Act II choices");

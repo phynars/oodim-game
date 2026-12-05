@@ -48,7 +48,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
           : "Then we begin by listening together.",
       );
       const completion = opening.locator('[data-act-two-continuation="content-complete"]');
-      await expect(completion).toHaveText("End of available content — Episode 2 continues in a future update.");
+      await expect(completion).toHaveText("Episode 2, Act II is complete.");
       const endCard = opening.locator('[data-act-two-end-card="true"]');
       await expect(endCard).toContainText(`Shortcut answer: ${answer}`);
       await expect(endCard).toContainText("Where do you begin?");
@@ -69,7 +69,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await restoredPage.goto(`/aftersign/?slot=act-two-${answer}-${id}&player=e2e-${id}`, { waitUntil: "load" });
       const restoredOpening = restoredPage.locator(`[data-act-two-opening-id="episode-two-act-two-${answer}-opening"]`);
       await expect(restoredOpening.locator('[data-act-two-continuation="content-complete"]'))
-        .toHaveText("End of available content — Episode 2 continues in a future update.", { timeout: WAIT });
+        .toHaveText("Episode 2, Act II is complete.", { timeout: WAIT });
       await expect(restoredOpening.getByRole("button")).toHaveCount(1);
       await expect(restoredOpening.getByRole("button", { name: "Replay Act II choices" })).toBeVisible({ timeout: WAIT });
       await restoredContext.close();

@@ -104,7 +104,7 @@ export const renderEpisodeTwoActTwoOpening = (
     completionTitle.textContent = "End of Episode 2, Act II";
     const completion = doc.createElement("p");
     completion.setAttribute("data-act-two-continuation", "content-complete");
-    completion.textContent = "End of available content — Episode 2 continues in a future update.";
+    completion.textContent = "Episode 2, Act II is complete.";
     const replay = doc.createElement("button");
     replay.type = "button";
     replay.textContent = "Replay Act II choices";

@@ -58,7 +58,7 @@ describe("Episode 2 Act I ending → Act II opening", () => {
     expect(card.querySelector('[data-act-two-completion-title="true"]')?.textContent)
       .toBe("End of Episode 2, Act II");
     expect(card.querySelector('[data-act-two-continuation="content-complete"]')?.textContent)
-      .toBe("End of available content — Episode 2 continues in a future update.");
+      .toBe("Episode 2, Act II is complete.");
     const replay = card.querySelector('[data-act-two-continuation="replay-act-two"]');
     expect(replay?.textContent).toBe("Replay Act II choices");
     replay.click();
