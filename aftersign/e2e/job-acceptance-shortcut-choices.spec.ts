@@ -53,7 +53,7 @@ test.describe("Episode 2 accepted job shortcut choices (#3049)", () => {
     await expect(panel).toHaveAttribute("data-overflows", String(pageOverflows), { timeout: WAIT });
     const moreBelow = await page.evaluate(() => {
       const root = document.scrollingElement || document.documentElement;
-      return root.scrollHeight - window.innerHeight - window.scrollY > 24;
+      return root.scrollHeight - window.innerHeight - window.scrollY > 1;
     });
     await expect(page.locator("html")).toHaveAttribute("data-more-below", String(moreBelow), { timeout: WAIT });
     if (moreBelow) {

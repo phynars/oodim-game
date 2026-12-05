@@ -812,7 +812,9 @@ const dialogueController = createDialogueController({ line, speaker });
 const syncMoreBelowCue = () => {
   const root = document.scrollingElement || document.documentElement;
   const below = root.scrollHeight - window.innerHeight - window.scrollY;
-  document.documentElement.dataset.moreBelow = String(below > 24);
+  // #3301: a 12px remainder still clips a bottom control (Deliver packet at
+  // y 824 on 390x844), so any real remainder past 1px shows the cue.
+  document.documentElement.dataset.moreBelow = String(below > 1);
 };
 window.addEventListener("scroll", syncMoreBelowCue, { passive: true });
 window.addEventListener("resize", syncMoreBelowCue);
