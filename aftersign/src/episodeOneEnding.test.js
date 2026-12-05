@@ -37,6 +37,31 @@ describe("resolveEpisodeOneEnding", () => {
     expect(ending.ioLine).toMatch(/remembers your mercy/i);
   });
 
+  // #3285: sparing the vigil is terminal regardless of the red-tag and
+  // packet axes. Before the fix, these inputs fell through to the
+  // withheld-tag / opened-packet cards, which contradicted the spare.
+  it.each([
+    ["red tag declined", { packetSealed: true, redTagCarried: false }],
+    ["red tag never decided", { packetSealed: true, redTagCarried: undefined }],
+    ["packet opened, red tag carried", { packetSealed: false, redTagCarried: true }],
+    ["packet opened, red tag declined", { packetSealed: false, redTagCarried: false }],
+  ])("resolves a spared vigil to mercy when %s (#3285)", (_label, axes) => {
+    const ending = resolveEpisodeOneEnding({ ...axes, vigilAction: "spared" });
+    expect(ending).toBe(EPISODE_ONE_ENDINGS.mercy);
+    expect(ending).not.toBe(EPISODE_ONE_ENDINGS.redTagWithheld);
+    expect(ending).not.toBe(EPISODE_ONE_ENDINGS.packetOpened);
+    expect(ending.cause).toBe("vigil-spared");
+  });
+
+  it("still resolves the opened packet when the vigil was not spared (#3285 boundary)", () => {
+    expect(
+      resolveEpisodeOneEnding({ packetSealed: false, redTagCarried: true, vigilAction: "lit" }),
+    ).toBe(EPISODE_ONE_ENDINGS.packetOpened);
+    expect(
+      resolveEpisodeOneEnding({ packetSealed: true, redTagCarried: false }),
+    ).toBe(EPISODE_ONE_ENDINGS.redTagWithheld);
+  });
+
   it("rings for the wrong name AND cites the opened packet when the packet was opened (red tag carried)", () => {
     const ending = resolveEpisodeOneEnding({
       packetSealed: false,
