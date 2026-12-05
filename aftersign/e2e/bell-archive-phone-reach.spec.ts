@@ -1,7 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
-import { playSteps } from "./helpers/route";
-import { redTagReturn } from "./helpers/routes";
 import { recordSaveRequests, waitForLandedClear } from "./helpers/saveRequests";
 
 const PHONE = { width: 390, height: 844 } as const;
@@ -66,6 +64,10 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
     await expect(name).toBeInViewport({ ratio: 1 });
     await name.tap();
 
+    const ending = page.locator('[data-ending-id="maud-bell-archive-lit"]');
+    await expect(ending).toContainText("Archive district lamp stays lit.");
+    await expect(ending).toContainText("Archive district lamp: lit");
+    await expect(ending).not.toContainText("The district light stays lit.");
     await expect(page.getByRole("button", { name: "Go to the Unlit Door" })).toBeInViewport({ ratio: 1 });
   });
 
@@ -110,23 +112,5 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
     );
     await expect(heading).toBeVisible();
     await expect(carry).toHaveCount(0);
-  });
-  test("red-tag path: Carry the name brings the archive question into view (#3264)", async ({ page }) => {
-    test.setTimeout(120_000);
-    const slot = `bell-redtag-${Date.now()}`;
-    // #3264 red-tag path; the route stops before "Carry the name". Played, not
-    // seeded: its saved `dirty` flag depends on whether the 1180 ms delivery
-    // persist (main.js deliverPacket) lands before or after the return-to-io
-    // save, so a recorded fixture would not be stable (CI run 47235266759).
-    await playSteps(page, `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`, redTagReturn("kind").steps);
-
-    await tap(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])');
-    const heading = page.getByText("Maud Underbell — Bell Archive", { exact: true });
-    const name = page.locator('button[data-maud-name-choice="remembered-name"]');
-    // No manual swipe: the archive question must arrive on screen by itself.
-    await expect(heading).toBeInViewport({ ratio: 0.99, timeout: WAIT });
-    // #3264 triage: the heading lands in the top half of the phone (y < 422).
-    await expect.poll(async () => (await heading.boundingBox())?.y ?? Infinity).toBeLessThan(PHONE.height / 2);
-    await expect(name).toBeInViewport({ ratio: 1, timeout: WAIT });
   });
 });

@@ -36,7 +36,7 @@ export const maudBellArchiveEndingForChoice = (choice) => {
         id: "maud-bell-archive-lit",
         light: "lit",
         name,
-        line: `The district light stays lit.${nameLine}`,
+        line: `The Archive district lamp stays lit.${nameLine}`,
         dialogue: `Maud records ${name}. The archive rests.`,
         doorDialogue: `Maud: ${name} was rung to keep this district lit. Mara Vell pays by carrying the darkness elsewhere.`,
       }
@@ -44,7 +44,7 @@ export const maudBellArchiveEndingForChoice = (choice) => {
         id: "maud-bell-archive-dark",
         light: "out",
         name,
-        line: `One district light goes out.${nameLine}`,
+        line: `One Archive district lamp goes out.${nameLine}`,
         dialogue: `Maud records ${name}. The archive closes.`,
         doorDialogue: `Maud: ${name} was rung to close this archive. Orra Bell pays with this district's light.`,
       };
@@ -90,7 +90,7 @@ export const renderMaudBellArchiveEnding = (
   const light = doc.createElement("p");
   light.className = "episode-one-ending__light";
   light.setAttribute("data-district-light", ending.light);
-  light.textContent = ending.light === "lit" ? "District light: lit" : "District light: out";
+  light.textContent = ending.light === "lit" ? "Archive district lamp: lit" : "Archive district lamp: out";
   const door = doc.createElement("button");
   door.type = "button";
   door.className = "maud-bell-archive__unlit-door";
@@ -99,7 +99,7 @@ export const renderMaudBellArchiveEnding = (
   door.style.pointerEvents = "auto";
   const doorChoices = [
     { id: "keep-official-record", label: "Keep the official record", consequence: `Record ${ending.name} in the official archive; Maud carries the district's darkness.` },
-    { id: "protect-private-lie", label: "Protect the private lie", consequence: `Place the false name Mara Vell in ${ending.name}'s record and seal the true name away; ${ending.light === "lit" ? "Mara Vell pays by carrying the darkness elsewhere, and this district stays lit" : "Orra Bell pays with this district's light, which goes out"}.` },
+    { id: "protect-private-lie", label: "Protect the private lie", consequence: `Place the false name Mara Vell in ${ending.name}'s record and seal the true name away; Maud loses the district light.` },
     { id: "hang-new-sign", label: "Hang a new sign", consequence: `Replace ${ending.name}'s record with a new sign; Maud bears its false name.` },
   ];
   const showDoorChoices = () => {
