@@ -139,7 +139,7 @@ test.describe("AFTERSIGN red-tag round-two confirmation (#2829, #2356)", () => {
   test("round-two red-tag delivery offers Return to Io and has no stale listened receipt", async ({ page }) => {
     const packetButton = await reachRoundTwoRedTag(page, "red-tag-tap");
     await tap(page, "#packetButton");
-    await expect(packetButton).toHaveText("Red tag — Saint Orra · You chose to keep the seal");
+    await expect(packetButton).toHaveText("Red tag — Saint Orra · seal intact");
     await waitForBeat(page, "packet-choice");
     await expect(page.getByText("You listened", { exact: true })).toHaveCount(0);
     await tapDeliverAndReachIo(page);
@@ -168,7 +168,7 @@ test.describe("AFTERSIGN red-tag round-two confirmation (#2829, #2356)", () => {
     await expect(packetButton).toHaveText("Red tag — Saint Orra");
     await tap(page, "#packetButton");
     await waitForBeat(page, "packet-choice");
-    await expect(packetButton).toHaveText("Red tag — Saint Orra · You chose to keep the seal");
+    await expect(packetButton).toHaveText("Red tag — Saint Orra · seal intact");
     await expect(page.locator("#acknowledgeRouteButton")).toHaveText("I listened");
     await expect(page.locator("#acknowledgeRouteButton")).not.toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText("You listened", { exact: true })).toHaveCount(0);
@@ -190,6 +190,6 @@ test.describe("AFTERSIGN red-tag round-two confirmation (#2829, #2356)", () => {
     await packetButton.focus();
     await page.keyboard.press("Enter");
     await waitForBeat(page, "packet-choice");
-    await expect(packetButton).toHaveText("Red tag — Saint Orra · You chose to keep the seal");
+    await expect(packetButton).toHaveText("Red tag — Saint Orra · seal intact");
   });
 });
