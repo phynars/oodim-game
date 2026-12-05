@@ -19,7 +19,7 @@ test.describe("M6 phone playtest (#2929)", () => {
 
       await playToDoor(page, door, route);
       await expect(page.locator(`#episodeTwoJob[data-episode-two-job-id="${jobId}"]`)).toBeVisible({ timeout: WAIT });
-      await tapAdvance(page, "#acceptEpisodeTwoJob:not([disabled])", "#nikoThread");
+      await tapAdvance(page, "#acceptEpisodeTwoJob:not([disabled])", `#episodeTwoJob[data-episode-two-delivery-id]`);
 
       await expect(page.locator("#nikoThread")).toBeVisible({ timeout: WAIT });
       // The deciding answer is tapped here in the spec, the way the player taps it.
