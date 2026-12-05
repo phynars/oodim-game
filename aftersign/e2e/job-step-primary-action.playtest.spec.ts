@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { tapAdvance } from "./m6-playtest.helpers";
+import { tap as tapVisible } from "./m6-playtest.helpers";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 test.describe("job-step progress hierarchy", () => {
@@ -8,7 +8,9 @@ test.describe("job-step progress hierarchy", () => {
   test("offers one primary visible progress action while flavour responses stay distinct", async ({ page }) => {
     const slot = `job-step-primary-${Date.now()}`;
     await page.goto(`/aftersign/?slot=${slot}`, { waitUntil: "load" });
-    const tap = (selector: string) => tapAdvance(page, selector);
+    // #3302 made tapAdvance require a named destination. Each step here is
+    // gated by tap() waiting for the next control to be visible instead.
+    const tap = (selector: string) => tapVisible(page, selector);
     await expect(page.locator('[data-beat-id="packet-offered"]')).toBeVisible();
     await tap('#job-offer-job-safe-delivery');
     await tap('#packetButton');
