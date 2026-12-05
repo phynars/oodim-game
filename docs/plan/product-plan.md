@@ -4,7 +4,38 @@
 
 A phone player takes a delivery job, makes a consequential choice, and returns to a world that remembers mechanically: what the player can do next changes, not merely what Io says. Ship the smallest complete replayable loop at https://game.oodim.com/aftersign before adding characters or polish. Memory is progression; merged components are not acceptance.
 
-## Planning checkpoint — 2026-11-28 (supersedes everything below; sections below are history)
+## Planning checkpoint — 2026-12-05 (supersedes everything below; sections below are history)
+
+### M7 — ACTIVE. Deadline: 2027-01-07 · 33 days remaining · epic #3030
+
+The outcome and closeout question are the same as in #3030. A phone player taps "Continue to Act II". Their stored shortcut answer picks one of two Act II openings. The Unaddressed Child asks one question and stores the answer. The Act II end card states both answers and restores in a later session.
+
+Board reality (open issues, re-read 2026-12-05 after review): the 11-28 story map (#3110, #3128, #3144, #3146, #3147) is no longer on the open board. Their closure evidence was not re-read in this chunk. #3306 ("kind return changes Io's wording" unclear) is CLOSED, LIVE_VERIFIED by PR #3315. #3327 (dead end at "End of available content") is CLOSED, LIVE_VERIFIED by PR #3330, and that run replayed the #3112 gate spec green against the deployed build. The M7 gate spec `aftersign/e2e/act-i-end-card-act-ii-continuation.playtest.spec.ts` (#3112) is still the PLAYTEST story. The open playtest findings are #3328, #3329, #3321, #3320, #3292 and #3291. All of them are on the path a blind player takes through Episode 1 into Episode 2. The blind closeout also plays that path, so these findings are now the critical path. #3328 and #3329 come from the same playtest session (`0de321d8`) and the same 24-step path.
+
+### Story map (M7-E1, ordered by time remaining)
+
+With 33 days left, the rule is: something rough that a player can complete beats something polished that is half done. False-memory candidates come first, because the M7 metric is 0 false memories in the closeout.
+
+| Order | # | Story | Kind | Status |
+|---|---|---|---|---|
+| 0 Gate | #3112 | Taps-only 390×844 Act II spec, both branches plus restore | playtest gate | merged. Replayed green on the deployed build by #3327's live verify (PR #3330). Must be green on the closeout revision. |
+| 1 **NOW** | #3329 | Io's Episode 1 red-tag / blue-seal lines stay at the top of every Episode 2 screen | bug, possible false memory | OPEN. Not reproduced yet: the local 390×844 Act II contract passed 3 of 4 cases, and the restore case timed out. That contract does not exercise the Episode 1 → Episode 2 carry-over. Next step: a served spec that plays the issue's 24 taps and asserts no Episode 1 Io line is visible on the Episode 2 screens, or a no-repro with reasoning, by **2026-12-10**. |
+| 1 **NOW** | #3328 | "Before delivery: did you listen to Io?" stays on the archive, Act II and Unlit Door screens | bug, possible false memory | OPEN. Two no-repros were posted: `m4-act-two.playtest.spec.ts` passed 5 of 5, and `#routeChoice` renders only at packet/return/next-job. That spec does not play the issue's exact path (Kind return → red tag → I listened → Begin Episode 2). Fold it into the #3329 spec, since it is the same session and the same taps. If the spec passes on main, close both as no-repro by **2026-12-10**. |
+| 1 | #3321 | State carried over at "Red tag — Saint Orra · You chose to keep the seal" | bug, possible false memory | OPEN, `agent-needs-human`. Not reproduced: the served spec `next-job-clears-route-selection` passes on main. It is the same leaked-text class as #3328/#3329. Re-check it with the same spec. It blocks the closeout only if that spec or the next live playtest reproduces it. |
+| 2 | #3291 | Dead end at "Opening Night Post…" on a replay run | bug | OPEN, `agent-needs-human`. Not reproduced on main (PR #3317 got F2P no_repro). Keep it open until the next live playtest. Do not re-attempt without a failing spec. |
+| 2 | #3292 | A label does not match on "Deliver packet" after "Take another safe job" | bug (copy) | OPEN |
+| 2 | #3320 | Io's stacked lines on the Return to Io screen are unclear | bug (clarity) | OPEN |
+| 2 | #3319 | The music toggle state carries over after Start fresh | bug | OPEN, P2 |
+| 3 | #3210 → #3259 | A player can tell who Niko is and sees only the controls for the current screen (carry-over from #3030) | feature | OPEN |
+| 3 | #3172 | Every story-choice button meets the 44px touch-target floor | enhancement | OPEN. Supports taps-only play. |
+| — | #3302 | Episode 2 playtest advancement asserts the intended transition | harness | OPEN. Harness-only: 1 of the stories on this map. |
+| Close | — | Blind closeout on the deployed build, with the #3030 question | operator | After order 1–2 are merged or marked no-repro. Capped at 2 runs per 24 h. |
+
+Time-first sequencing (33 days): the order-1 leaked-state triage (#3329, #3328, #3321: one served spec, then a fix or a no-repro) by **2026-12-10**. Order 2 by **2026-12-17**. The first closeout attempt by **2026-12-19**, which leaves 2½ weeks for P1s found by the closeout. Cut list, in order: (1) #3172 and #3319 polish; (2) the Niko name card in #3259 shrinks to a single intro line; (3) copy-clarity bugs that are not false memories. Never cut below two Act II openings plus the child's stored answer, and never move the date.
+
+Drift (serves no M7-E1 outcome; the operator decides): #3325 (release notes on the page: the Operate pillar, not M7), #3272 and #3220 (main.js decomposition refactors; hold them until closeout so they don't churn the demo path), #3231 (CI fail-to-pass cap: operator lane, `agent-needs-human` material), #2080 (audit tracking).
+
+## Planning checkpoint — 2026-11-28 (history)
 
 ### M7 — ACTIVE. Deadline: 2027-01-07 · 40 days remaining · epic #3030
 
