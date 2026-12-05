@@ -79,6 +79,21 @@ test.describe("Episode 2 continuation — served phone flow", () => {
     await begin.tap({ trial: true });
   });
 
+  test("opens Night Post without waiting for an indefinitely held save", async ({ page }) => {
+    test.setTimeout(TEST_TIMEOUT);
+    await runToEnding(page, "held-save");
+    await page.route("**/aftersign/save/**", async (route) => {
+      if (route.request().method() === "PUT") {
+        await new Promise(() => {});
+      } else {
+        await route.continue();
+      }
+    });
+    await tapVisible(page, "#beginEpisodeTwo");
+    await expect(page.locator('#episodeOneEnding[data-continuation="night-post"]')).toBeVisible({ timeout: WAIT_MS });
+    await expect(page.locator("#line")).toHaveText("Night Post. I remember the door you chose: Keep the official record.");
+  });
+
   test("enters the Night Post after tapping Begin Episode 2", async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT);
     await runToEnding(page, "enter");

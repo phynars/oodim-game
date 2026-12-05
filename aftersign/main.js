@@ -1732,7 +1732,8 @@ const beginEpisodeTwo = async () => {
   if (!state.story.doorChoice) return;
   state.story.episodeTwoNightPost = true;
   markStateDirty();
-  await persistAuthoritative({ dirty: true });
+  // Render the visible continuation before the asynchronous save settles.
+  void persistAuthoritative({ dirty: true });
   renderText();
   publishState();
 };
