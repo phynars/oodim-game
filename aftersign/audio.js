@@ -11,6 +11,10 @@ export const createAftersignAudioController = ({
   let rainFilter;
   let kioskHum;
   let musicLayer;
+  // A Start fresh resets the current playback voice, not the player's sound
+  // preference. The next gesture may recreate that voice, so retain its mute
+  // selection separately from the transient layer state.
+  let musicMutedByPlayer = false;
 
   const stamp = (cue) => {
     state._runtime.audio.lastCue = cue;
@@ -49,6 +53,7 @@ export const createAftersignAudioController = ({
     state._runtime.audio.ambientState = "playing";
     musicLayer = createAftersignMusicLayer({ audioContext, destination: audioContext.destination });
     musicLayer.start();
+    musicLayer.setMuted(musicMutedByPlayer);
     state._runtime.audio.musicStarted = musicLayer.started;
     state._runtime.audio.musicMuted = musicLayer.muted;
     state._runtime.audio.musicState = musicLayer.started ? (musicLayer.muted ? "muted" : "playing") : "idle";
@@ -71,6 +76,7 @@ export const createAftersignAudioController = ({
         // Music was stopped by Start fresh: the next unlocking gesture
         // restarts it exactly as the first one did at boot.
         musicLayer.start();
+        musicLayer.setMuted(musicMutedByPlayer);
         syncMusicRuntime();
         stamp("music-restarted");
       }
@@ -99,9 +105,17 @@ export const createAftersignAudioController = ({
     syncMusicRuntime();
     publishState();
   };
+  // The visible "Enable music" control is an explicit request for audible
+  // music, so it clears a remembered mute. Incidental unlocking gestures
+  // (job offer, deliver) go through enableAudio and keep the player's mute.
+  const enableMusic = async () => {
+    musicMutedByPlayer = false;
+    return enableAudio();
+  };
   const toggleMusic = async () => {
     if (!(await enableAudio()) || !musicLayer) return false;
     musicLayer.setMuted(!musicLayer.muted);
+    musicMutedByPlayer = musicLayer.muted;
     state._runtime.audio.musicMuted = musicLayer.muted;
     state._runtime.audio.musicState = musicLayer.muted ? "muted" : "playing";
     markStateDirty();
@@ -158,5 +172,5 @@ export const createAftersignAudioController = ({
     if (rainFilter) rainFilter.frequency.value = 1280 + Math.sin(t * 0.7) * 180;
     if (kioskHum) kioskHum.frequency.value = 89 + Math.sin(t * 0.45) * 3;
   };
-  return { enableAudio, toggleMusic, resetMusic, playKioskConfirm, playJobOfferConfirm, triggerRecognitionImpactChirp, playFailureStingAudio, updateAmbient };
+  return { enableAudio, enableMusic, toggleMusic, resetMusic, playKioskConfirm, playJobOfferConfirm, triggerRecognitionImpactChirp, playFailureStingAudio, updateAmbient };
 };
