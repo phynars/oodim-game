@@ -740,9 +740,9 @@ test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
 
     const card = await readEndingCard(page);
     await expect(card).toContainText("protected the private lie");
-    await expect(card).toContainText("Orra Bell pays with this district's light.");
+    await expect(card).toContainText("Orra Bell pays with this district's light, which goes out");
     await expect(card).toContainText("Archive district lamp: out");
-    await expect(card).toContainText("Maud loses the district light");
+    await expect(card).not.toContainText("Maud loses the district light");
     await expect(card).not.toContainText("Mara Vell pays by carrying the darkness elsewhere");
     await expect(card).not.toContainText("kept the official record");
     await expect(card).not.toContainText("hung a new sign");
@@ -763,11 +763,11 @@ test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
     const card = await readEndingCard(page);
     await expect(card).toContainText("protected the private lie");
     await expect(card).toContainText("Archive district lamp: lit");
-    await expect(card).toContainText("Mara Vell pays by carrying the darkness elsewhere.");
+    await expect(card).toContainText("Mara Vell pays by carrying the darkness elsewhere, and this district stays lit");
     await expect(card).not.toContainText("goes out");
     await expect(card).not.toContainText("Archive district lamp: out");
     await expect(card).not.toContainText("Orra Bell pays with this district's light");
-    await expect(card).toContainText("Maud loses the district light");
+    await expect(card).not.toContainText("Maud loses the district light");
   });
 
   test("TRUE ending: sealed packet + carried red tag → ending-bell-true, lit light, no false memory", async ({
