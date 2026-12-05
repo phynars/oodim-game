@@ -4446,12 +4446,13 @@ const choose = async (choiceId) => {
         deliveredAt: null,
       };
       // A selected guarded offer starts a new low-risk errand; it is not
-      // acceptance of the second red-tag handoff. Only an explicit red-tag
-      // acceptance can make this delivery resolve as the red tag.
+      // acceptance of the second red-tag handoff. An explicit "Take the
+      // second packet" tap always keeps the red tag; otherwise Io's armed
+      // handoff resolves as the red tag unless a guarded offer was chosen.
       state.delivery = {
-        id: state.player.secondPacketHandoffAccepted
-          && !state.player.selectedJobOfferId
-          && state.player.redTagAccepted
+        id: state.player.redTagAccepted === true
+          || (state.player.secondPacketHandoffAccepted
+            && !state.player.selectedJobOfferId)
           ? "red-tag"
           : "blue-packet",
         outcome: "unknown",
