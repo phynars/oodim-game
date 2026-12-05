@@ -4098,7 +4098,7 @@ const commitPacketOutcome = (outcome) => {
           // re-rendering the same destination label.
           packetButton.textContent = copy === "idle"
             ? "Red tag — Saint Orra"
-            : "Red tag — Saint Orra · You chose to keep the seal";
+            : "Red tag — Saint Orra · seal intact";
           packetButton.dataset.packetJob = "red-tag";
           packetButton.dataset.packetButtonCopyState = copy;
           return;

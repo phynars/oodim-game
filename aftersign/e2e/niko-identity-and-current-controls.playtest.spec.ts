@@ -42,11 +42,13 @@ test.describe("Niko identity and current controls (#3259)", () => {
     await expect(page.locator('#episodeOneEnding [data-ending-id]')).toBeVisible({ timeout: WAIT });
   });
 
-  test("red tag says the tapped button was the seal choice", async ({ page }) => {
+  test("red tag describes its current seal state without claiming a prior choice", async ({ page }) => {
     await playRoute(page, gameUrl("seal-receipt"), nextJob("blunt"), { inViewport: true });
     await tap(page, 'button[data-choice-id="accept-second-packet"]');
     await tap(page, "#packetButton");
-    await expect(page.locator("#packetButton")).toContainText("You chose to keep the seal");
+    const packetButton = page.locator("#packetButton");
+    await expect(packetButton).toContainText("seal intact");
+    await expect(packetButton).not.toContainText("You chose");
   });
 
   test("first screen shows one line explaining what the seal means", async ({ page }) => {
