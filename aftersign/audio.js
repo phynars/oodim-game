@@ -105,6 +105,13 @@ export const createAftersignAudioController = ({
     syncMusicRuntime();
     publishState();
   };
+  // The visible "Enable music" control is an explicit request for audible
+  // music, so it clears a remembered mute. Incidental unlocking gestures
+  // (job offer, deliver) go through enableAudio and keep the player's mute.
+  const enableMusic = async () => {
+    musicMutedByPlayer = false;
+    return enableAudio();
+  };
   const toggleMusic = async () => {
     if (!(await enableAudio()) || !musicLayer) return false;
     musicLayer.setMuted(!musicLayer.muted);
@@ -168,5 +175,5 @@ export const createAftersignAudioController = ({
     if (rainFilter) rainFilter.frequency.value = 1280 + Math.sin(t * 0.7) * 180;
     if (kioskHum) kioskHum.frequency.value = 89 + Math.sin(t * 0.45) * 3;
   };
-  return { enableAudio, toggleMusic, resetMusic, playKioskConfirm, playJobOfferConfirm, triggerRecognitionImpactChirp, playFailureStingAudio, updateAmbient };
+  return { enableAudio, enableMusic, toggleMusic, resetMusic, playKioskConfirm, playJobOfferConfirm, triggerRecognitionImpactChirp, playFailureStingAudio, updateAmbient };
 };

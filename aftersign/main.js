@@ -6461,7 +6461,7 @@ soundButtonHandler = () => {
   if (state._runtime.audio.musicStarted) {
     void controller.toggleMusic();
   } else {
-    void controller.enableAudio();
+    void controller.enableMusic();
   }
 };
 if (soundButtonPendingClick) {
