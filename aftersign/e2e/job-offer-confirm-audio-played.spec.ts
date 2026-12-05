@@ -9,21 +9,19 @@ import { expect, test, type Page } from "@playwright/test";
 // rule" gap: a data module that nothing plays is dead weight. The fix
 // added `playJobOfferConfirm()` inside the `armJobOfferFeel(button,
 // () => { ... })` click callback in `main.js`, mirroring the shape of
-// `playKioskConfirm` / `playFailureStingAudio` — stamp the STORY-LEVEL
-// cue on `state._runtime.audio.lastCue` BEFORE the AudioContext-unlock
-// gate (so a headless CI harness whose autoplay policy leaves the
-// AudioContext suspended can still assert the coupling), then schedule
-// the 196Hz/120ms triangle burst on the same `audioContext` handle
-// when unlocked.
+// `playKioskConfirm` / `playFailureStingAudio` — enable audio and then
+// stamp the story-level cue on `state._runtime.audio.lastCue`, so an
+// ambient-unlock stamp cannot become the final state. The tone is still
+// scheduled on the same `audioContext` handle when unlocked.
 //
 // This spec is the played-input companion. It reaches the first-visit
 // `packet-offered` beat, real-taps `#job-offer-job-safe-delivery`, and
-// pins `_runtime.audio.lastCue === "job-offer-selected"` — the exact
+// polls until `_runtime.audio.lastCue === "job-offer-selected"` — the exact
 // literal `JOB_OFFER_CONFIRM_AUDIO.cue` from `aftersign/src/jobOfferConfirmAudio.js`.
 // Sibling shape: `packet-cancel-failure-audio-played.spec.ts` (installs
-// an in-page rAF sampler to survive CDP round-trip races). We can be
-// simpler here because the offer-tap synchronously stamps the cue on
-// the click callback path — no rAF-scheduled visual envelope to sample.
+// an in-page rAF sampler to survive CDP round-trip races). The poll waits
+// for the final cue rather than assuming the click callback stamps it
+// synchronously.
 
 const WAIT_MS = 10_000;
 const COLD_START_MS = 30_000;
@@ -86,11 +84,9 @@ test.describe("AFTERSIGN job-offer confirm audio — played cue coupling", () =>
     // `.click/.tap/.press/.mouse.click/.touchscreen.tap` matches.
     await safeOffer.tap();
 
-    // The click callback in main.js calls `void playJobOfferConfirm()`
-    // synchronously, which stamps `state._runtime.audio.lastCue` to
-    // the frozen token BEFORE awaiting `enableAudio()` — so the write
-    // is observable on the very next microtask, even in headless CI
-    // where the AudioContext never actually unlocks. Poll defensively.
+    // The callback stamps the logical cue after `enableAudio()`, because
+    // enabling a first-use audio context stamps its ambient cue. Poll for
+    // the player action's final cue rather than asserting an intermediate.
     await expect
       .poll(
         () =>
@@ -103,14 +99,13 @@ test.describe("AFTERSIGN job-offer confirm audio — played cue coupling", () =>
         {
           timeout: WAIT_MS,
           message:
-            "audio.lastCue should flip to the JOB_OFFER_CONFIRM_AUDIO.cue token on a real offer tap",
+            "audio.lastCue should settle on the JOB_OFFER_CONFIRM_AUDIO.cue token after a real offer tap",
         },
       )
       .toBe("job-offer-selected");
 
-    // And `lastCueAt` should be a numeric timestamp — that's the same
-    // stamp shape the sibling `playKioskConfirm` / `playFailureStingAudio`
-    // paths use, so the harness can measure audio-visual coupling.
+    // The final logical-cue stamp retains the timestamp shape used for
+    // audio-visual coupling assertions.
     const lastCueAt = await page.evaluate(
       () =>
         (window as unknown as {

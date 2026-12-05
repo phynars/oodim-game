@@ -126,12 +126,10 @@ export const createAftersignAudioController = ({
     tone.stop(now + durationMs / 1000);
   };
   const playKioskConfirm = async () => {
-    stamp("packet-confirmed");
     if (await enableAudio()) playTone(confirmFeedback.audioCue.frequencyHz, confirmFeedback.audioCue.durationMs, 0.14);
     stamp("packet-confirmed");
   };
   const playJobOfferConfirm = async () => {
-    stamp(jobOfferConfirmAudio.cue);
     if (await enableAudio()) playTone(jobOfferConfirmAudio.frequencyHz, jobOfferConfirmAudio.durationMs, jobOfferConfirmAudio.peakGain, jobOfferConfirmAudio.waveform, jobOfferConfirmAudio.attackMs);
     stamp(jobOfferConfirmAudio.cue);
   };
@@ -153,7 +151,6 @@ export const createAftersignAudioController = ({
     chirp.stop(now + durationMs / 1000);
   };
   const playFailureStingAudio = async () => {
-    stamp("packet-cancelled");
     if (await enableAudio()) playTone(144, 120, 0.09, "triangle", 12);
     stamp("packet-cancelled");
   };
