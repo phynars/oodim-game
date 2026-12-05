@@ -66,7 +66,13 @@ test("no-scroll replay reports the off-screen vigil control, not reset", async (
   } catch (error) {
     failure = error as Error;
   }
-  // #3265: the collapsed tray's only revealed control is its opener.
-  expect(failure?.message).toMatch(/openVigilChoiceButton|lightVigilButton|spareVigilButton/);
+  // With scrolling disabled the replay must fail on a real story control that
+  // a tap revealed below the fold (which one depends on how tall the earlier
+  // copy renders: the vigil opener, or Niko's shortcut answers once #3306
+  // dropped the next-job disclosure line), never on the persistent reset.
+  expect(failure, "a no-scroll replay must fail the reveal-in-view check").toBeDefined();
+  expect(failure?.message).toMatch(/openVigilChoiceButton|data-niko-shortcut-choice=/);
   expect(failure?.message).not.toContain("resetButton");
+  // #3265: the collapsed tray's buttons are hidden; only its opener can be revealed.
+  expect(failure?.message).not.toMatch(/lightVigilButton|spareVigilButton/);
 });
