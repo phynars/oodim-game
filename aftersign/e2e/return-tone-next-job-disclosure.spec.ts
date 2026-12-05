@@ -1,27 +1,21 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { playRoute } from "./helpers/route";
-import { nextJob, type ReturnReason } from "./helpers/routes";
+import { nextJob } from "./helpers/routes";
 
 const PHONE_VIEWPORT = { width: 390, height: 844 };
-const TONES: ReturnReason[] = ["kind", "evasive", "blunt"];
 
-async function offerAfterReturn(page: Page, tone: ReturnReason): Promise<string> {
-  const slot = `return-tone-disclosure-${tone}-${Date.now()}`;
-  await playRoute(page, `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`, nextJob(tone));
-
-  await expect(page.locator("#ioNextJobToneDisclosure")).toHaveText(
-    `Your ${tone} return changes Io's wording, not the job offer.`,
-  );
-  return page.locator("#packetButton").innerText();
-}
-
-test.describe("AFTERSIGN return-tone next-job disclosure", () => {
+test.describe("AFTERSIGN return-tone next-job dialogue", () => {
   test.use({ viewport: PHONE_VIEWPORT, hasTouch: true, isMobile: true });
 
-  for (const tone of TONES) {
-    test(`${tone} return names its own tone and keeps the same next-job offer`, async ({ page }) => {
-      const offer = await offerAfterReturn(page, tone);
-      expect(offer).toBe("Red tag — Saint Orra");
-    });
-  }
+  test("a phone player reaches Io's next-job dialogue without developer-style disclosure", async ({ page }) => {
+    const slot = `return-tone-dialogue-${Date.now()}`;
+    // nextJob("kind") plays the first delivery, a kind return and "Ask for
+    // next job", and ends on beat("io-next-job").
+    await playRoute(page, `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`, nextJob("kind"));
+
+    await expect(page.locator("#ioNextJobToneDisclosure")).toHaveCount(0);
+    await expect(page.locator("#line")).not.toContainText("changes Io's wording");
+    await expect(page.locator("#line")).toContainText("You came back gentle.");
+    await expect(page.locator("#packetButton")).toHaveText("Red tag — Saint Orra");
+  });
 });
