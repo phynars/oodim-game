@@ -248,10 +248,10 @@ test.describe("AFTERSIGN route-choice reload playtest", () => {
       // the route and route-risk groups are exposed; the job and vigil groups
       // remain hidden and cannot leak inactive choice context.
       const routeGroup = page.getByRole("group", {
-        name: "Choose whether you listened to Io's route before delivery",
+        name: "Before delivery: did you listen to Io's route?",
       });
       const routeRiskGroup = page.getByRole("group", {
-        name: "Choose a fast or safe route for this delivery run",
+        name: "Delivery route: choose a fast or safe route for this run",
       });
       const offeredJobsGroup = page.locator(
         '#offeredJobs[role="group"][aria-label="Choose the next packet Io hands you"]',
