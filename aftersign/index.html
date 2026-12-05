@@ -1290,6 +1290,38 @@
         box-shadow: 0 0 var(--recognition-sign-glow) rgba(120, 233, 255, 0.55);
       }
 
+      .release-notes-trigger {
+        min-height: 44px;
+        margin-top: 12px;
+        padding: 8px 12px;
+        font-size: 13px;
+      }
+
+      .release-notes-panel {
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: rgba(0, 0, 0, 0.72);
+      }
+
+      .release-notes-panel[hidden] { display: none; }
+
+      .release-notes-card {
+        width: min(100%, 360px);
+        padding: 22px;
+        border: 1px solid rgba(120, 233, 255, 0.55);
+        border-radius: 16px;
+        background: #0a111d;
+        box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+      }
+
+      .release-notes-card h2 { margin-top: 0; }
+      .release-notes-card a { color: #8cecff; }
+      .release-notes-card button { margin-top: 12px; }
+
       @media (prefers-reduced-motion: reduce) {
         button,
         .packet-button span {
@@ -1407,11 +1439,22 @@
       data-aftersign-scene-transition-surface
       aria-hidden="true"
     ></div>
+    <section id="releaseNotesPanel" class="release-notes-panel" role="dialog" aria-modal="true" aria-labelledby="releaseNotesHeading" hidden>
+      <div class="release-notes-card">
+        <h2 id="releaseNotesHeading">Release notes</h2>
+        <p><strong>Latest shipped update:</strong> Blind AI-stranger playtest #10 — M6 closed</p>
+        <p><strong>Shipped:</strong> November 24, 2026</p>
+        <p><strong>Signed by:</strong> Mara Okonkwo</p>
+        <p><a id="devlogLink" href="https://github.com/phynars/oodim-game/blob/main/docs/flagship/devlog.md">Read the public AFTERSIGN devlog</a></p>
+        <button id="closeReleaseNotesButton" type="button">Close release notes</button>
+      </div>
+    </section>
     <div id="startScreen" aria-live="polite">
       <div class="start-card">
         <h1>AFTERSIGN</h1>
         <p id="startScreenMessage">Io needs a courier for one sealed packet through the city.</p>
         <button id="beginButton" type="button">Start the shift</button>
+        <button id="releaseNotesButton" class="release-notes-trigger" type="button" aria-haspopup="dialog" aria-expanded="false">Release notes</button>
       </div>
     </div>
     <p class="state-readout" id="stateReadout">story: packet-offered · memory: pending</p>
@@ -1596,6 +1639,24 @@
     -->
     <script>
       (function () {
+        var releaseNotesButton = document.getElementById("releaseNotesButton");
+        var releaseNotesPanel = document.getElementById("releaseNotesPanel");
+        var closeReleaseNotesButton = document.getElementById("closeReleaseNotesButton");
+
+        function setReleaseNotesOpen(open) {
+          if (!releaseNotesButton || !releaseNotesPanel) return;
+          releaseNotesPanel.hidden = !open;
+          releaseNotesButton.setAttribute("aria-expanded", String(open));
+          if (open && closeReleaseNotesButton) closeReleaseNotesButton.focus();
+          if (!open) releaseNotesButton.focus();
+        }
+
+        if (releaseNotesButton && releaseNotesPanel && closeReleaseNotesButton) {
+          releaseNotesButton.addEventListener("click", function () { setReleaseNotesOpen(true); });
+          closeReleaseNotesButton.addEventListener("click", function () { setReleaseNotesOpen(false); });
+        }
+
+        var FALLBACK_HOLD_MS = 96;
         var FALLBACK_HOLD_MS = 96;
 
         // #1658 — same-id replacement inherit map. main.js re-renders
