@@ -105,6 +105,9 @@ export const renderEpisodeTwoActTwoOpening = (
     const completion = doc.createElement("p");
     completion.setAttribute("data-act-two-continuation", "content-complete");
     completion.textContent = "Episode 2, Act II is complete.";
+    const continued = doc.createElement("p");
+    continued.setAttribute("data-act-two-continuation", "to-be-continued");
+    continued.textContent = "The next door is not open yet. To be continued.";
     const replay = doc.createElement("button");
     replay.type = "button";
     replay.textContent = "Replay Act II choices";
@@ -112,7 +115,7 @@ export const renderEpisodeTwoActTwoOpening = (
     replay.style.pointerEvents = "auto";
     replay.style.minHeight = "44px";
     replay.addEventListener("click", () => onReplayActTwo?.());
-    child.append(response, endCard, completionTitle, completion, replay);
+    child.append(response, endCard, completionTitle, completion, continued, replay);
   } else {
     const question = doc.createElement("p");
     question.textContent = "Unaddressed Child: Where do you begin?";
