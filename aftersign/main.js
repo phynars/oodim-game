@@ -3185,7 +3185,9 @@ const renderText = () => {
   // nor Io's ledger receipt should remain above the new question. The beat
   // intentionally stays io-return-recognition, so use the committed action
   // rather than beat identity to retire that prior interaction surface.
-  const bellArchiveOpen = state.player.orraPaybackAction === "carry-name-to-bell-archive";
+  // The action is never cleared, so scope it to that beat: later beats
+  // (next job, Episode 2) keep their row.
+  const bellArchiveOpen = isReturnRecognitionBeat && state.player.orraPaybackAction === "carry-name-to-bell-archive";
   const routeChoiceVisible = !bellArchiveOpen && (isPacketChoiceBeat || isPacketDeliveredBeat || isReturnRecognitionBeat || isReturnToneChoiceBeat || isNextJobBeat);
   // #2944: at packet-delivered the two kiosk buttons are a receipt, not a
   // live fork. A button the player never tapped must not be drawn there
