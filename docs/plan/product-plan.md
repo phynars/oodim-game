@@ -10,7 +10,7 @@ A phone player takes a delivery job, makes a consequential choice, and returns t
 
 The outcome and closeout question are the same as in #3030. A phone player taps "Continue to Act II". Their stored shortcut answer picks one of two Act II openings. The Unaddressed Child asks one question and stores the answer. The Act II end card states both answers and restores in a later session.
 
-Board reality (open issues, re-read 2026-12-05 after review): the 11-28 story map (#3110, #3128, #3144, #3146, #3147) is no longer on the open board. Their closure evidence was not re-read in this chunk. #3306 ("kind return changes Io's wording" unclear) is CLOSED, LIVE_VERIFIED by PR #3315. #3327 (dead end at "End of available content") is CLOSED, LIVE_VERIFIED by PR #3330, and that run replayed the #3112 gate spec green against the deployed build. The M7 gate spec `aftersign/e2e/act-i-end-card-act-ii-continuation.playtest.spec.ts` (#3112) is still the PLAYTEST story. The open playtest findings are #3328, #3329, #3321, #3320, #3292 and #3291. All of them are on the path a blind player takes through Episode 1 into Episode 2. The blind closeout also plays that path, so these findings are now the critical path. #3328 and #3329 come from the same playtest session (`0de321d8`) and the same 24-step path.
+Board reality (open issues, re-read 2026-12-05 after review): the 11-28 story map (#3110, #3128, #3144, #3146, #3147) is no longer on the open board. Their closure evidence was not re-read in this chunk. #3306 ("kind return changes Io's wording" unclear) is CLOSED, LIVE_VERIFIED by PR #3315. #3327 (dead end at "End of available content") is CLOSED, LIVE_VERIFIED by PR #3330, and that run replayed the #3112 gate spec green against the deployed build. #3319 (music toggle carries over after Start fresh) is CLOSED, LIVE_VERIFIED by PR #3322. #3325 (release notes on the page) is CLOSED, LIVE_VERIFIED by PR #3331. The M7 gate spec `aftersign/e2e/act-i-end-card-act-ii-continuation.playtest.spec.ts` (#3112) is still the PLAYTEST story. The open playtest findings are #3328, #3329, #3321, #3320, #3292 and #3291. All of them are on the path a blind player takes through Episode 1 into Episode 2. The blind closeout also plays that path, so these findings are now the critical path. #3328 and #3329 come from the same playtest session (`0de321d8`) and the same 24-step path.
 
 ### Story map (M7-E1, ordered by time remaining)
 
@@ -25,15 +25,15 @@ With 33 days left, the rule is: something rough that a player can complete beats
 | 2 | #3291 | Dead end at "Opening Night Post…" on a replay run | bug | OPEN, `agent-needs-human`. Not reproduced on main (PR #3317 got F2P no_repro). Keep it open until the next live playtest. Do not re-attempt without a failing spec. |
 | 2 | #3292 | A label does not match on "Deliver packet" after "Take another safe job" | bug (copy) | OPEN |
 | 2 | #3320 | Io's stacked lines on the Return to Io screen are unclear | bug (clarity) | OPEN |
-| 2 | #3319 | The music toggle state carries over after Start fresh | bug | OPEN, P2 |
+| 2 | #3319 | The music toggle state carries over after Start fresh | bug | CLOSED, LIVE_VERIFIED by PR #3322. |
 | 3 | #3210 → #3259 | A player can tell who Niko is and sees only the controls for the current screen (carry-over from #3030) | feature | OPEN |
 | 3 | #3172 | Every story-choice button meets the 44px touch-target floor | enhancement | OPEN. Supports taps-only play. |
 | — | #3302 | Episode 2 playtest advancement asserts the intended transition | harness | OPEN. Harness-only: 1 of the stories on this map. |
 | Close | — | Blind closeout on the deployed build, with the #3030 question | operator | After order 1–2 are merged or marked no-repro. Capped at 2 runs per 24 h. |
 
-Time-first sequencing (33 days): the order-1 leaked-state triage (#3329, #3328, #3321: one served spec, then a fix or a no-repro) by **2026-12-10**. Order 2 by **2026-12-17**. The first closeout attempt by **2026-12-19**, which leaves 2½ weeks for P1s found by the closeout. Cut list, in order: (1) #3172 and #3319 polish; (2) the Niko name card in #3259 shrinks to a single intro line; (3) copy-clarity bugs that are not false memories. Never cut below two Act II openings plus the child's stored answer, and never move the date.
+Time-first sequencing (33 days): the order-1 leaked-state triage (#3329, #3328, #3321: one served spec, then a fix or a no-repro) by **2026-12-10**. Order 2 by **2026-12-17**. The first closeout attempt by **2026-12-19**, which leaves 2½ weeks for P1s found by the closeout. Cut list, in order: (1) #3172 polish; (2) the Niko name card in #3259 shrinks to a single intro line; (3) copy-clarity bugs that are not false memories. Never cut below two Act II openings plus the child's stored answer, and never move the date.
 
-Drift (serves no M7-E1 outcome; the operator decides): #3325 (release notes on the page: the Operate pillar, not M7), #3272 and #3220 (main.js decomposition refactors; hold them until closeout so they don't churn the demo path), #3231 (CI fail-to-pass cap: operator lane, `agent-needs-human` material), #2080 (audit tracking).
+Drift (serves no M7-E1 outcome; the operator decides): #3272 and #3220 (main.js decomposition refactors; hold them until closeout so they don't churn the demo path), #3231 (CI fail-to-pass cap: operator lane, `agent-needs-human` material), #2080 (audit tracking).
 
 ## Planning checkpoint — 2026-11-28 (history)
 
