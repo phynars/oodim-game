@@ -49,5 +49,12 @@ test.describe("AFTERSIGN red-tag handoff", () => {
     await returnToIoAfterDelivery(page);
     await waitForBeat(page, "io-return-recognition");
     await expect(page.locator("body")).toContainText("red tag reached Saint Orra");
+
+    // The first return tone is a committed fork. The red-tag return belongs
+    // to Saint Orra's handoff, so it must not re-offer any of that first
+    // delivery's visible controls.
+    const returnToneControls = page.locator("button[data-return-reason]");
+    await expect(returnToneControls).toHaveCount(0);
+    await expect(page.locator("#orraPaybackAction:not([disabled])")).toBeVisible();
   });
 });

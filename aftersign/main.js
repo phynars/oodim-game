@@ -3891,6 +3891,17 @@ const renderText = () => {
     stampAftersignChoice(acknowledgeRouteButton, "acknowledge-kiosk");
     stampAftersignChoice(skipRouteButton, "skip-kiosk-acknowledge");
     stampAftersignChoice(deliverButton, "deliver-packet");
+  } else if (isRedTagReturnBeat && orraPaybackAction) {
+    // The red-tag return is Saint Orra's handoff, not a second pass through
+    // Io's first-delivery tone fork. Keep those spent controls out of the
+    // visible surface so the player cannot mistake the old choices for a new
+    // decision or overwrite the already-committed return reason.
+    for (const button of [acknowledgeRouteButton, skipRouteButton, deliverButton]) {
+      button.hidden = true;
+      button.disabled = true;
+      delete button.dataset.returnReason;
+      delete button.dataset.aftersignSelected;
+    }
   } else if (isReturnRecognitionBeat) {
     // These controls are reused from packet-choice, where a selected route
     // deliberately remains highlighted. A return tone is a new choice, so it
