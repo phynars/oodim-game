@@ -108,6 +108,16 @@ test("reduced-motion job offer confirms a real tap without lateral movement", as
   // not a __game-driven transition.
   await expect(safeOffer).toHaveCSS("transform", "none");
 
+  // The dialogue card that hosts the offer carries the io-recognition
+  // camera dolly/yaw + haptic-scale transform. Under reduced motion the
+  // stylesheet must collapse it to no transform at all (not an identity
+  // matrix that would still animate when the feel vars are stamped), and
+  // its reveal transition must not run.
+  const panel = page.locator(".hud .panel").first();
+  await expect(panel).toBeVisible({ timeout: WAIT_MS });
+  await expect(panel).toHaveCSS("transform", "none");
+  await expect(panel).toHaveCSS("transition-duration", /^0s(, 0s)*$/);
+
   const offer = safeOffer;
 
   await page.evaluate(async () => {
