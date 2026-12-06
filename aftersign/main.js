@@ -3671,6 +3671,17 @@ const renderText = () => {
               offerId: offer.id,
             });
             state.player.selectedJobOfferId = offer.id;
+            // #3292: picking an offered job is not "Take the second
+            // packet". When Io's handoff only armed the red tag, the
+            // chosen errand replaces it, so the packet and its delivery
+            // line name the job the player actually took.
+            if (state.delivery?.id === "red-tag" && state.player.redTagAccepted !== true) {
+              state.delivery = { ...state.delivery, id: "blue-packet" };
+              if (packetButton) {
+                packetButton.textContent = "Blue packet";
+                packetButton.dataset.packetJob = "blue-packet";
+              }
+            }
             button.setAttribute("aria-pressed", "true");
             // A job selection answers on one canonical acknowledgement
             // surface. `#line` remains owned by the beat dialogue table;
@@ -4448,15 +4459,27 @@ const choose = async (choiceId) => {
         sealed: true,
         deliveredAt: null,
       };
+      // Io's armed handoff (or an explicit "Take the second packet" tap)
+      // starts the red tag. #3292: a job offer tapped AFTER this, on the
+      // packet-offered tray, swaps an unaccepted red tag for the chosen
+      // errand's blue packet (see the job-offer tap handler).
       state.delivery = {
-        id: state.player.secondPacketHandoffAccepted ? "red-tag" : "blue-packet",
+        id: state.player.redTagAccepted === true
+          || state.player.secondPacketHandoffAccepted
+          ? "red-tag"
+          : "blue-packet",
         outcome: "unknown",
       };
       state.player.secondAction = null;
       clearVisibleRouteSelections();
-      if (state.delivery.id === "red-tag" && packetButton) {
-        packetButton.textContent = "Red tag — Saint Orra";
-        packetButton.dataset.packetJob = "red-tag";
+      if (packetButton) {
+        if (state.delivery.id === "red-tag") {
+          packetButton.textContent = "Red tag — Saint Orra";
+          packetButton.dataset.packetJob = "red-tag";
+        } else {
+          packetButton.textContent = "Blue packet";
+          packetButton.dataset.packetJob = "blue-packet";
+        }
       }
       // #1395: the next-packet loop is a NEW packet-tap gesture, not a
       // route-choice re-run. `ask-for-next-job` → `io-next-job` →
