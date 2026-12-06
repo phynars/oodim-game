@@ -243,6 +243,24 @@
           transition: background var(--aftersign-scene-transition-total-ms, 0ms)
             var(--aftersign-scene-transition-easing, linear);
         }
+
+        /* Runtime writers stamp feel vars after the stylesheet loads.
+           Keep transforms off on the return surface, armed tap-confirm
+           control, and recognition panel; collapse recognition timing on
+           its panel, line, and HUD. Scene-transition and press selectors
+           retain their dedicated reduced-motion rules above and below. */
+        [data-aftersign-return-surface],
+        button[data-aftersign-tap-confirm="armed"],
+        .panel {
+          transform: none !important;
+        }
+
+        .panel,
+        .line,
+        .hud {
+          transition-duration: 0ms !important;
+          transition-delay: 0ms !important;
+        }
       }
 
       /* Return-tone press envelope — SHIPPED CONSUMER of the 11

@@ -60,6 +60,21 @@ async function readBeat(page: Page): Promise<string | null> {
   });
 }
 
+test("default-motion job offer retains its press transform", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(`/aftersign/?slot=job-offer-default-motion-${Date.now()}`, {
+    waitUntil: "load",
+  });
+
+  await waitForReady(page);
+  await waitForBeat(page, "packet-offered");
+
+  const offer = page.locator("#job-offer-job-safe-delivery");
+  await expect(offer).toBeVisible({ timeout: WAIT_MS });
+  await expect(offer).toBeEnabled({ timeout: WAIT_MS });
+  await expect(offer).not.toHaveCSS("transform", "none");
+});
+
 test("reduced-motion job offer confirms a real tap without lateral movement", async ({
   page,
 }) => {
@@ -87,6 +102,21 @@ test("reduced-motion job offer confirms a real tap without lateral movement", as
   await expect(safeOffer).toBeVisible({ timeout: WAIT_MS });
   await expect(safeOffer).toBeEnabled({ timeout: WAIT_MS });
   await expect(safeOffer).toHaveText("Safe delivery · low risk");
+
+  // The initial rendered control remains usable while the stylesheet
+  // collapses nonessential transforms. This is a player-visible surface,
+  // not a __game-driven transition.
+  await expect(safeOffer).toHaveCSS("transform", "none");
+
+  // The dialogue card that hosts the offer carries the io-recognition
+  // camera dolly/yaw + haptic-scale transform. Under reduced motion the
+  // stylesheet must collapse it to no transform at all (not an identity
+  // matrix that would still animate when the feel vars are stamped), and
+  // its reveal transition must not run.
+  const panel = page.locator(".hud .panel").first();
+  await expect(panel).toBeVisible({ timeout: WAIT_MS });
+  await expect(panel).toHaveCSS("transform", "none");
+  await expect(panel).toHaveCSS("transition-duration", /^0s(, 0s)*$/);
 
   const offer = safeOffer;
 
@@ -162,11 +192,10 @@ test("reduced-motion job offer confirms a real tap without lateral movement", as
       { once: true },
     );
 
-    const started = performance.now();
-    const interval = setInterval(() => {
-      sample();
-      if (performance.now() - started > 400) clearInterval(interval);
-    }, 8);
+    // Do not sample after pointerup: selecting an offer can update nearby
+    // copy and layout, which is story feedback rather than press motion.
+    // The synchronous pointerdown sample is the interaction state this
+    // contract is responsible for.
   });
 
   // A real tap on the visible offer button — the only input action.
