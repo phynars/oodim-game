@@ -3891,7 +3891,7 @@ const renderText = () => {
     stampAftersignChoice(acknowledgeRouteButton, "acknowledge-kiosk");
     stampAftersignChoice(skipRouteButton, "skip-kiosk-acknowledge");
     stampAftersignChoice(deliverButton, "deliver-packet");
-  } else if (isRedTagReturnBeat) {
+  } else if (isRedTagReturnBeat && orraPaybackAction) {
     // The red-tag return is Saint Orra's handoff, not a second pass through
     // Io's first-delivery tone fork. Keep those spent controls out of the
     // visible surface so the player cannot mistake the old choices for a new
