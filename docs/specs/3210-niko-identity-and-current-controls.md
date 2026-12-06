@@ -47,5 +47,5 @@ On the served page at 390×844, a new player hits four gaps in Episode 1 and Epi
 - C4: pass. Every outcome is player-visible text, controls or computed text size.
 - C5: pass. The seal receipt names only its current condition; it does not attribute a past choice to the player.
 - C6: pass. This spec follows the research and gives EARS criteria for the design and test stages.
-- C7: Playwright can check each criterion on the served page at the required viewport.
+- C7: pass. Playwright can check each criterion on the served page at the required viewport.
 - C8: pass. The scope is limited to #3210's four acceptance criteria.
