@@ -194,7 +194,7 @@ test.describe("AFTERSIGN red-tag second packet — four-surface round-2 contract
     // This is also pinned by the sibling retention spec; we check it
     // here so the walk's state is anchored before we move on to the
     // delivery beat. #2829 — after the tap the label names the seal.
-    await expect(packetButton).toHaveText("Red tag — Saint Orra · You chose to keep the seal");
+    await expect(packetButton).toHaveText("Red tag — Saint Orra · seal intact");
 
     // Commit the sealed-default fork — same tap the sibling specs
     // use to reach `packet-delivered`.
