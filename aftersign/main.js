@@ -2001,9 +2001,19 @@ const applyIoRecognitionFeelCueVars = (cue) => {
     root.style.setProperty("--io-recognition-easing", "linear");
     return;
   }
-  root.style.setProperty("--io-recognition-duration-ms", `${cue.durationMs}ms`);
-  root.style.setProperty("--io-recognition-camera-dolly-cm", `${cue.cameraDollyCm}`);
-  root.style.setProperty("--io-recognition-camera-yaw-deg", `${cue.cameraYawDegrees}`);
+  const reducedMotion = prefersReducedMotion();
+  root.style.setProperty(
+    "--io-recognition-duration-ms",
+    `${reducedMotion ? 0 : cue.durationMs}ms`,
+  );
+  root.style.setProperty(
+    "--io-recognition-camera-dolly-cm",
+    `${reducedMotion ? 0 : cue.cameraDollyCm}`,
+  );
+  root.style.setProperty(
+    "--io-recognition-camera-yaw-deg",
+    `${reducedMotion ? 0 : cue.cameraYawDegrees}`,
+  );
   root.style.setProperty("--io-recognition-vignette-alpha", `${cue.vignetteAlpha}`);
   root.style.setProperty("--io-recognition-bloom-alpha", `${cue.bloomAlpha}`);
   // Pre-resolve the warm-ring alpha (bloomAlpha * 3.6, clamped) so the
@@ -2016,8 +2026,14 @@ const applyIoRecognitionFeelCueVars = (cue) => {
     "--io-recognition-bloom-ring-alpha",
     `${Math.min(1, cue.bloomAlpha * 3.6)}`,
   );
-  root.style.setProperty("--io-recognition-line-reveal-delay-ms", `${cue.lineRevealDelayMs}ms`);
-  root.style.setProperty("--io-recognition-line-reveal-duration-ms", `${cue.lineRevealDurationMs}ms`);
+  root.style.setProperty(
+    "--io-recognition-line-reveal-delay-ms",
+    `${reducedMotion ? 0 : cue.lineRevealDelayMs}ms`,
+  );
+  root.style.setProperty(
+    "--io-recognition-line-reveal-duration-ms",
+    `${reducedMotion ? 0 : cue.lineRevealDurationMs}ms`,
+  );
   root.style.setProperty("--io-recognition-easing", cue.easing);
 };
 
