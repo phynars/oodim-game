@@ -3167,7 +3167,7 @@ const renderText = () => {
   // the element yet.
   if (ioLedgerLine) {
     let ledgerFact = null;
-    if (!state.story.endingId && isReturnRecognitionBeat) {
+    if (!state.story.endingId && isReturnRecognitionBeat && state.player.orraPaybackAction !== "carry-name-to-bell-archive") {
       ledgerFact = state.packet.sealed ? "sealed" : "opened";
     } else if (!state.story.endingId && isNextJobBeat) {
       ledgerFact = "returned";
@@ -3181,7 +3181,12 @@ const renderText = () => {
       ioLedgerLine.setAttribute("data-io-ledger-fact", ledgerStamp);
     }
   }
-  const routeChoiceVisible = isPacketChoiceBeat || isPacketDeliveredBeat || isReturnRecognitionBeat || isReturnToneChoiceBeat || isNextJobBeat;
+  // Once Carry the name opens Maud's archive, neither the reused kiosk row
+  // nor Io's ledger receipt should remain above the new question. The beat
+  // intentionally stays io-return-recognition, so use the committed action
+  // rather than beat identity to retire that prior interaction surface.
+  const bellArchiveOpen = state.player.orraPaybackAction === "carry-name-to-bell-archive";
+  const routeChoiceVisible = !bellArchiveOpen && (isPacketChoiceBeat || isPacketDeliveredBeat || isReturnRecognitionBeat || isReturnToneChoiceBeat || isNextJobBeat);
   // #2944: at packet-delivered the two kiosk buttons are a receipt, not a
   // live fork. A button the player never tapped must not be drawn there
   // (a disabled "I ran early" reads as a choice made for them). When
