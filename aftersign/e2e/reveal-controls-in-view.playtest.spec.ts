@@ -57,6 +57,12 @@ test("no-scroll replay reports the off-screen vigil control, not reset", async (
     window.scroll = () => {};
     window.scrollBy = () => {};
   });
+  // #3334: Carry the name now retires Io's row above Maud, so at 844 px the
+  // whole replay fits with no scroll and nothing is left to catch. A shorter
+  // phone (780 px) keeps a real control below the fold: the vigil opener
+  // lands at ~785..823 there, while earlier beats still fit (at <=740 px the
+  // packet button itself is already off screen).
+  await page.setViewportSize({ width: 390, height: 780 });
   const id = `rv-no-scroll-${Date.now().toString(36)}`;
   let failure: Error | undefined;
   try {

@@ -85,6 +85,10 @@ const toRedTagReturn = (reason: ReturnReason): RouteStep[] => [
   see('#packetButton[data-packet-job="red-tag"]'),
   tap("#packetButton"),
   beat("packet-choice"),
+  // The reported phone path acknowledges Io, then takes the visible
+  // route-risk fork before delivering the red tag.
+  choice("acknowledge-kiosk"),
+  tap('[data-aftersign-tap-choice="take-the-long-way"]:not([disabled])'),
   choice("deliver-packet"),
   beat("packet-delivered"),
   choice("return-to-io"),

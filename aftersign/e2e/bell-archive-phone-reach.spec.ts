@@ -116,18 +116,20 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
     await expect(heading).toBeVisible();
     await expect(carry).toHaveCount(0);
   });
-  test("red-tag path: Carry the name brings the archive question into view (#3264)", async ({ page }) => {
+  test("red-tag path: Carry the name brings the archive question into view (#3264, #3334)", async ({ page }) => {
     test.setTimeout(120_000);
     const slot = `bell-redtag-${Date.now()}`;
-    // #3264 red-tag path; the route stops before "Carry the name". Played, not
-    // seeded: its saved `dirty` flag depends on whether the 1180 ms delivery
-    // persist (main.js deliverPacket) lands before or after the return-to-io
-    // save, so a recorded fixture would not be stable (CI run 47235266759).
+    // #3334 plays the reported acknowledgement and route-risk choice. The
+    // route stops before Carry the name so this test drives the visible tap.
     await playSteps(page, `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`, redTagReturn("kind").steps);
 
     await tap(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])');
     const heading = page.getByText("Maud Underbell — Bell Archive", { exact: true });
     const name = page.locator('button[data-maud-name-choice="remembered-name"]');
+    // Carrying the name retires the prior Io return controls, rather than
+    // leaving their row above Maud and pushing the new question below fold.
+    await expect(page.locator("#routeChoice")).toHaveAttribute("data-visible", "false");
+    await expect(page.locator("#ioLedgerLine")).toBeEmpty();
     // No manual swipe: the archive question must arrive on screen by itself.
     await expect(heading).toBeInViewport({ ratio: 0.99, timeout: WAIT });
     // #3264 triage: the heading lands in the top half of the phone (y < 422).

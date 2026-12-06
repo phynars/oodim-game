@@ -21,7 +21,12 @@ describe("M-CONTINUE visible button affordance", () => {
     expect(renderTextSetup).toContain("state.scene.beat === \"return-tone-choice\"");
     expect(renderTextSetup).toContain("state.scene.beat === \"io-next-job\"");
     expect(renderTextSetup).toMatch(
-      /routeChoiceVisible\s*=\s*isPacketChoiceBeat\s*\|\|\s*isPacketDeliveredBeat\s*\|\|\s*isReturnRecognitionBeat\s*\|\|\s*isReturnToneChoiceBeat\s*\|\|\s*isNextJobBeat/,
+      /routeChoiceVisible\s*=\s*!bellArchiveOpen\s*&&\s*\(isPacketChoiceBeat\s*\|\|\s*isPacketDeliveredBeat\s*\|\|\s*isReturnRecognitionBeat\s*\|\|\s*isReturnToneChoiceBeat\s*\|\|\s*isNextJobBeat\)/,
+    );
+    // #3334: only the committed Carry-the-name action retires the row, so
+    // Maud's archive question is not pushed below the phone fold.
+    expect(renderTextSetup).toMatch(
+      /bellArchiveOpen\s*=\s*isReturnRecognitionBeat\s*&&\s*state\.player\.orraPaybackAction\s*===\s*"carry-name-to-bell-archive"/,
     );
     // #2944: only the packet-delivered receipt hides untapped kiosk buttons;
     // the later return beats keep the reused buttons visible as live choices.
