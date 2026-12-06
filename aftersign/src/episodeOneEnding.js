@@ -103,7 +103,9 @@ export const renderEpisodeOneEnding = (doc, ending, { onBeginEpisodeTwo } = {}) 
     card.setAttribute("data-ending-cause", ending.cause);
   }
   const title = doc.createElement("strong");
-  title.textContent = "Episode 1 — complete";
+  // This is the Saint Orra vigil outcome, not the episode finale: Act II's
+  // Bell Archive and Unlit Door still follow before the actual completion card.
+  title.textContent = "Saint Orra's vigil";
   const bell = doc.createElement("p");
   bell.className = "episode-one-ending__bell";
   bell.textContent = ending.bellLine;

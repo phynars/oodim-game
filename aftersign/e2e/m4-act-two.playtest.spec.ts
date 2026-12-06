@@ -170,7 +170,10 @@ test.describe("M4 phone Act II playtest (#2705)", () => {
       const card = page.locator("#episodeOneEnding [data-ending-id]").first();
       await expect(card).toBeVisible({ timeout: WAIT_MS });
       await expect(card).toHaveAttribute("data-ending-id", scenario.episodeOneEndingId);
-      await expect(card).toContainText("Episode 1 — complete");
+      // The vigil resolves before Bell Archive and the Unlit Door, so it must
+      // not be presented as the episode's final completion screen.
+      await expect(card).toContainText("Saint Orra's vigil");
+      await expect(card).not.toContainText("Episode 1 — complete");
       await expect(card).toContainText(scenario.episodeOneBell);
       await expect(card).toContainText(scenario.episodeOneLight);
       // #2824: the whole terminal card must be readable on the phone screen
