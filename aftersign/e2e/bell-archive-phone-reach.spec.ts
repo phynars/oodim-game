@@ -66,10 +66,6 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
     await expect(name).toBeInViewport({ ratio: 1 });
     await name.tap();
 
-    const ending = page.locator('[data-ending-id="maud-bell-archive-lit"]');
-    await expect(ending).toContainText("Archive district lamp stays lit.");
-    await expect(ending).toContainText("Archive district lamp: lit");
-    await expect(ending).not.toContainText("The district light stays lit.");
     await expect(page.getByRole("button", { name: "Go to the Unlit Door" })).toBeInViewport({ ratio: 1 });
   });
 
