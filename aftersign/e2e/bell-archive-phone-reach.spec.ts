@@ -4,6 +4,7 @@ import { playSteps } from "./helpers/route";
 import { redTagReturn } from "./helpers/routes";
 import { recordSaveRequests, waitForLandedClear } from "./helpers/saveRequests";
 
+// Served phone replay of the Bell Archive ending; it plays to the lit-lamp card with real taps.
 const PHONE = { width: 390, height: 844 } as const;
 const WAIT = 15_000;
 
