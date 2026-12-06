@@ -7,6 +7,8 @@ const WAIT = 15_000;
 // runs these against main (where the Act II control does not exist) with
 // --retries=1, and a 240 s cap per attempt overran that job's 25-minute limit.
 const TEST_TIMEOUT = 90_000;
+// Plays to the Act II completion line ("content-complete") with real taps at
+// 390x844, so served-reach records that line as rendered.
 const CONTINUE_TO_ACT_TWO = '[data-episode-two-next-step="act-two-continuation"]';
 
 test.describe("Act I end-card Act II continuation (#3054)", () => {
