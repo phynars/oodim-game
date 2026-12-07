@@ -3852,6 +3852,20 @@ const renderText = () => {
       button.disabled = false;
     }
   }
+  // The first packet's seal decision is spent once delivery commits. Keep
+  // its control off the delivery and Io-return surfaces: leaving it visible
+  // there reads as an unfinished "Tap or hold" decision. On later beats the
+  // existing hand-back above restores only a control this guard had hidden.
+  // Scoped to the first (blue) packet: round two reuses the packet-delivered
+  // beat with Io's red tag as the live control the player must still tap.
+  if (
+    state.delivery.id !== "red-tag" &&
+    (isPacketDeliveredBeat || isReturnRecognitionBeat || isReturnToneChoiceBeat)
+  ) {
+    packetButton.hidden = true;
+    packetButton.disabled = true;
+  }
+
   if (maudOwnsRouteControls) {
     // Route controls handled above.
   } else if (state.story.endingId) {
