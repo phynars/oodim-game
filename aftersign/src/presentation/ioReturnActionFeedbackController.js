@@ -12,6 +12,8 @@
 // every cue. Off-beat protection lives in main.js instead: the
 // return-tone-choice branch removes the feedback-target tags, so the
 // selector matches nothing.
+import { createReducedMotionPreference } from "../reducedMotionPreference.js";
+
 export function createIoReturnActionFeedbackController({
   getState,
   armFeedback,
@@ -24,11 +26,12 @@ export function createIoReturnActionFeedbackController({
     armOnce() {
       if (armed || typeof document === "undefined") return;
 
+      // Shared reader (reducedMotionPreference.js) owns the media query
+      // and follows live toggles via its `change` subscription.
+      const reducedMotion = createReducedMotionPreference();
       armFeedback(document, {
         haptic: () => {
-          const reducedMotion =
-            typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-          if (!reducedMotion && typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+          if (!reducedMotion.read() && typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
             navigator.vibrate(28);
           }
         },
