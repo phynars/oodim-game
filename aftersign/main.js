@@ -3146,6 +3146,7 @@ const renderText = () => {
   // Copy is the shipped `skippedReturn` line from ioFirstSceneDialogue.ts.
   const showSkippedRouteReturn =
     isReturnRecognitionBeat
+    && state.story.freshStartRecognition !== true
     && state.delivery?.id !== "red-tag"
     && rememberedSkippedRoute(state.npcs.io.memory);
   stampIoRouteReturnLine(
@@ -3167,7 +3168,16 @@ const renderText = () => {
   // the element yet.
   if (ioLedgerLine) {
     let ledgerFact = null;
-    if (!state.story.endingId && isReturnRecognitionBeat && state.player.orraPaybackAction !== "carry-name-to-bell-archive") {
+    // A confirmed Start fresh deliberately makes the first replay return a
+    // cold recognition. Do not append the ledger's prior-delivery companion
+    // line to that single fresh reply; the marker clears when the player
+    // answers the return-tone choice.
+    if (
+      !state.story.endingId
+      && isReturnRecognitionBeat
+      && state.story.freshStartRecognition !== true
+      && state.player.orraPaybackAction !== "carry-name-to-bell-archive"
+    ) {
       ledgerFact = state.packet.sealed ? "sealed" : "opened";
     } else if (!state.story.endingId && isNextJobBeat) {
       ledgerFact = "returned";

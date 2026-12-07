@@ -856,6 +856,8 @@ test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
     await expect(page.locator("#line")).toHaveText(
       "I don't know your pattern yet. Stand where the rain can see you.",
     );
+    await expect(page.locator("#ioLedgerLine")).toHaveText("");
+    await expect(page.locator("#ioRouteReturnLine")).toHaveCount(0);
 
     // Reload verifies that the fresh projection persists beyond this page's
     // in-memory reset; this spec does not independently inspect save requests.
@@ -868,6 +870,8 @@ test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
     await expect(page.locator("#line")).toHaveText(
       "I don't know your pattern yet. Stand where the rain can see you.",
     );
+    await expect(page.locator("#ioLedgerLine")).toHaveText("");
+    await expect(page.locator("#ioRouteReturnLine")).toHaveCount(0);
   });
 
   test("offered red tag without an acceptance tap never becomes an accepted-memory ending", async ({ page }) => {
