@@ -26,7 +26,9 @@ export function createIoReturnActionFeedbackController({
 
       armFeedback(document, {
         haptic: () => {
-          if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+          const reducedMotion =
+            typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+          if (!reducedMotion && typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
             navigator.vibrate(28);
           }
         },

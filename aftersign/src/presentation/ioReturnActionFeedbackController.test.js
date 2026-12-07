@@ -56,17 +56,37 @@ describe("createIoReturnActionFeedbackController", () => {
     expect(fresh._runtime.audio.lastCue).toBe("io-return-action");
   });
 
-  it("vibrates 28ms when navigator.vibrate exists", () => {
+  it("vibrates 28ms when reduced motion is not requested", () => {
     const vibrate = vi.fn();
-    const original = navigator.vibrate;
+    const originalVibrate = navigator.vibrate;
+    const originalMatchMedia = globalThis.matchMedia;
     Object.defineProperty(navigator, "vibrate", { value: vibrate, configurable: true, writable: true });
+    globalThis.matchMedia = vi.fn(() => ({ matches: false }));
     try {
       const { controller, armFeedback } = setup();
       controller.armOnce();
       armFeedback.mock.calls[0][1].haptic();
       expect(vibrate).toHaveBeenCalledWith(28);
     } finally {
-      Object.defineProperty(navigator, "vibrate", { value: original, configurable: true, writable: true });
+      Object.defineProperty(navigator, "vibrate", { value: originalVibrate, configurable: true, writable: true });
+      globalThis.matchMedia = originalMatchMedia;
+    }
+  });
+
+  it("does not vibrate when reduced motion is requested", () => {
+    const vibrate = vi.fn();
+    const originalVibrate = navigator.vibrate;
+    const originalMatchMedia = globalThis.matchMedia;
+    Object.defineProperty(navigator, "vibrate", { value: vibrate, configurable: true, writable: true });
+    globalThis.matchMedia = vi.fn(() => ({ matches: true }));
+    try {
+      const { controller, armFeedback } = setup();
+      controller.armOnce();
+      armFeedback.mock.calls[0][1].haptic();
+      expect(vibrate).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(navigator, "vibrate", { value: originalVibrate, configurable: true, writable: true });
+      globalThis.matchMedia = originalMatchMedia;
     }
   });
 });
