@@ -16,7 +16,9 @@ test.describe("next-job board keeps the packet path unambiguous (#3144)", () => 
     const tray = page.locator("#vigilChoice");
     await expect(page.locator('[data-beat-id="io-next-job"]')).toBeVisible();
     await expect(tray).toHaveAttribute("data-visible", "true");
-    await expect(tray.locator(".route-choice-label")).toHaveText("End Episode 1 at Saint Orra's vigil");
+    await expect(tray.locator(".route-choice-label")).toHaveText(
+      "Saint Orra's vigil — continue to the Unlit Door",
+    );
     await expect(tray).toHaveClass(/episode-ending-choice/);
     // Exactly one control claims the job's next step, and it is not in the tray.
     await expect(page.locator('[data-aftersign-choice-kind="primary"]')).toHaveCount(1);

@@ -130,6 +130,7 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
     // leaving their row above Maud and pushing the new question below fold.
     await expect(page.locator("#routeChoice")).toHaveAttribute("data-visible", "false");
     await expect(page.locator("#ioLedgerLine")).toBeEmpty();
+    await expect(page.locator("#aftersignRedTagRecipientLine")).toHaveCount(0);
     // No manual swipe: the archive question must arrive on screen by itself.
     await expect(heading).toBeInViewport({ ratio: 0.99, timeout: WAIT });
     // #3264 triage: the heading lands in the top half of the phone (y < 422).

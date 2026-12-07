@@ -79,7 +79,15 @@ async function tapReturnReason(page: Page, reason: string): Promise<void> {
 }
 
 test.describe("AFTERSIGN packet-recall (phone tap)", () => {
-  test.use({ viewport: PHONE_VIEWPORT, hasTouch: true, isMobile: true });
+  // This journey includes a tap on Io's visible return-reason button. Keep it
+  // in a reduced-motion browser context so the served control's durable
+  // transition is exercised alongside the no-haptics unit contract.
+  test.use({
+    viewport: PHONE_VIEWPORT,
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: "reduce",
+  });
 
   test("names the safe route Io remembers when the beat loops back to packet-offered", async ({
     page,
