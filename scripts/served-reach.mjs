@@ -64,6 +64,14 @@ export function servedCandidates(files) {
  *  Heuristic on purpose: a sentence-like literal (≥16 chars, a space, a
  *  letter), no interpolation, not on a comment line, not an import path. */
 const CSS_VALUE_RE = /^[a-zA-Z-]+\([^()]*\)(\s+[a-zA-Z-]+\([^()]*\))*$/;
+// A media query: optional `not|only <type> and`, then `(feature: value)`
+// clauses joined by and/or. The value must be one token (`reduce`, `600px`),
+// so copy like "(Note: keep the seal shut)" is still checked.
+const MQ_CLAUSE = String.raw`\([a-z-]+\s*:\s*[a-z0-9.\/-]+\)`;
+const MEDIA_QUERY_RE = new RegExp(
+  String.raw`^(?:(?:not|only)\s+)?(?:[a-z]+\s+and\s+)?${MQ_CLAUSE}(?:\s+(?:and|or)\s+${MQ_CLAUSE})*$`,
+  "i",
+);
 
 export function addedStrings(diffText) {
   const out = new Set();
@@ -78,6 +86,9 @@ export function addedStrings(diffText) {
       // CSS function values (`translateY(0) scale(1)`) are not copy; the
       // rendered-rule replay flagged one (10-26).
       if (CSS_VALUE_RE.test(s.trim())) continue;
+      // CSS media queries passed to matchMedia (`(prefers-reduced-motion:
+      // reduce)`) are not copy either; one blocked game#3360 (12-07).
+      if (MEDIA_QUERY_RE.test(s.trim())) continue;
       out.add(unescapeJs(s));
     }
   }

@@ -58,6 +58,16 @@ test("addedStrings skips CSS function values but keeps copy with parentheses", (
   assert.deepEqual(addedStrings(diff), ["Io waits (again) for the packet you promised."]);
 });
 
+test("addedStrings skips CSS media queries but keeps parenthesised copy (#3360)", () => {
+  const diff = [
+    `+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;`,
+    `+  const mq = "screen and (max-width: 600px)";`,
+    `+  const wide = '(min-width: 400px) and (orientation: landscape)';`,
+    `+  const line = "(Note: keep the seal shut until Orra)";`,
+  ].join("\n");
+  assert.deepEqual(addedStrings(diff), ["(Note: keep the seal shut until Orra)"]);
+});
+
 test("clientCandidates drops the Worker (its strings are not rendered by the client)", () => {
   assert.deepEqual(clientCandidates(["src/server.ts", "aftersign/main.js", "apps/web/src/aftersign/x.test.ts"]), ["aftersign/main.js"]);
 });
