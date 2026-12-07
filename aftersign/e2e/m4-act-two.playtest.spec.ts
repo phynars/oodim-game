@@ -103,7 +103,7 @@ const CASES = [
     endingId: "maud-bell-archive-lit",
     endingLine: "The Archive district lamp stays lit.",
     endingDialogue: "The archive rests.",
-    doorDialogue: "Mara Vell pays by carrying the darkness elsewhere.",
+    doorDialogue: "Maud pays by carrying the darkness elsewhere.",
     endingLight: "Archive district lamp: lit",
   },
   {
@@ -401,7 +401,10 @@ test.describe("M4 phone Act II playtest (#2705)", () => {
         await expect(doorCard).toContainText("The Unlit Door");
         await expect(doorCard).not.toContainText("Act II — Bell Archive");
       });
-      await test.step("renders only the three door choices on the opened door card", async () => {
+      await test.step("renders the Maud cost account and only the three door choices on the opened door card", async () => {
+        if (scenario.label === "A") {
+          await expect(doorCard.locator(".episode-one-ending__recall")).toContainText(scenario.doorDialogue);
+        }
         await expect(doorCard.locator('button[data-choice-id]:not([data-choice-id="open-unlit-door"])')).toHaveCount(3);
         await expect(doorCard).not.toContainText("Carry the name to the Bell Archive");
         await expect(doorCard).not.toContainText("Red tag — Saint Orra");
