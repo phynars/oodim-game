@@ -927,6 +927,7 @@ try {
   /* copy writes are decorative and MUST NEVER black-screen boot */
 }
 const routeChoice = document.querySelector("#routeChoice");
+const routeChoiceLabel = routeChoice.querySelector(".route-choice-label");
 const acknowledgeRouteButton = document.querySelector("#acknowledgeRouteButton");
 const skipRouteButton = document.querySelector("#skipRouteButton");
 // The route-memory fork stays on the packet-choice beat, so its receipt
@@ -3957,6 +3958,7 @@ const renderText = () => {
       delete button.dataset.aftersignSelected;
     }
   } else if (isReturnRecognitionBeat) {
+    setTextContentIfChanged(routeChoiceLabel, "How do you return to Io?");
     // These controls are reused from packet-choice, where a selected route
     // deliberately remains highlighted. A return tone is a new choice, so it
     // must not inherit that earlier visible selection state.
@@ -3999,6 +4001,7 @@ const renderText = () => {
     }
     armIoReturnActionFeedbackOnce();
   } else if (isReturnToneChoiceBeat) {
+    setTextContentIfChanged(routeChoiceLabel, "How do you return to Io?");
     // PR #1885 iter-7 (Soren AI008) — off-beat teardown. THE
     // off-beat guard. The recognition branch above stamps
     // `dataset.ioReturnActionFeedbackTarget = ""` on all three

@@ -24,6 +24,7 @@ test.describe("Return to Io manual advance (#3147)", () => {
 
     await returnToIo.tap({ timeout: WAIT });
     await expect(page.locator('button[data-return-reason]')).toHaveCount(3, { timeout: WAIT });
+    await expect(page.getByText("How do you return to Io?", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Kind return" })).toBeVisible();
   });
 });
