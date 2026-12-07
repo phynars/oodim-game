@@ -3856,7 +3856,12 @@ const renderText = () => {
   // its control off the delivery and Io-return surfaces: leaving it visible
   // there reads as an unfinished "Tap or hold" decision. On later beats the
   // existing hand-back above restores only a control this guard had hidden.
-  if (isPacketDeliveredBeat || isReturnRecognitionBeat || isReturnToneChoiceBeat) {
+  // Scoped to the first (blue) packet: round two reuses the packet-delivered
+  // beat with Io's red tag as the live control the player must still tap.
+  if (
+    state.delivery.id !== "red-tag" &&
+    (isPacketDeliveredBeat || isReturnRecognitionBeat || isReturnToneChoiceBeat)
+  ) {
     packetButton.hidden = true;
     packetButton.disabled = true;
   }
