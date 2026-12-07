@@ -3092,6 +3092,11 @@ const renderText = () => {
     }
   }
   const isReturnToneChoiceBeat = state.scene.beat === "return-tone-choice";
+  // The independent continuation control is mounted only after a return
+  // tone commits. Remove it as soon as this beat ends so it cannot leak
+  // into the next job's own controls.
+  const staleNextJobButton = document.getElementById("askForNextJobButton");
+  if (!isReturnToneChoiceBeat && staleNextJobButton) staleNextJobButton.remove();
   const isNextJobBeat = state.scene.beat === "io-next-job";
   // A return-tone tap disables the alternate answers immediately. Keep an
   // explicit receipt beside Io's reply so the player knows that the fork is
@@ -3989,14 +3994,30 @@ const renderText = () => {
     }
     setTextContentIfChanged(deliverButton, "Ask for next job");
     stampAftersignChoice(deliverButton, "ask-for-next-job");
-    acknowledgeRouteButton.disabled = true;
-    skipRouteButton.disabled = true;
-    // PR #1236: recognition-beat stamps get cleared so a later tap on
-    // deliverButton (now labeled "Ask for next job") can't overwrite
-    // the reason the player just committed via a recognition tap.
-    delete acknowledgeRouteButton.dataset.returnReason;
-    delete skipRouteButton.dataset.returnReason;
-    delete deliverButton.dataset.returnReason;
+    // Keep every return tone present as a final, disabled record of the
+    // fork. The selected button remains marked while the untouched options
+    // are equally unavailable, so no option vanishes after a player taps.
+    for (const button of [acknowledgeRouteButton, skipRouteButton, deliverButton]) {
+      button.disabled = true;
+      button.hidden = false;
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.returnReason === state.player.returnReason),
+      );
+    }
+    // The new next-job action gets its own visible control rather than
+    // repurposing a return-tone button. renderText() runs repeatedly, so
+    // reuse the mounted control instead of appending duplicate ids.
+    let nextJobButton = document.getElementById("askForNextJobButton");
+    if (!nextJobButton) {
+      nextJobButton = document.createElement("button");
+      nextJobButton.id = "askForNextJobButton";
+      nextJobButton.type = "button";
+      deliverButton.insertAdjacentElement("afterend", nextJobButton);
+      nextJobButton.addEventListener("click", () => { void choose("ask-for-next-job"); });
+    }
+    nextJobButton.textContent = "Ask for next job";
+    stampAftersignChoice(nextJobButton, "ask-for-next-job");
   } else if (isNextJobBeat) {
     const secondPacketCopy = servedIoDialogue.secondPacketAcknowledgement({
       returnReason: state.player.returnReason,
