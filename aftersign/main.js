@@ -3024,6 +3024,7 @@ const renderText = () => {
   if (
     isRedTagReturnBeat &&
     state.player.redTagAccepted === true &&
+    state.player.orraPaybackAction !== "carry-name-to-bell-archive" &&
     typeof document !== "undefined"
   ) {
     const dialogue = resolveAftersignRememberingNpcDialogue(
