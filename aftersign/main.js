@@ -3092,11 +3092,12 @@ const renderText = () => {
     }
   }
   const isReturnToneChoiceBeat = state.scene.beat === "return-tone-choice";
-  // The independent continuation control is mounted only after a return
-  // tone commits. Remove it as soon as this beat ends so it cannot leak
-  // into the next job's own controls.
-  const staleNextJobButton = document.getElementById("askForNextJobButton");
-  if (!isReturnToneChoiceBeat && staleNextJobButton) staleNextJobButton.remove();
+  // #3343: the Blunt-return record is mounted only on the committed
+  // return-tone beat (deliverButton is repurposed to "Ask for next job"
+  // there). Remove it as soon as this beat ends so it cannot leak into
+  // the next job's own controls.
+  const staleBluntToneRecord = document.getElementById("bluntReturnToneRecord");
+  if (!isReturnToneChoiceBeat && staleBluntToneRecord) staleBluntToneRecord.remove();
   const isNextJobBeat = state.scene.beat === "io-next-job";
   // A return-tone tap disables the alternate answers immediately. Keep an
   // explicit receipt beside Io's reply so the player knows that the fork is
@@ -3994,30 +3995,32 @@ const renderText = () => {
     }
     setTextContentIfChanged(deliverButton, "Ask for next job");
     stampAftersignChoice(deliverButton, "ask-for-next-job");
-    // Keep every return tone present as a final, disabled record of the
-    // fork. The selected button remains marked while the untouched options
-    // are equally unavailable, so no option vanishes after a player taps.
-    for (const button of [acknowledgeRouteButton, skipRouteButton, deliverButton]) {
-      button.disabled = true;
-      button.hidden = false;
+    acknowledgeRouteButton.disabled = true;
+    skipRouteButton.disabled = true;
+    // PR #1236: deliverButton (now "Ask for next job") must not keep the
+    // blunt stamp, or a later tap could overwrite the committed reason.
+    delete deliverButton.dataset.returnReason;
+    // #3343: keep every return tone present as a final, disabled record
+    // of the fork. Kind/Evasive stay on their own buttons; Blunt's button
+    // became the continuation, so a disabled Blunt record takes its place
+    // in the tone group. The chosen tone is marked with aria-pressed.
+    let bluntToneRecord = document.getElementById("bluntReturnToneRecord");
+    if (!bluntToneRecord) {
+      bluntToneRecord = document.createElement("button");
+      bluntToneRecord.id = "bluntReturnToneRecord";
+      bluntToneRecord.type = "button";
+      skipRouteButton.insertAdjacentElement("afterend", bluntToneRecord);
+    }
+    setTextContentIfChanged(bluntToneRecord, "Blunt return");
+    bluntToneRecord.dataset.returnReason = IO_RETURN_TONE_OPTIONS[2].id; // "blunt"
+    bluntToneRecord.disabled = true;
+    bluntToneRecord.hidden = false;
+    for (const button of [acknowledgeRouteButton, skipRouteButton, bluntToneRecord]) {
       button.setAttribute(
         "aria-pressed",
         String(button.dataset.returnReason === state.player.returnReason),
       );
     }
-    // The new next-job action gets its own visible control rather than
-    // repurposing a return-tone button. renderText() runs repeatedly, so
-    // reuse the mounted control instead of appending duplicate ids.
-    let nextJobButton = document.getElementById("askForNextJobButton");
-    if (!nextJobButton) {
-      nextJobButton = document.createElement("button");
-      nextJobButton.id = "askForNextJobButton";
-      nextJobButton.type = "button";
-      deliverButton.insertAdjacentElement("afterend", nextJobButton);
-      nextJobButton.addEventListener("click", () => { void choose("ask-for-next-job"); });
-    }
-    nextJobButton.textContent = "Ask for next job";
-    stampAftersignChoice(nextJobButton, "ask-for-next-job");
   } else if (isNextJobBeat) {
     const secondPacketCopy = servedIoDialogue.secondPacketAcknowledgement({
       returnReason: state.player.returnReason,
