@@ -21,13 +21,17 @@ const toPacketChoice = (): RouteStep[] => [
   beat("packet-choice"),
 ];
 
-const firstDelivery = (reason: ReturnReason): RouteStep[] => [
+const toReturnTone = (): RouteStep[] => [
   ...toPacketChoice(),
   choice("acknowledge-kiosk"),
   choice("deliver-packet"),
   beat("packet-delivered"),
   choice("return-to-io"),
   beat("io-return-recognition"),
+];
+
+const firstDelivery = (reason: ReturnReason): RouteStep[] => [
+  ...toReturnTone(),
   tap(`button[data-return-reason="${reason}"]:not([disabled])`),
   beat("return-tone-choice"),
   choice("ask-for-next-job"),
@@ -123,6 +127,12 @@ const toActTwoEnd = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice, n
 export const packetChoice = (): Route => ({
   name: "e1-packet-choice",
   steps: toPacketChoice(),
+});
+
+/** Episode 1, first delivery complete and Io's three return-tone controls are visible. */
+export const returnTone = (): Route => ({
+  name: "e1-return-tone",
+  steps: toReturnTone(),
 });
 
 /** Episode 1, first delivery returned with `reason`: Io offers the next job. */
