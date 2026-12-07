@@ -3092,6 +3092,12 @@ const renderText = () => {
     }
   }
   const isReturnToneChoiceBeat = state.scene.beat === "return-tone-choice";
+  // #3343: the Blunt-return record is mounted only on the committed
+  // return-tone beat (deliverButton is repurposed to "Ask for next job"
+  // there). Remove it as soon as this beat ends so it cannot leak into
+  // the next job's own controls.
+  const staleBluntToneRecord = document.getElementById("bluntReturnToneRecord");
+  if (!isReturnToneChoiceBeat && staleBluntToneRecord) staleBluntToneRecord.remove();
   const isNextJobBeat = state.scene.beat === "io-next-job";
   // A return-tone tap disables the alternate answers immediately. Keep an
   // explicit receipt beside Io's reply so the player knows that the fork is
@@ -4001,12 +4007,30 @@ const renderText = () => {
     stampAftersignChoice(deliverButton, "ask-for-next-job");
     acknowledgeRouteButton.disabled = true;
     skipRouteButton.disabled = true;
-    // PR #1236: recognition-beat stamps get cleared so a later tap on
-    // deliverButton (now labeled "Ask for next job") can't overwrite
-    // the reason the player just committed via a recognition tap.
-    delete acknowledgeRouteButton.dataset.returnReason;
-    delete skipRouteButton.dataset.returnReason;
+    // PR #1236: deliverButton (now "Ask for next job") must not keep the
+    // blunt stamp, or a later tap could overwrite the committed reason.
     delete deliverButton.dataset.returnReason;
+    // #3343: keep every return tone present as a final, disabled record
+    // of the fork. Kind/Evasive stay on their own buttons; Blunt's button
+    // became the continuation, so a disabled Blunt record takes its place
+    // in the tone group. The chosen tone is marked with aria-pressed.
+    let bluntToneRecord = document.getElementById("bluntReturnToneRecord");
+    if (!bluntToneRecord) {
+      bluntToneRecord = document.createElement("button");
+      bluntToneRecord.id = "bluntReturnToneRecord";
+      bluntToneRecord.type = "button";
+      skipRouteButton.insertAdjacentElement("afterend", bluntToneRecord);
+    }
+    setTextContentIfChanged(bluntToneRecord, "Blunt return");
+    bluntToneRecord.dataset.returnReason = IO_RETURN_TONE_OPTIONS[2].id; // "blunt"
+    bluntToneRecord.disabled = true;
+    bluntToneRecord.hidden = false;
+    for (const button of [acknowledgeRouteButton, skipRouteButton, bluntToneRecord]) {
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.returnReason === state.player.returnReason),
+      );
+    }
   } else if (isNextJobBeat) {
     const secondPacketCopy = servedIoDialogue.secondPacketAcknowledgement({
       returnReason: state.player.returnReason,
