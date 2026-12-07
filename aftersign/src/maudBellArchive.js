@@ -38,7 +38,7 @@ export const maudBellArchiveEndingForChoice = (choice) => {
         name,
         line: `The Archive district lamp stays lit.${nameLine}`,
         dialogue: `Maud records ${name}. The archive rests.`,
-        doorDialogue: `Maud: ${name} was rung to keep this district lit. Mara Vell pays by carrying the darkness elsewhere.`,
+        doorDialogue: `Maud: ${name} was rung to keep this district lit. Maud pays by carrying the darkness elsewhere.`,
       }
     : {
         id: "maud-bell-archive-dark",
