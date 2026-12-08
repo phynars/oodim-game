@@ -3727,10 +3727,12 @@ const renderText = () => {
             // chosen errand replaces it, so the packet and its delivery
             // line name the job the player actually took.
             if (state.delivery?.id === "red-tag" && state.player.redTagAccepted !== true) {
-              state.delivery = { ...state.delivery, id: "blue-packet" };
+              const deliveryId = offer.id === "job-low-risk-errand" ? "ledger" : "blue-packet";
+              const deliveryLabel = deliveryId === "ledger" ? "Ledger" : "Blue packet";
+              state.delivery = { ...state.delivery, id: deliveryId };
               if (packetButton) {
-                packetButton.textContent = "Blue packet";
-                packetButton.dataset.packetJob = "blue-packet";
+                packetButton.textContent = deliveryLabel;
+                packetButton.dataset.packetJob = deliveryId;
               }
             }
             button.setAttribute("aria-pressed", "true");
