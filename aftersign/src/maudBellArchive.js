@@ -184,9 +184,12 @@ export const renderMaudBellArchiveEnding = (
       consequence.className = "maud-bell-archive__door-consequence";
       consequence.textContent = choice.consequence;
       consequence.style.margin = "0";
-      // #3210 AC-4: read at the same size as Maud's dialogue line.
-      consequence.style.fontSize = dialogue.ownerDocument?.defaultView
-        ?.getComputedStyle?.(dialogue)?.fontSize ?? "";
+      // #3393 AC-5: every door consequence remains legible on the phone
+      // even if a theme reduces Maud's dialogue body below the story floor.
+      const dialogueFontSize = Number.parseFloat(
+        dialogue.ownerDocument?.defaultView?.getComputedStyle?.(dialogue)?.fontSize ?? "",
+      );
+      consequence.style.fontSize = `${Math.max(14, Number.isFinite(dialogueFontSize) ? dialogueFontSize : 14)}px`;
       pair.append(button, consequence);
       choices.append(pair);
     }
