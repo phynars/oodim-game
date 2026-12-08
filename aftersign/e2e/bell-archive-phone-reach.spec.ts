@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
-import { playSteps } from "./helpers/route";
-import { redTagReturn } from "./helpers/routes";
+import { playRoute, playSteps } from "./helpers/route";
+import { bellArchiveOffer, redTagReturn } from "./helpers/routes";
 import { recordSaveRequests, waitForLandedClear } from "./helpers/saveRequests";
 
 // Served phone replay of the Bell Archive ending; it plays to the lit-lamp card with real taps.
@@ -55,8 +55,8 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
   test("tap-only reveals remain completely in the phone viewport", async ({ page }) => {
     test.setTimeout(120_000);
     const slot = `bell-phone-reach-${Date.now()}`;
-    await page.goto(`/aftersign/?slot=${slot}&player=${slot}`, { waitUntil: "load" });
-    await reachArchive(page);
+    // Starts at the recorded "Carry the name" offer in the box; CI plays it.
+    await playRoute(page, `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`, bellArchiveOffer("blunt"));
 
     await tap(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])');
     const name = page.locator('button[data-maud-name-choice="remembered-name"]');
