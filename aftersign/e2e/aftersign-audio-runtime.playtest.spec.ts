@@ -88,21 +88,30 @@ test.describe("AFTERSIGN served audio", () => {
     const firstPage = await firstContext.newPage();
     await firstPage.goto(`/aftersign/index.html?slot=${slot}`, { waitUntil: "load" });
     await tapVisible(firstPage.locator("button[data-offered-job-id]").first());
+    const savedBeforeMute = await firstPage.evaluate(() => window.__game?.save?.lastPersistedAt ?? null);
     await tapVisible(firstPage.getByRole("button", { name: "Mute music" }));
     await expect.poll(async () => (await audio(firstPage)).musicMuted, { timeout: STEP_WAIT_MS }).toBe(true);
     await expect.poll(
       () => firstPage.evaluate(() => window.__game?.player?.musicMuted),
       { timeout: STEP_WAIT_MS },
     ).toBe(true);
-    await expect.poll(
-      () => firstPage.evaluate(() => window.__game?.save?.lastPersistedAt ?? null),
+    // Reload only once the mute choice itself has been persisted: a save
+    // stamp newer than the pre-tap one, with nothing left dirty.
+    await firstPage.waitForFunction(
+      (before) => {
+        const save = window.__game?.save;
+        return Boolean(save?.lastPersistedAt)
+          && save.lastPersistedAt !== before
+          && save.dirty === false;
+      },
+      savedBeforeMute,
       { timeout: STEP_WAIT_MS },
-    ).not.toBeNull();
-    await firstPage.waitForTimeout(1_000);
+    );
     await firstPage.reload({ waitUntil: "load" });
     await tapVisible(firstPage.locator("button[data-offered-job-id]").first());
     await expect.poll(async () => (await audio(firstPage)).musicMuted, { timeout: STEP_WAIT_MS }).toBe(true);
-    await expect(firstPage.getByRole("button", { name: "Unmute music" })).toHaveAttribute("aria-pressed", "true");
+    await expect(firstPage.locator("#soundButton")).toHaveText("Unmute music");
+    await expect(firstPage.locator("#soundButton")).toHaveAttribute("aria-label", "Unmute music");
     await tapVisible(firstPage.getByRole("button", { name: "Unmute music" }));
     await expect.poll(async () => (await audio(firstPage)).musicMuted, { timeout: STEP_WAIT_MS }).toBe(false);
     await firstPage.reload({ waitUntil: "load" });
@@ -115,7 +124,8 @@ test.describe("AFTERSIGN served audio", () => {
     await otherPage.goto(`/aftersign/index.html?slot=${slot}-other`, { waitUntil: "load" });
     await tapVisible(otherPage.locator("button[data-offered-job-id]").first());
     await expect.poll(async () => (await audio(otherPage)).musicMuted, { timeout: STEP_WAIT_MS }).toBe(false);
-    await expect(otherPage.getByRole("button", { name: "Mute music" })).toHaveAttribute("aria-pressed", "false");
+    await expect(otherPage.locator("#soundButton")).toHaveText("Mute music");
+    await expect(otherPage.locator("#soundButton")).toHaveAttribute("aria-label", "Mute music");
     await otherContext.close();
   });
 
