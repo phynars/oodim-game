@@ -1903,7 +1903,8 @@ const lineForBeat = () => {
     secondPacketResponseLine: ioSecondPacketResponseLine,
     breakMode,
     defaultOfferLine: IO_DEFAULT_OFFER_LINE,
-    routeOutcomeLine: aftersignRouteOutcomeLine,
+    routeOutcomeLine: (routeRisk, lastAction) =>
+      aftersignRouteOutcomeLine(routeRisk, lastAction, state.delivery.id),
     deliveryCompleteLine: aftersignDeliveryCompleteLine,
     continueBeats: buildIoContinueBeats,
     memoryResponseLines: ioMemoryResponseLinesFor,

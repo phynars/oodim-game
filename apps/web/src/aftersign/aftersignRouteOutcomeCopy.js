@@ -19,6 +19,7 @@
 
 const ROUTE_OUTCOME_LINES = Object.freeze({
   safe: "You chose the lit stair and kept to its light. It saw you home. The ledger marks you careful.",
+  redTagLongWay: "You chose the long way — past the kiosk. It saw you home. The ledger marks you careful.",
   // #2179: the `fast` class covers BOTH "Cut past the bell rope" and
   // "Carry the fragile packet" (see aftersignPacketRecallCopy.js #2164),
   // and this line is keyed on the class alone. It must name no specific
@@ -45,15 +46,21 @@ const ROUTE_OUTCOME_LINES = Object.freeze({
  * @param {unknown} routeRisk route class token: "safe" | "fast" | "failed"
  * @param {unknown} [lastAction] the specific action id that recorded the run
  *   (e.g. "take-the-shortcut" | "carry-a-fragile-packet" | "take-the-long-way")
+ * @param {unknown} [deliveryId] the delivery whose route outcome is rendered
  * @returns {string | null}
  */
-export function aftersignRouteOutcomeLine(routeRisk, lastAction) {
+export function aftersignRouteOutcomeLine(routeRisk, lastAction, deliveryId) {
   if (typeof routeRisk !== "string") return null;
   // #2179: fragile-packet runs record `routeRisk === "fast"` but a distinct
   // action id — speak the fragile line so Io never credits the player with
   // the shortcut they didn't take.
   if (routeRisk === "fast" && lastAction === "carry-a-fragile-packet") {
     return ROUTE_OUTCOME_LINES.fragile;
+  }
+  // The red-tag job reuses the safe route token and action id, but its
+  // authored label is distinct from the blue packet's lit stair.
+  if (routeRisk === "safe" && lastAction === "take-the-long-way" && deliveryId === "red-tag") {
+    return ROUTE_OUTCOME_LINES.redTagLongWay;
   }
   // `fragile` is reachable ONLY via the (fast, carry-a-fragile-packet) axis
   // above. A raw "fragile" route token is not an accepted class — return
