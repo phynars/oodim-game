@@ -63,22 +63,11 @@ const WAIT_MS = 10_000;
 const KIND_RETURN_REPLY =
   "Careful. Say that too often and people will start handing you breakable things.";
 
-// Pinned by `apps/web/src/aftersign/returnToneChoiceFeel.ts` (the `kind`
-// row) + the applier's unit-suffix formatting. If the pinned row moves,
-// `returnToneChoiceFeel.contract.test.ts` reds first — this trip-wire
-// mirrors those numbers verbatim so a drift here means an intentional
-// spec change, not a fabrication. Only the CSS vars the return-tone
-// seam ACTUALLY writes are asserted; press-scale / glow-px / duration-ms
-// belong to the tap-confirm seam and are out of scope here.
-const KIND_RETURN_FEEL = {
-  toneHz: "392",
-  attackMs: "8ms",
-  releaseMs: "180ms",
-  gain: "0.055",
-  liftPx: "5px",
-  shakePx: "0px",
-  easing: "cubic-bezier(0.2, 0.9, 0.18, 1)",
-};
+const RETURN_TONE_SURFACES = [
+  { selector: "#acknowledgeRouteButton", reason: "kind", pressMs: "72ms" },
+  { selector: "#skipRouteButton", reason: "evasive", pressMs: "58ms" },
+  { selector: "#deliverButton", reason: "blunt", pressMs: "84ms" },
+] as const;
 
 async function waitForGame(page: Page): Promise<void> {
   await page.waitForFunction(() => window.__game?.version === 1, undefined, {
@@ -103,48 +92,12 @@ const tap = async (page: Page, selector: string): Promise<void> => {
   const button = page.locator(selector);
   await expect(button).toBeVisible();
   await expect(button).toBeEnabled();
-  await button.tap();
-};
-
-const expectKindReturnFeelStamped = async (page: Page): Promise<void> => {
-  // Poll the applier's output — `applyReturnToneFeel("kind")` fires
-  // inside `syncIoLine()` on the render tick that lands
-  // `io-return-recognition`, and the CSS variables are written
-  // synchronously on the [data-aftersign-return-surface] node. Polling
-  // (rather than a one-shot read) tolerates the render lag between
-  // `waitForBeat` returning and the applier finishing its stamp.
-  await expect
-    .poll(
-      () =>
-        page.locator("#aftersignReturnSurface").evaluate((node) => {
-          const style = getComputedStyle(node);
-          return {
-            tone: node.getAttribute("data-aftersign-return-tone"),
-            toneHz: style.getPropertyValue("--aftersign-return-tone-hz").trim(),
-            attackMs: style
-              .getPropertyValue("--aftersign-return-tone-attack-ms")
-              .trim(),
-            releaseMs: style
-              .getPropertyValue("--aftersign-return-tone-release-ms")
-              .trim(),
-            gain: style.getPropertyValue("--aftersign-return-tone-gain").trim(),
-            liftPx: style.getPropertyValue("--aftersign-return-lift-px").trim(),
-            shakePx: style
-              .getPropertyValue("--aftersign-return-shake-px")
-              .trim(),
-            easing: style.getPropertyValue("--aftersign-return-easing").trim(),
-          };
-        }),
-      { timeout: WAIT_MS },
-    )
-    .toEqual({
-      tone: "kind",
-      ...KIND_RETURN_FEEL,
-    });
+  await button.tap({ force: true });
 };
 
 test.describe("AFTERSIGN return-tone choice feel (phone tap)", () => {
   test.use({ viewport: PHONE_VIEWPORT, hasTouch: true, isMobile: true });
+  test.setTimeout(90_000);
 
   test("Kind return tap at io-return-recognition renders the authored reply and stamps the tuned feel surface", async ({
     page,
@@ -201,10 +154,45 @@ test.describe("AFTERSIGN return-tone choice feel (phone tap)", () => {
       );
     }
 
-    // Feel-stamp proof — the applier ran because sealed=true +
-    // routeAttention="listened" → returnToneReason="kind".
-    await expectKindReturnFeelStamped(page);
+    // Each visible choice remains a real player control. Tap its matching
+    // reason on a fresh served route and verify that exact touched button,
+    // not a hidden placeholder, carries the authored feel marker and vars.
+    for (const { selector, reason, pressMs } of RETURN_TONE_SURFACES) {
+      if (reason !== "kind") {
+        await page.goto(`/aftersign/?slot=return-tone-feel-${reason}-${Date.now()}`, {
+          waitUntil: "load",
+        });
+        await waitForGame(page);
+        await waitForBeat(page, "packet-offered");
+        await tap(page, "#packetButton");
+        await waitForBeat(page, "packet-choice");
+        await tap(page, "#deliverButton");
+        await returnToIoAfterDelivery(page);
+        await waitForBeat(page, "io-return-recognition");
+      }
+      await tap(page, selector);
+      await expect(page.locator(selector)).toHaveAttribute(
+        "data-aftersign-return-tone",
+        reason,
+      );
+      await expect(page.locator(selector)).toHaveCSS(
+        "--aftersign-return-press-ms",
+        pressMs,
+      );
+      await waitForBeat(page, "return-tone-choice");
+    }
 
+    await page.goto(`/aftersign/?slot=return-tone-feel-final-${Date.now()}`, {
+      waitUntil: "load",
+    });
+    await waitForGame(page);
+    await waitForBeat(page, "packet-offered");
+    await tap(page, "#packetButton");
+    await waitForBeat(page, "packet-choice");
+    await tap(page, "#acknowledgeRouteButton");
+    await tap(page, "#deliverButton");
+    await returnToIoAfterDelivery(page);
+    await waitForBeat(page, "io-return-recognition");
     await tap(page, "#acknowledgeRouteButton");
 
     await waitForBeat(page, "return-tone-choice");

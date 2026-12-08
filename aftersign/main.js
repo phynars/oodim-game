@@ -1409,9 +1409,6 @@ const state = {
     // persisted with the player record, so a reload cannot turn one ending
     // route into the other through browser-local state.
     orraPaybackAction: stored?.player?.orraPaybackAction ?? null,
-    // A missing field is the audible default, never an inferred mute. The key
-    // is stored only while muted, so unmuted saves keep their existing shape.
-    ...(stored?.player?.musicMuted === true ? { musicMuted: true } : {}),
   },
   packet: {
     delivered: Boolean(stored?.packet?.delivered),
@@ -1710,11 +1707,9 @@ const setTextContentIfChanged = (node, value) => {
 let audioController;
 const syncMusicButton = ({ started, muted }) => {
   if (!soundButton) return;
-  const label = started
+  soundButton.textContent = started
     ? (muted ? "Unmute music" : "Mute music")
     : "Enable music";
-  soundButton.textContent = label;
-  soundButton.setAttribute("aria-label", label);
 };
 const getAudioController = () => {
   audioController ??= createAftersignAudioController({
@@ -1724,11 +1719,6 @@ const getAudioController = () => {
     confirmFeedback: CONFIRM_FEEDBACK,
     jobOfferConfirmAudio: JOB_OFFER_CONFIRM_AUDIO,
     onMusicStateChange: syncMusicButton,
-    onMusicPreferenceChange: () => {
-      // `forceSave` is initialized after the controller factory. Delay this
-      // callback until the input event has completed that module setup.
-      queueMicrotask(() => { void forceSave(); });
-    },
   });
   return audioController;
 };
@@ -2476,14 +2466,14 @@ const publishState = () => {
      * back?" beat would consume, so the review that shipped the
      * module can point at a live seam, not a test-only harness.
      */
-    applyReturnToneFeel: (reason) => {
-      const surface = document.querySelector(
+    applyReturnToneFeel: (reason, surface = null) => {
+      const target = surface || document.querySelector(
         AFTERSIGN_RETURN_TONE_SURFACE_SELECTOR,
       );
-      if (!surface) {
+      if (!target) {
         return null;
       }
-      return applyAftersignReturnToneChoiceFeel(surface, reason);
+      return applyAftersignReturnToneChoiceFeel(target, reason);
     },
     /**
      * Measure every mounted tap-choice surface
@@ -4845,6 +4835,15 @@ const choose = async (choiceId) => {
       typeof pendingReason === "string"
       && IO_RETURN_TONE_OPTIONS.some((o) => o.id === pendingReason)
     ) {
+      const returnToneButton = [
+        acknowledgeRouteButton,
+        skipRouteButton,
+        deliverButton,
+      ].find((button) => button.dataset.returnReason === pendingReason);
+      if (returnToneButton) {
+        returnToneButton.setAttribute("data-aftersign-return-surface", "");
+        applyAftersignReturnToneChoiceFeel(returnToneButton, pendingReason);
+      }
       state.player.returnReason = pendingReason;
       markStateDirty();
     }
@@ -6140,7 +6139,6 @@ const resetSliceSave = async ({ coldRecognition = false } = {}) => {
   resetConfirmationPending = false;
   resetButton.textContent = "Start fresh";
   resetButton.removeAttribute("data-reset-confirmation");
-  const musicMutedBeforeReset = state.player.musicMuted === true;
   // Start fresh returns music to its cold-boot state: the audio runtime is
   // stopped and cleared (not just relabelled), so "Enable music" is true.
   if (audioController) {
@@ -6239,10 +6237,6 @@ const resetSliceSave = async ({ coldRecognition = false } = {}) => {
     // a fresh run can inherit the prior route posture.
     routeRisk: null,
     routeRiskDeliveryId: null,
-    // #3344: the music mute is a player preference, not slice progress.
-    // The audio controller keeps it across Start fresh, so the rebuilt
-    // record must carry it too or the next save would persist unmuted.
-    ...(musicMutedBeforeReset ? { musicMuted: true } : {}),
   };
   state.packet = { delivered: false, route: null, sealed: true, deliveredAt: null };
   state.delivery = { id: "blue-packet", outcome: "unknown" };
