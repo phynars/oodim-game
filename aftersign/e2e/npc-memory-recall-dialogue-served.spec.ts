@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
+import { performPacketGesture } from "./helpers/packetGesture";
 
 // Tap-driven proof that `findAftersignNpcMemoryRecallLine` — the
 // module PR #1343 landed — reaches the shipped `#line` DOM element
@@ -97,8 +98,9 @@ test.describe("AFTERSIGN NPC memory recall dialogue — served surface consumer"
     });
     await waitForGame(page);
 
-    // Default posture keeps the packet sealed — the flagship's
-    // canonical "kept it sealed" fork. No packetButton tap.
+    // #3348: "Still sealed." recalls a deliberate keep-sealed choice, so
+    // the player keeps the seal with a short tap on the visible packet.
+    await performPacketGesture(page, "sealed", WAIT_MS);
     const nextJob = await walkToNextJob(page);
     expect(nextJob.packet?.sealed).toBe(true);
 

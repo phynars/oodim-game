@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { performPacketGesture } from "./helpers/packetGesture";
 
 const PHONE_VIEWPORT = { width: 390, height: 844 };
 const WAIT_MS = 60_000;
@@ -48,6 +49,9 @@ test("a fresh session with the same durable identity receives Io's prior exchang
 
   await page.goto(url, { waitUntil: "load" });
   await waitForReady(page);
+  // #3348: a sealed-packet memory records a deliberate choice, so the player
+  // keeps the packet sealed on the visible packet control before delivering.
+  await performPacketGesture(page, "sealed", WAIT_MS);
   await expect(page.locator("#deliverButton")).toBeVisible();
   await page.locator("#deliverButton").tap();
   await expect.poll(async () => (await snapshot(page)).npcs.io.memory.length, { timeout: WAIT_MS }).toBeGreaterThan(0);
