@@ -41,6 +41,26 @@ test.describe("packet-choice layout and route-memory feedback", () => {
     });
   }
 
+  // #3370: Io's packet-choice line must answer the route fork the player
+  // tapped instead of repeating the packet line.
+  const forkReplies = [
+    { button: "#acknowledgeRouteButton", label: "I listened", reply: /^You listened\./ },
+    { button: "#skipRouteButton", label: "I ran early", reply: /^You ran early\./ },
+  ];
+  for (const fork of forkReplies) {
+    test(`Io answers the "${fork.label}" route choice`, async ({ page }) => {
+      await playToPacketChoice(page, `route-fork-io-${fork.label.replace(/\s+/g, "-")}`);
+      const ioLine = page.locator("#line");
+      await expect(ioLine).toHaveText(
+        "Good. Some doors only open for people who can carry a secret without looking inside.",
+      );
+      const button = page.locator(fork.button);
+      await expect(button).toHaveText(fork.label);
+      await button.click();
+      await expect(ioLine).toHaveText(fork.reply);
+    });
+  }
+
   test("names the selected route-memory choice after a visible tap", async ({ page }) => {
     await playToPacketChoice(page, "route-memory-feedback");
 
