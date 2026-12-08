@@ -5,16 +5,16 @@ import { createAftersignMusicLayer } from "./music-layer.js";
 export const createAftersignAudioController = ({
   state, markStateDirty, publishState, confirmFeedback, jobOfferConfirmAudio,
   onMusicStateChange = () => {},
+  onMusicPreferenceChange = () => {},
 }) => {
   let audioContext;
   let impactBurstChirpGain;
   let rainFilter;
   let kioskHum;
   let musicLayer;
-  // A Start fresh resets the current playback voice, not the player's sound
-  // preference. The next gesture may recreate that voice, so retain its mute
-  // selection separately from the transient layer state.
-  let musicMutedByPlayer = false;
+  // The mute choice belongs to the durable player record, while layers are
+  // transient voices recreated after reloads and Start fresh.
+  let musicMutedByPlayer = state.player.musicMuted === true;
 
   const stamp = (cue) => {
     state._runtime.audio.lastCue = cue;
@@ -108,14 +108,22 @@ export const createAftersignAudioController = ({
   // The visible "Enable music" control is an explicit request for audible
   // music, so it clears a remembered mute. Incidental unlocking gestures
   // (job offer, deliver) go through enableAudio and keep the player's mute.
+  const setMusicMutedPreference = (muted) => {
+    musicMutedByPlayer = muted;
+    if (muted) state.player.musicMuted = true;
+    else delete state.player.musicMuted;
+    markStateDirty();
+    publishState();
+    void onMusicPreferenceChange(muted);
+  };
   const enableMusic = async () => {
-    musicMutedByPlayer = false;
+    setMusicMutedPreference(false);
     return enableAudio();
   };
   const toggleMusic = async () => {
     if (!(await enableAudio()) || !musicLayer) return false;
     musicLayer.setMuted(!musicLayer.muted);
-    musicMutedByPlayer = musicLayer.muted;
+    setMusicMutedPreference(musicLayer.muted);
     state._runtime.audio.musicMuted = musicLayer.muted;
     state._runtime.audio.musicState = musicLayer.muted ? "muted" : "playing";
     markStateDirty();
