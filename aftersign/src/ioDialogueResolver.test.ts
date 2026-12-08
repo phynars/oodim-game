@@ -64,6 +64,20 @@ export async function runIoDialogueResolverChecks(): Promise<void> {
     "You opened it. The route still glows, but now the city knows curiosity got there first.",
     "packet-choice opened",
   );
+  // #3370: the route fork must change Io's reply, not repeat the packet line.
+  const listened = base({ beat: "packet-choice" });
+  listened.player = { ...listened.player, secondAction: "done" };
+  const ranEarly = base({ beat: "packet-choice" });
+  ranEarly.player = { ...ranEarly.player, secondAction: "skipped" };
+  const listenedLine = resolveIoDialogue(listened);
+  const ranEarlyLine = resolveIoDialogue(ranEarly);
+  const packetLine = "Good. Some doors only open for people who can carry a secret without looking inside.";
+  if (listenedLine === packetLine || !String(listenedLine).startsWith("You listened")) {
+    throw new Error(`packet-choice after I listened: got ${JSON.stringify(listenedLine)}`);
+  }
+  if (ranEarlyLine === packetLine || !String(ranEarlyLine).startsWith("You ran early")) {
+    throw new Error(`packet-choice after I ran early: got ${JSON.stringify(ranEarlyLine)}`);
+  }
   const routed = base({ beat: "packet-delivered" });
   routed.player = { ...routed.player, routeRisk: { succeeded: true, lastRoute: "shortcut", lastAction: "run" } };
   assertEqual(resolveIoDialogue(routed), "ROUTE:shortcut:run", "packet-delivered route line");
