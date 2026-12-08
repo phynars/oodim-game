@@ -38,7 +38,8 @@ const firstDelivery = (reason: ReturnReason): RouteStep[] => [
   beat("io-next-job"),
 ];
 
-const toBellArchive = (reason: ReturnReason, maud: MaudChoice): RouteStep[] => [
+// The night transfer delivered and back at Io: "Carry the name" is offered.
+const toBellArchiveOffer = (reason: ReturnReason): RouteStep[] => [
   ...firstDelivery(reason),
   choice("accept-second-packet"),
   choice("deliver-packet"),
@@ -51,6 +52,10 @@ const toBellArchive = (reason: ReturnReason, maud: MaudChoice): RouteStep[] => [
   beat("packet-delivered"),
   choice("return-to-io"),
   beat("io-return-recognition"),
+];
+
+const toBellArchive = (reason: ReturnReason, maud: MaudChoice): RouteStep[] => [
+  ...toBellArchiveOffer(reason),
   tap('button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])'),
   tap(`button[data-maud-name-choice="${maud}"]`),
   see('[data-ending-id^="maud-bell-archive"]'),
@@ -149,6 +154,17 @@ export const redTagReturn = (reason: ReturnReason): Route => ({
   steps: toRedTagReturn(reason),
 });
 
+/** Episode 1, the night transfer is delivered and Io offers "Carry the name". */
+export const bellArchiveOffer = (reason: ReturnReason): Route => ({
+  name: `e1-bell-archive-offer--${reason}`,
+  // The `see` lives here, not in toBellArchiveOffer, so routes built on
+  // toBellArchive keep their recorded stepsHash.
+  steps: [
+    ...toBellArchiveOffer(reason),
+    see('button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])'),
+  ],
+});
+
 /** Episode 1, the Unlit Door is open and its three choices are on screen. */
 export const doorChoices = (reason: ReturnReason, maud: MaudChoice): Route => ({
   name: `e1-door--${reason}--${maud}`,
@@ -193,6 +209,7 @@ export const USED_ROUTES: Route[] = [
   nextJob("evasive"),
   nextJob("blunt"),
   redTagReturn("kind"),
+  bellArchiveOffer("blunt"),
   doorChoices("kind", "remembered-name"),
   beginEpisodeTwo("blunt", "archive-decoy", "keep-official-record"),
   episodeTwoJob("kind", "remembered-name", "keep-official-record"),

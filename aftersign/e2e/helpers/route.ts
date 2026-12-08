@@ -225,7 +225,11 @@ export function comparableState(
   id: { player: string; slot: string } | null,
 ): string {
   const swapped = id ? swap(state, id, { player: PLAYER, slot: SLOT }) : state;
-  return JSON.stringify(swapped, null, 1).replace(ISO_TIME, "{{time}}");
+  // `save.save.dirty` is masked: a route that ends just after a delivery races
+  // the 1180 ms auto-advance persist for it, and every restore resets it to
+  // false (aftersign/main.js boot and load), so it never changes a seeded run.
+  return JSON.stringify(swapped, (key, value) => (key === "dirty" && typeof value === "boolean" ? "{{dirty}}" : value), 1)
+    .replace(ISO_TIME, "{{time}}");
 }
 
 /** Opens the URL and taps every step; records nothing. */
