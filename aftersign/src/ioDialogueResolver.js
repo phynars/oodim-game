@@ -37,6 +37,16 @@ export const resolveIoDialogue = ({
     return returningBootLine;
   }
   if (beat === "packet-choice") {
+    // #3370: once the player picks "I listened" / "I ran early", Io must
+    // answer that choice; repeating the packet line read as "nothing
+    // happened" to a blind phone player. Values: SECOND_ACTION in
+    // memoryFacts.js ("done" / "skipped").
+    if (player?.secondAction === "done") {
+      return "You listened. The kiosk will remember a courier who heard it out — that kind of patience opens doors later.";
+    }
+    if (player?.secondAction === "skipped") {
+      return "You ran early. Faster, sure — but the kiosk won't vouch for a courier who didn't stop to listen.";
+    }
     return packet.sealed
       ? "Good. Some doors only open for people who can carry a secret without looking inside."
       : "You opened it. The route still glows, but now the city knows curiosity got there first.";
