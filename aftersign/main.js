@@ -1932,15 +1932,17 @@ const lineForBeat = () => {
 
 const memoryFacts = () => {
   const outcome = state.packet.sealed ? "sealed" : "opened";
+  // A packet outcome is a record of a deliberate blue-packet choice. A fresh
+  // packet defaults to sealed, which must not be mistaken for that choice.
+  const firstPacketInteracted = state.story.firstPacketInteracted === true;
   // A route-attention fact is a record of a deliberate kiosk choice.
   // Absence of that tap must not be normalized into an "I ran early"
   // confession: the skipped fact is valid only when the player chose it.
   const secondAction = state.player.secondAction;
   return {
-    packetOutcomeFact: buildPacketOutcomeMemoryFact({
-      outcome,
-      sessionId,
-    }),
+    packetOutcomeFact: firstPacketInteracted
+      ? buildPacketOutcomeMemoryFact({ outcome, sessionId })
+      : null,
     secondActionFact: secondAction === SECOND_ACTION.DONE || secondAction === SECOND_ACTION.SKIPPED
       ? buildSecondActionMemoryFact({ secondAction, sessionId })
       : null,
@@ -5133,7 +5135,9 @@ const choose = async (choiceId) => {
 };
 
 const advance = async () => {
-  if (state.packet.delivered && state.npcs.io.memory.length > 0) {
+  // An untouched first packet has no delivery-outcome memory, but the visible
+  // Return to Io control must still reach the no-choice recognition beat.
+  if (state.packet.delivered) {
     markStateDirty();
     // #1113: the RETURN recognition beat carries the full feel envelope
     // (glow/DOM feedback/impact burst) — a returning session must FEEL
