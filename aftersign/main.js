@@ -3978,7 +3978,6 @@ const renderText = () => {
       button.style.backgroundColor = "";
       button.style.borderColor = "";
     }
-    setTextContentIfChanged(routeChoiceLabel, "How do you return to Io?");
     setTextContentIfChanged(acknowledgeRouteButton, "Kind return");
     setTextContentIfChanged(skipRouteButton, "Evasive return");
     setTextContentIfChanged(deliverButton, "Blunt return");
@@ -6141,6 +6140,7 @@ const resetSliceSave = async ({ coldRecognition = false } = {}) => {
   resetConfirmationPending = false;
   resetButton.textContent = "Start fresh";
   resetButton.removeAttribute("data-reset-confirmation");
+  const musicMutedBeforeReset = state.player.musicMuted === true;
   // Start fresh returns music to its cold-boot state: the audio runtime is
   // stopped and cleared (not just relabelled), so "Enable music" is true.
   if (audioController) {
@@ -6239,6 +6239,10 @@ const resetSliceSave = async ({ coldRecognition = false } = {}) => {
     // a fresh run can inherit the prior route posture.
     routeRisk: null,
     routeRiskDeliveryId: null,
+    // #3344: the music mute is a player preference, not slice progress.
+    // The audio controller keeps it across Start fresh, so the rebuilt
+    // record must carry it too or the next save would persist unmuted.
+    ...(musicMutedBeforeReset ? { musicMuted: true } : {}),
   };
   state.packet = { delivered: false, route: null, sealed: true, deliveredAt: null };
   state.delivery = { id: "blue-packet", outcome: "unknown" };

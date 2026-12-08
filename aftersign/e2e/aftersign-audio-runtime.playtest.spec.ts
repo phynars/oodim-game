@@ -74,6 +74,38 @@ test.describe("AFTERSIGN served audio", () => {
     await expect(reset).toHaveText("Start fresh");
     await expect(page.locator("#soundButton")).toHaveText("Enable music");
 
+    const savedBeforeDelivery = await page.evaluate(() => window.__game?.save?.lastPersistedAt ?? null);
+    await tapVisible(page.locator("#packetButton"));
+    await tapVisible(page.locator("#deliverButton"));
+    await expect.poll(async () => (await audio(page)).musicStarted, { timeout: STEP_WAIT_MS }).toBe(true);
+    await expect.poll(async () => (await audio(page)).musicMuted, { timeout: STEP_WAIT_MS }).toBe(true);
+    await expect(page.locator("#soundButton")).toHaveText("Unmute music");
+
+    // The delivery wrote a fresh save; it must still carry the mute so a
+    // reload after Start fresh does not turn music back on (#3344).
+    await expect.poll(
+      () => page.evaluate(() => window.__game?.player?.musicMuted),
+      { timeout: STEP_WAIT_MS },
+    ).toBe(true);
+    // Delivery persists with `dirty: true`, so wait for a save stamp newer
+    // than the pre-delivery one rather than for a clean flag.
+    await page.waitForFunction(
+      (before) => {
+        const stamp = window.__game?.save?.lastPersistedAt;
+        return Boolean(stamp) && stamp !== before;
+      },
+      savedBeforeDelivery,
+      { timeout: STEP_WAIT_MS },
+    );
+    await page.reload({ waitUntil: "load" });
+    await expect.poll(
+      () => page.evaluate(() => window.__game?.player?.musicMuted),
+      { timeout: BOOT_WAIT_MS },
+    ).toBe(true);
+    const resetAfterReload = page.locator(".slice-save-controls #resetButton");
+    await tapVisible(resetAfterReload);
+    await tapVisible(resetAfterReload);
+    await expect(resetAfterReload).toHaveText("Start fresh");
     await tapVisible(page.locator("#packetButton"));
     await tapVisible(page.locator("#deliverButton"));
     await expect.poll(async () => (await audio(page)).musicStarted, { timeout: STEP_WAIT_MS }).toBe(true);
