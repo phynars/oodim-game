@@ -164,6 +164,34 @@ export function applyAftersignReturnToneChoiceFeel(
   return feel;
 }
 
+/** Every CSS custom property `applyAftersignReturnToneChoiceFeel` writes. */
+export const AFTERSIGN_RETURN_TONE_CSS_VARS = Object.freeze([
+  "--aftersign-return-press-ms",
+  "--aftersign-return-lift-px",
+  "--aftersign-return-settle-ms",
+  "--aftersign-return-easing",
+  "--aftersign-return-halo-scale",
+  "--aftersign-return-halo-fade-ms",
+  "--aftersign-return-shake-px",
+  "--aftersign-return-tone-hz",
+  "--aftersign-return-tone-attack-ms",
+  "--aftersign-return-tone-release-ms",
+  "--aftersign-return-tone-gain",
+] as const);
+
+/**
+ * Undo the applier on a reused control: remove the surface marker, the
+ * tone dataset marker, and every CSS variable, so a relabelled button
+ * at a later beat carries no lift / glow from an earlier return tone.
+ */
+export function clearAftersignReturnToneChoiceFeel(element: HTMLElement): void {
+  element.removeAttribute("data-aftersign-return-surface");
+  delete element.dataset.aftersignReturnTone;
+  for (const name of AFTERSIGN_RETURN_TONE_CSS_VARS) {
+    element.style.removeProperty(name);
+  }
+}
+
 /**
  * Selector the harness uses to find the return-tone surface in the
  * live DOM. Exported so consumer tests and the eventual scene renderer

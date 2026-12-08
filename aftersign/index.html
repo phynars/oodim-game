@@ -249,7 +249,7 @@
            control, and recognition panel; collapse recognition timing on
            its panel, line, and HUD. Scene-transition and press selectors
            retain their dedicated reduced-motion rules above and below. */
-        [data-aftersign-return-surface],
+        button[data-aftersign-return-surface],
         button[data-aftersign-tap-confirm="armed"],
         .panel {
           transform: none !important;
@@ -263,17 +263,10 @@
         }
       }
 
-      /* Return-tone press envelope — SHIPPED CONSUMER of the 11
-         --aftersign-return-* variables (PR #1205 re-review: "zero CSS
-         rules read any --aftersign-return-* variable" — fixed here).
-         The surface is `hidden` today so no pixels move, but the
-         moment the "why did you come back?" beat un-hides it (or a
-         descendant opts into these vars), the tuned envelope is
-         already what the browser paints — no CSS work required at
-         wire-up time. Every one of the 11 CSS variables the writer
-         stamps is consulted here so a `pressMs: 72 → 73` edit
-         actually re-times the shipped surface. */
-      [data-aftersign-return-surface] {
+      /* Return-tone press envelope. The marker is stamped on the visible
+         return-tone button the player tapped, so every authored variable
+         drives paint on the actual choice control rather than a placeholder. */
+      button[data-aftersign-return-surface] {
         transform: translateY(0) scale(var(--aftersign-return-halo-scale, 1));
         transition:
           transform var(--aftersign-return-press-ms, 0ms) var(--aftersign-return-easing, linear),
@@ -284,7 +277,7 @@
           blur(calc(var(--aftersign-return-shake-px, 0px) * 0.25))
           brightness(calc(1 + var(--aftersign-return-tone-gain, 0) * 4));
       }
-      [data-aftersign-return-surface][data-aftersign-return-tone] {
+      button[data-aftersign-return-surface][data-aftersign-return-tone] {
         /* Lift + settle + tone envelope: the y-offset uses the tuned
            lift-px (up), and the shake-px drives a subtle x-jitter via
            box-shadow spread so blunt (2px) and evasive (1.5px) reads
@@ -1423,20 +1416,6 @@
          near-collision made `document.getElementById()` a
          readability trap). -->
     <div id="recognitionImpactBurst" class="impact-burst" aria-hidden="true"></div>
-    <!--
-      Return-tone feel surface. Stamped by main.js ::
-      window.__game.applyReturnToneFeel(reason) — writes the 11 CSS
-      variables + dataset marker authored by
-      apps/web/src/aftersign/returnToneChoiceFeel.ts onto this element
-      so the eventual "why did you come back?" beat can drive its press
-      envelope from ONE tuned table (kind/evasive/blunt).
-      `hidden` here keeps the node out of the layout tree until the beat
-      wires visible chrome to the same [data-aftersign-return-surface]
-      selector; the CSS variables land on the node regardless of the
-      hidden attribute (they're consulted by any descendant styling
-      that opts into them later).
-    -->
-    <div id="aftersignReturnSurface" data-aftersign-return-surface hidden aria-hidden="true"></div>
     <!--
       Scene-transition juice mount point (see
       apps/web/src/aftersign/aftersignSceneTransitionFeel.ts).

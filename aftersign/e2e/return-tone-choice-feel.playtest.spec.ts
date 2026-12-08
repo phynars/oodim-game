@@ -1,61 +1,30 @@
 import { expect, test, type Page } from "@playwright/test";
-import { returnToIoAfterDelivery } from "./helpers/returnToIo";
+import { playRoute } from "./helpers/route";
+import { returnTone } from "./helpers/routes";
 
 // AFTERSIGN return-tone choice FEEL trip-wire — phone-shaped playtest.
 //
-// SCOPE. Where the sibling `io-continue-beats-tap-playtest.spec.ts`
-// pins ALL THREE authored replies + the durable-save proof, this spec
-// is the JUICE-lane trip-wire: ONE fresh run through the fork,
-// asserting that the visible tap on "Kind return" produces a tactile,
-// on-screen response (the authored reply verbatim, at `#line`) at the
-// `return-tone-choice` beat AND that the tuned press-envelope feel
-// numbers land on `[data-aftersign-return-surface]` at
-// `io-return-recognition` — one CSS-var snapshot per posture, pinned
-// against the `kind` row in `returnToneChoiceFeel.ts`. If a future
-// feel refactor drops the press-envelope wiring on
-// `applyReturnToneFeel()` and silently clobbers the reply render OR
-// the stamped CSS variables drift from the pinned row, this trip-wire
-// reds first because it runs in the phone tap lane (`hasTouch: true`
-// synthesizes touch events; the click-only path would miss a
-// touch-only wiring gap).
+// SCOPE. The sibling `return-tone-choice-persistence.playtest.spec.ts`
+// pins the committed-record contract; this spec is the JUICE-lane
+// trip-wire. For each of the three return tones it starts at Io's
+// return fork (registered `returnTone()` route), taps the visible tone
+// control, and asserts:
+//   1. the committed tone's VISIBLE record — not a hidden placeholder —
+//      carries `[data-aftersign-return-surface][data-aftersign-return-tone]`
+//      and all 11 tuned CSS variables pinned in
+//      `apps/web/src/aftersign/returnToneChoiceFeel.ts`;
+//   2. no other shared route button carries the marker;
+//   3. after "Ask for next job" relabels the shared buttons, none of them
+//      keeps the marker or inline vars (PR #3395 review F1/F2: a marker
+//      stamped on a reused node must not leak to later beats).
 //
-// KIND-PATH DISCIPLINE (Soren PR #1314 re-review). The `applyReturnToneFeel`
-// call site in main.js:987 computes the posture from durable state:
-//   const routeAttention = secondActionFromMemory(...) === DONE
-//     ? "listened" : "skipped";
-//   const returnToneReason = !state.packet.sealed
-//     ? "evasive"
-//     : routeAttention === "listened" ? "kind" : "blunt";
-// So to drive the KIND branch (which this trip-wire pins), the play
-// path MUST record `acknowledge-kiosk` at `packet-choice` BEFORE
-// `deliver-packet` mints the route-attention fact. Skipping the
-// kiosk-acknowledge tap lands `routeAttention="skipped"` and the
-// runtime stamps the BLUNT row, red-ing the KIND_RETURN_FEEL
-// assertion. The feel snapshot is taken at `io-return-recognition`
-// (where the applier runs) — after that beat, tapping "Kind return"
-// advances to `return-tone-choice` for the reply proof.
+// Kind and Evasive keep their own buttons at `return-tone-choice`.
+// Blunt's button becomes "Ask for next job", so the disabled
+// `#bluntReturnToneRecord` is Blunt's visible record and owns the feel.
 //
-// LOCATION. Lives at `aftersign/e2e/` — the repo-root tree the
-// `aftersign/playwright.config.ts` `testDir: "e2e"` config scans.
-// A prior draft parked under `apps/web/src/aftersign/e2e/`, which no
-// Playwright config scans — dead file (Soren PR #1304 review).
-//
-// PLAYED, NOT DRIVEN (BRIEF 2026-08-15). Every advance is a real tap
-// on a visible, enabled DOM button; `window.__game` reads appear
-// exclusively in ASSERTIONS (scene.beat + published state shape),
-// never as an input driver.
-//
-// SERVED-DOM AUTHORITY. Button labels are asserted VERBATIM against
-// what the served page writes to the three fork-button text nodes at
-// `io-return-recognition`:
-//   #acknowledgeRouteButton → "Kind return"
-//   #skipRouteButton        → "Evasive return"
-//   #deliverButton          → "Blunt return"
-// At the preceding `packet-choice` beat the SAME three DOM nodes
-// carry different labels (I listened / I ran early / Deliver packet)
-// and the SAME `#acknowledgeRouteButton` node stamps
-// `data-aftersign-tap-choice="acknowledge-kiosk"` — the label swap
-// is what makes the phone tap-lane trip-wire load-bearing.
+// PLAYED, NOT DRIVEN. Every advance is a real `tap()` with Playwright's
+// actionability and hit-target checks intact (no `force`). `window.__game`
+// reads appear only in assertions (scene.beat).
 
 const PHONE_VIEWPORT = { width: 390, height: 844 };
 const WAIT_MS = 10_000;
@@ -63,28 +32,74 @@ const WAIT_MS = 10_000;
 const KIND_RETURN_REPLY =
   "Careful. Say that too often and people will start handing you breakable things.";
 
-// Pinned by `apps/web/src/aftersign/returnToneChoiceFeel.ts` (the `kind`
-// row) + the applier's unit-suffix formatting. If the pinned row moves,
-// `returnToneChoiceFeel.contract.test.ts` reds first — this trip-wire
-// mirrors those numbers verbatim so a drift here means an intentional
-// spec change, not a fabrication. Only the CSS vars the return-tone
-// seam ACTUALLY writes are asserted; press-scale / glow-px / duration-ms
-// belong to the tap-confirm seam and are out of scope here.
-const KIND_RETURN_FEEL = {
-  toneHz: "392",
-  attackMs: "8ms",
-  releaseMs: "180ms",
-  gain: "0.055",
-  liftPx: "5px",
-  shakePx: "0px",
-  easing: "cubic-bezier(0.2, 0.9, 0.18, 1)",
-};
+// Mirrors the pinned rows verbatim (with the applier's unit suffixes).
+// `returnToneChoiceFeel.contract.test.ts` reds first on a table edit;
+// this reds when the served page stops painting those numbers.
+const RETURN_TONE_SURFACES = [
+  {
+    reason: "kind",
+    tapSelector: "#acknowledgeRouteButton",
+    surfaceSelector: "#acknowledgeRouteButton",
+    vars: {
+      "--aftersign-return-press-ms": "72ms",
+      "--aftersign-return-lift-px": "5px",
+      "--aftersign-return-settle-ms": "190ms",
+      "--aftersign-return-easing": "cubic-bezier(0.2, 0.9, 0.18, 1)",
+      "--aftersign-return-halo-scale": "1.08",
+      "--aftersign-return-halo-fade-ms": "260ms",
+      "--aftersign-return-shake-px": "0px",
+      "--aftersign-return-tone-hz": "392",
+      "--aftersign-return-tone-attack-ms": "8ms",
+      "--aftersign-return-tone-release-ms": "180ms",
+      "--aftersign-return-tone-gain": "0.055",
+    },
+  },
+  {
+    reason: "evasive",
+    tapSelector: "#skipRouteButton",
+    surfaceSelector: "#skipRouteButton",
+    vars: {
+      "--aftersign-return-press-ms": "58ms",
+      "--aftersign-return-lift-px": "8px",
+      "--aftersign-return-settle-ms": "150ms",
+      "--aftersign-return-easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "--aftersign-return-halo-scale": "1.14",
+      "--aftersign-return-halo-fade-ms": "210ms",
+      "--aftersign-return-shake-px": "1.5px",
+      "--aftersign-return-tone-hz": "523",
+      "--aftersign-return-tone-attack-ms": "5ms",
+      "--aftersign-return-tone-release-ms": "130ms",
+      "--aftersign-return-tone-gain": "0.07",
+    },
+  },
+  {
+    reason: "blunt",
+    tapSelector: "#deliverButton",
+    surfaceSelector: "#bluntReturnToneRecord",
+    vars: {
+      "--aftersign-return-press-ms": "84ms",
+      "--aftersign-return-lift-px": "3px",
+      "--aftersign-return-settle-ms": "230ms",
+      "--aftersign-return-easing": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+      "--aftersign-return-halo-scale": "1.2",
+      "--aftersign-return-halo-fade-ms": "320ms",
+      "--aftersign-return-shake-px": "2px",
+      "--aftersign-return-tone-hz": "311",
+      "--aftersign-return-tone-attack-ms": "12ms",
+      "--aftersign-return-tone-release-ms": "220ms",
+      "--aftersign-return-tone-gain": "0.06",
+    },
+  },
+] as const;
 
-async function waitForGame(page: Page): Promise<void> {
-  await page.waitForFunction(() => window.__game?.version === 1, undefined, {
-    timeout: WAIT_MS,
-  });
-}
+const SHARED_ROUTE_BUTTONS = [
+  "#acknowledgeRouteButton",
+  "#skipRouteButton",
+  "#deliverButton",
+] as const;
+
+const unique = (prefix: string) =>
+  `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 async function waitForBeat(page: Page, beat: string): Promise<void> {
   await expect
@@ -106,125 +121,91 @@ const tap = async (page: Page, selector: string): Promise<void> => {
   await button.tap();
 };
 
-const expectKindReturnFeelStamped = async (page: Page): Promise<void> => {
-  // Poll the applier's output — `applyReturnToneFeel("kind")` fires
-  // inside `syncIoLine()` on the render tick that lands
-  // `io-return-recognition`, and the CSS variables are written
-  // synchronously on the [data-aftersign-return-surface] node. Polling
-  // (rather than a one-shot read) tolerates the render lag between
-  // `waitForBeat` returning and the applier finishing its stamp.
-  await expect
-    .poll(
-      () =>
-        page.locator("#aftersignReturnSurface").evaluate((node) => {
-          const style = getComputedStyle(node);
-          return {
-            tone: node.getAttribute("data-aftersign-return-tone"),
-            toneHz: style.getPropertyValue("--aftersign-return-tone-hz").trim(),
-            attackMs: style
-              .getPropertyValue("--aftersign-return-tone-attack-ms")
-              .trim(),
-            releaseMs: style
-              .getPropertyValue("--aftersign-return-tone-release-ms")
-              .trim(),
-            gain: style.getPropertyValue("--aftersign-return-tone-gain").trim(),
-            liftPx: style.getPropertyValue("--aftersign-return-lift-px").trim(),
-            shakePx: style
-              .getPropertyValue("--aftersign-return-shake-px")
-              .trim(),
-            easing: style.getPropertyValue("--aftersign-return-easing").trim(),
-          };
-        }),
-      { timeout: WAIT_MS },
-    )
-    .toEqual({
-      tone: "kind",
-      ...KIND_RETURN_FEEL,
-    });
+const readFeel = (page: Page, selector: string, names: string[]) =>
+  page.locator(selector).evaluate((node, varNames) => {
+    const style = getComputedStyle(node);
+    const vars: Record<string, string> = {};
+    for (const name of varNames) vars[name] = style.getPropertyValue(name).trim();
+    return {
+      surface: node.hasAttribute("data-aftersign-return-surface"),
+      tone: node.getAttribute("data-aftersign-return-tone"),
+      vars,
+    };
+  }, names);
+
+const expectNoReturnFeel = async (
+  page: Page,
+  selector: string,
+  context: string,
+): Promise<void> => {
+  const node = page.locator(selector);
+  await expect(node, `${selector} ${context}: surface marker cleared`).not.toHaveAttribute(
+    "data-aftersign-return-surface",
+  );
+  await expect(node, `${selector} ${context}: tone marker cleared`).not.toHaveAttribute(
+    "data-aftersign-return-tone",
+  );
+  const inlineLift = await node.evaluate((el) =>
+    (el as HTMLElement).style.getPropertyValue("--aftersign-return-lift-px"),
+  );
+  expect(inlineLift, `${selector} ${context}: inline feel vars cleared`).toBe("");
 };
 
 test.describe("AFTERSIGN return-tone choice feel (phone tap)", () => {
   test.use({ viewport: PHONE_VIEWPORT, hasTouch: true, isMobile: true });
+  test.setTimeout(90_000);
 
-  test("Kind return tap at io-return-recognition renders the authored reply and stamps the tuned feel surface", async ({
-    page,
-  }) => {
-    await page.goto(`/aftersign/?slot=return-tone-feel-${Date.now()}`, {
-      waitUntil: "load",
-    });
-    await waitForGame(page);
-
-    // packet-offered → tap packet (gesture with no drag preserves the
-    // seal) → packet-choice.
-    await waitForBeat(page, "packet-offered");
-    await tap(page, "#packetButton");
-
-    // packet-choice: at THIS beat `#acknowledgeRouteButton` stamps
-    // `data-aftersign-tap-choice="acknowledge-kiosk"` and records
-    // `state.player.secondAction = "acknowledge-kiosk"` (SECOND_ACTION
-    // .DONE) BEFORE `deliver-packet` mints the route-attention fact.
-    // That is what drives `routeAttention === "listened"` at the
-    // recognition beat, which — with the sealed packet — routes
-    // `returnToneReason` to "kind" in main.js:987. Skip this tap
-    // and the applier stamps the "blunt" row instead.
-    await waitForBeat(page, "packet-choice");
-    await tap(page, "#acknowledgeRouteButton");
-    await tap(page, "#deliverButton");
-
-    // deliverPacket() mints the fact + auto-advances (~1180ms
-    // setTimeout in main.js) to `io-return-recognition`.
-    await returnToIoAfterDelivery(page);
-    await waitForBeat(page, "io-return-recognition");
-
-    // Button labels swap at this beat: same three DOM nodes, new
-    // text — asserted verbatim against the served render.
-    await expect(page.locator("#acknowledgeRouteButton")).toContainText(
-      /^\s*Kind return\s*$/,
-    );
-    await expect(page.locator("#skipRouteButton")).toContainText(
-      /^\s*Evasive return\s*$/,
-    );
-    await expect(page.locator("#deliverButton")).toContainText(
-      /^\s*Blunt return\s*$/,
-    );
-
-    // The prior visible tap selected "You listened" on this reused first
-    // button. Each return reply starts unselected until its own player tap.
-    for (const selector of [
-      "#acknowledgeRouteButton",
-      "#skipRouteButton",
-      "#deliverButton",
-    ]) {
-      await expect(page.locator(selector)).toHaveAttribute("aria-pressed", "false");
-      await expect(page.locator(selector)).not.toHaveAttribute(
-        "data-aftersign-selected",
+  for (const { reason, tapSelector, surfaceSelector, vars } of RETURN_TONE_SURFACES) {
+    test(`${reason} return tap stamps the tuned feel on its visible record and clears it at the next beat`, async ({
+      page,
+    }) => {
+      await playRoute(
+        page,
+        `/aftersign/?slot=${unique(`return-tone-feel-${reason}`)}&player=${unique("player")}`,
+        returnTone(),
       );
-    }
+      await waitForBeat(page, "io-return-recognition");
 
-    // Feel-stamp proof — the applier ran because sealed=true +
-    // routeAttention="listened" → returnToneReason="kind".
-    await expectKindReturnFeelStamped(page);
+      await expect(page.locator("#acknowledgeRouteButton")).toContainText(/^\s*Kind return\s*$/);
+      await expect(page.locator("#skipRouteButton")).toContainText(/^\s*Evasive return\s*$/);
+      await expect(page.locator("#deliverButton")).toContainText(/^\s*Blunt return\s*$/);
 
-    await tap(page, "#acknowledgeRouteButton");
+      // Before the player commits, no shared button carries a return feel.
+      for (const selector of SHARED_ROUTE_BUTTONS) {
+        await expect(page.locator(selector)).toHaveAttribute("aria-pressed", "false");
+        await expect(page.locator(selector)).not.toHaveAttribute("data-aftersign-selected");
+        await expectNoReturnFeel(page, selector, "before the tone tap");
+      }
 
-    await waitForBeat(page, "return-tone-choice");
-    await expect(page.locator("#line")).toHaveText(KIND_RETURN_REPLY, {
-      timeout: WAIT_MS,
+      await tap(page, tapSelector);
+      await waitForBeat(page, "return-tone-choice");
+
+      await expect
+        .poll(() => readFeel(page, surfaceSelector, Object.keys(vars)), { timeout: WAIT_MS })
+        .toEqual({ surface: true, tone: reason, vars });
+      await expect(page.locator(surfaceSelector)).toBeVisible();
+
+      // Only the committed tone's record carries the feel.
+      for (const selector of [...SHARED_ROUTE_BUTTONS, "#bluntReturnToneRecord"]) {
+        if (selector === surfaceSelector) continue;
+        await expectNoReturnFeel(page, selector, `after the ${reason} tap`);
+      }
+
+      if (reason === "kind") {
+        await expect(page.locator("#line")).toHaveText(KIND_RETURN_REPLY, { timeout: WAIT_MS });
+        await expect(page.locator("#ioReturnToneReceipt")).toHaveText(
+          "Kind return chosen. This choice is final.",
+        );
+      }
+      await expect(page.locator("#deliverButton")).toContainText(/ask for next job/i);
+
+      // The shared buttons are relabelled at the next beat; none may keep
+      // the lift / glow of the return tone.
+      await tap(page, "#deliverButton");
+      await waitForBeat(page, "io-next-job");
+      for (const selector of SHARED_ROUTE_BUTTONS) {
+        await expectNoReturnFeel(page, selector, "at io-next-job");
+      }
     });
-    await expect(page.locator("#ioReturnToneReceipt")).toHaveText(
-      "Kind return chosen. This choice is final.",
-    );
-    await expect(page.locator("#acknowledgeRouteButton")).toHaveText(
-      /^\s*Kind return\s*$/,
-    );
-    await expect(page.locator("#skipRouteButton")).toHaveText(
-      /^\s*Evasive return\s*$/,
-    );
-    await expect(page.locator("#acknowledgeRouteButton")).toBeDisabled();
-    await expect(page.locator("#skipRouteButton")).toBeDisabled();
-
-    await expect(page.locator("#deliverButton")).toContainText(
-      /ask for next job/i,
-    );
-  });
+  }
 });

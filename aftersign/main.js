@@ -299,6 +299,7 @@ import {
 import {
   AFTERSIGN_RETURN_TONE_SURFACE_SELECTOR,
   applyAftersignReturnToneChoiceFeel,
+  clearAftersignReturnToneChoiceFeel,
 } from "../apps/web/src/aftersign/returnToneChoiceFeel.ts";
 // Tap-choice target feel — pinned 44px minimum on both axes for every
 // button that COMMITS a fork (packet gesture, route-memory forks,
@@ -2137,22 +2138,10 @@ const syncIoLine = () => {
     // property the harness / e2e drive means the shipped page and
     // the tests can't disagree about what "kind" means on the DOM
     // surface — the seam is proved runnable, not just defined.
-    const routeAttention =
-      secondActionFromMemory(state.npcs.io.memory) === SECOND_ACTION.DONE
-        ? "listened"
-        : "skipped";
-    const returnToneReason = !state.packet.sealed
-      ? "evasive"
-      : routeAttention === "listened"
-        ? "kind"
-        : "blunt";
-    if (
-      typeof window !== "undefined"
-      && window.__game
-      && typeof window.__game.applyReturnToneFeel === "function"
-    ) {
-      window.__game.applyReturnToneFeel(returnToneReason);
-    }
+    // PR #3395: the return-tone feel no longer lands here. It is owned by
+    // the route-button render (see `syncReturnToneSurfaces`), which stamps
+    // only the visible button for the player's committed reason and clears
+    // every other shared button, so a relabelled control never keeps it.
   } else {
     nextLine = lineForBeat();
   }
@@ -2478,14 +2467,14 @@ const publishState = () => {
      * back?" beat would consume, so the review that shipped the
      * module can point at a live seam, not a test-only harness.
      */
-    applyReturnToneFeel: (reason) => {
-      const surface = document.querySelector(
+    applyReturnToneFeel: (reason, surface = null) => {
+      const target = surface || document.querySelector(
         AFTERSIGN_RETURN_TONE_SURFACE_SELECTOR,
       );
-      if (!surface) {
+      if (!target) {
         return null;
       }
-      return applyAftersignReturnToneChoiceFeel(surface, reason);
+      return applyAftersignReturnToneChoiceFeel(target, reason);
     },
     /**
      * Measure every mounted tap-choice surface
@@ -4101,6 +4090,18 @@ const renderText = () => {
     skipRouteButton.disabled = true;
   }
 
+  // Return-tone feel ownership (PR #3395 F1). The three route buttons are
+  // shared DOM nodes relabelled per beat, so the feel marker must be
+  // re-derived on every render: only at `return-tone-choice`, only on the
+  // visible tone record whose reason the player committed. Every other
+  // button (later beats, Start fresh, Maud, red-tag) is cleared.
+  syncReturnToneSurfaces([
+    acknowledgeRouteButton,
+    skipRouteButton,
+    deliverButton,
+    document.getElementById("bluntReturnToneRecord"),
+  ], isReturnToneChoiceBeat ? state.player.returnReason : null);
+
   if (!isNextJobBeat) {
     for (const button of [acknowledgeRouteButton, skipRouteButton, deliverButton]) {
       delete button.dataset.aftersignChoiceKind;
@@ -4128,6 +4129,29 @@ const renderText = () => {
   const memoryStatus = state.npcs.io.memory.length > 0 ? "recorded" : "pending";
   setTextContentIfChanged(stateReadout, `story: ${state.scene.beat} · packet ${packetStatus} · route ${routeMemory} · memory: ${memoryStatus} · player ${state.player.x.toFixed(1)},${state.player.z.toFixed(1)}`);
 };
+
+function syncReturnToneSurfaces(buttons, committedReason) {
+  for (const button of buttons) {
+    if (!button) continue;
+    const owns = typeof committedReason === "string"
+      && !button.hidden
+      && button.dataset.returnReason === committedReason;
+    if (owns) {
+      if (
+        !button.hasAttribute("data-aftersign-return-surface")
+        || button.dataset.aftersignReturnTone !== committedReason
+      ) {
+        button.setAttribute("data-aftersign-return-surface", "");
+        applyAftersignReturnToneChoiceFeel(button, committedReason);
+      }
+    } else if (
+      button.hasAttribute("data-aftersign-return-surface")
+      || button.dataset.aftersignReturnTone
+    ) {
+      clearAftersignReturnToneChoiceFeel(button);
+    }
+  }
+}
 
 // Beat → AftersignSceneId lookup: `main.js`'s beat vocabulary
 // (flagship canonical) maps onto the three-scene axis the
@@ -4849,6 +4873,8 @@ const choose = async (choiceId) => {
       typeof pendingReason === "string"
       && IO_RETURN_TONE_OPTIONS.some((o) => o.id === pendingReason)
     ) {
+      // The feel marker is stamped by the next render
+      // (`syncReturnToneSurfaces`) on the committed tone's visible record.
       state.player.returnReason = pendingReason;
       markStateDirty();
     }
