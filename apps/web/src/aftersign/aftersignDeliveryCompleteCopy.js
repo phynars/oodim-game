@@ -9,6 +9,7 @@
 const DELIVERY_COMPLETE_LINE_BY_ID = Object.freeze({
   "red-tag": "Done. Red tag delivered to Saint Orra. She files it under your name. Come back, and she will know the courier who carried it.",
   "blue-packet": "Done. Blue packet delivered. I set its mark beside your name. When you return, I will know the courier who carried it.",
+  ledger: "Done. Ledger delivered through the lit square. I set its witness beside your name. When you return, I will know the courier who carried it.",
 });
 
 const DEFAULT_DELIVERY_COMPLETE_LINE = DELIVERY_COMPLETE_LINE_BY_ID["blue-packet"];

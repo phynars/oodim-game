@@ -131,14 +131,14 @@ async function tapOfferAndExpectAck(page: Page, jobId: string): Promise<void> {
   await expect(ack).toHaveText(aftersignJobAcceptedLine(jobId));
 }
 
-async function clickDeliverSelectedOfferAndExpectBluePacket(page: Page): Promise<void> {
+async function clickDeliverSelectedOfferAndExpectLedger(page: Page): Promise<void> {
   const deliver = page.locator('button[data-choice-id="deliver-packet"]:not([disabled])').first();
   await expect(deliver).toBeVisible({ timeout: WAIT_MS });
   await deliver.click();
   await expect(page.locator("#line")).toHaveText(
-    "Done. Blue packet delivered. I set its mark beside your name. When you return, I will know the courier who carried it.",
+    "Done. Ledger delivered through the lit square. I set its witness beside your name. When you return, I will know the courier who carried it.",
   );
-  await expect(page.locator("#packetButton")).toHaveText("Blue packet");
+  await expect(page.locator("#packetButton")).toHaveText("Ledger");
 }
 
 test.describe("AFTERSIGN guarded / failed offered jobs — real-tap played divergence", () => {
@@ -162,7 +162,7 @@ test.describe("AFTERSIGN guarded / failed offered jobs — real-tap played diver
       "the visible risk copy must agree with the low-risk errand label",
     ).toBeVisible({ timeout: WAIT_MS });
     await tapOfferAndExpectAck(page, "job-low-risk-errand");
-    await clickDeliverSelectedOfferAndExpectBluePacket(page);
+    await clickDeliverSelectedOfferAndExpectLedger(page);
   });
 
   test("an opened delivery with a skipped route offers the failed redemption route", async ({ page }) => {
