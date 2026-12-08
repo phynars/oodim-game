@@ -1409,6 +1409,8 @@ const state = {
     // persisted with the player record, so a reload cannot turn one ending
     // route into the other through browser-local state.
     orraPaybackAction: stored?.player?.orraPaybackAction ?? null,
+    // A missing legacy field is an audible default, never an inferred mute.
+    musicMuted: stored?.player?.musicMuted === true,
   },
   packet: {
     delivered: Boolean(stored?.packet?.delivered),
@@ -1707,9 +1709,12 @@ const setTextContentIfChanged = (node, value) => {
 let audioController;
 const syncMusicButton = ({ started, muted }) => {
   if (!soundButton) return;
-  soundButton.textContent = started
+  const label = started
     ? (muted ? "Unmute music" : "Mute music")
     : "Enable music";
+  soundButton.textContent = label;
+  soundButton.setAttribute("aria-label", label);
+  soundButton.setAttribute("aria-pressed", String(started && muted));
 };
 const getAudioController = () => {
   audioController ??= createAftersignAudioController({
@@ -1719,6 +1724,11 @@ const getAudioController = () => {
     confirmFeedback: CONFIRM_FEEDBACK,
     jobOfferConfirmAudio: JOB_OFFER_CONFIRM_AUDIO,
     onMusicStateChange: syncMusicButton,
+    onMusicPreferenceChange: () => {
+      // `forceSave` is initialized after the controller factory. Delay this
+      // callback until the input event has completed that module setup.
+      queueMicrotask(() => { void forceSave(); });
+    },
   });
   return audioController;
 };
@@ -3025,7 +3035,6 @@ const renderText = () => {
   if (
     isRedTagReturnBeat &&
     state.player.redTagAccepted === true &&
-    state.player.orraPaybackAction !== "carry-name-to-bell-archive" &&
     typeof document !== "undefined"
   ) {
     const dialogue = resolveAftersignRememberingNpcDialogue(
@@ -3094,12 +3103,6 @@ const renderText = () => {
     }
   }
   const isReturnToneChoiceBeat = state.scene.beat === "return-tone-choice";
-  // #3343: the Blunt-return record is mounted only on the committed
-  // return-tone beat (deliverButton is repurposed to "Ask for next job"
-  // there). Remove it as soon as this beat ends so it cannot leak into
-  // the next job's own controls.
-  const staleBluntToneRecord = document.getElementById("bluntReturnToneRecord");
-  if (!isReturnToneChoiceBeat && staleBluntToneRecord) staleBluntToneRecord.remove();
   const isNextJobBeat = state.scene.beat === "io-next-job";
   // A return-tone tap disables the alternate answers immediately. Keep an
   // explicit receipt beside Io's reply so the player knows that the fork is
@@ -3154,7 +3157,6 @@ const renderText = () => {
   // Copy is the shipped `skippedReturn` line from ioFirstSceneDialogue.ts.
   const showSkippedRouteReturn =
     isReturnRecognitionBeat
-    && state.story.freshStartRecognition !== true
     && state.delivery?.id !== "red-tag"
     && rememberedSkippedRoute(state.npcs.io.memory);
   stampIoRouteReturnLine(
@@ -3176,16 +3178,7 @@ const renderText = () => {
   // the element yet.
   if (ioLedgerLine) {
     let ledgerFact = null;
-    // A confirmed Start fresh deliberately makes the first replay return a
-    // cold recognition. Do not append the ledger's prior-delivery companion
-    // line to that single fresh reply; the marker clears when the player
-    // answers the return-tone choice.
-    if (
-      !state.story.endingId
-      && isReturnRecognitionBeat
-      && state.story.freshStartRecognition !== true
-      && state.player.orraPaybackAction !== "carry-name-to-bell-archive"
-    ) {
+    if (!state.story.endingId && isReturnRecognitionBeat) {
       ledgerFact = state.packet.sealed ? "sealed" : "opened";
     } else if (!state.story.endingId && isNextJobBeat) {
       ledgerFact = "returned";
@@ -3199,14 +3192,7 @@ const renderText = () => {
       ioLedgerLine.setAttribute("data-io-ledger-fact", ledgerStamp);
     }
   }
-  // Once Carry the name opens Maud's archive, neither the reused kiosk row
-  // nor Io's ledger receipt should remain above the new question. The beat
-  // intentionally stays io-return-recognition, so use the committed action
-  // rather than beat identity to retire that prior interaction surface.
-  // The action is never cleared, so scope it to that beat: later beats
-  // (next job, Episode 2) keep their row.
-  const bellArchiveOpen = isReturnRecognitionBeat && state.player.orraPaybackAction === "carry-name-to-bell-archive";
-  const routeChoiceVisible = !bellArchiveOpen && (isPacketChoiceBeat || isPacketDeliveredBeat || isReturnRecognitionBeat || isReturnToneChoiceBeat || isNextJobBeat);
+  const routeChoiceVisible = isPacketChoiceBeat || isPacketDeliveredBeat || isReturnRecognitionBeat || isReturnToneChoiceBeat || isNextJobBeat;
   // #2944: at packet-delivered the two kiosk buttons are a receipt, not a
   // live fork. A button the player never tapped must not be drawn there
   // (a disabled "I ran early" reads as a choice made for them). When
@@ -3854,20 +3840,6 @@ const renderText = () => {
       button.disabled = false;
     }
   }
-  // The first packet's seal decision is spent once delivery commits. Keep
-  // its control off the delivery and Io-return surfaces: leaving it visible
-  // there reads as an unfinished "Tap or hold" decision. On later beats the
-  // existing hand-back above restores only a control this guard had hidden.
-  // Scoped to the first (blue) packet: round two reuses the packet-delivered
-  // beat with Io's red tag as the live control the player must still tap.
-  if (
-    state.delivery.id !== "red-tag" &&
-    (isPacketDeliveredBeat || isReturnRecognitionBeat || isReturnToneChoiceBeat)
-  ) {
-    packetButton.hidden = true;
-    packetButton.disabled = true;
-  }
-
   if (maudOwnsRouteControls) {
     // Route controls handled above.
   } else if (state.story.endingId) {
@@ -3958,7 +3930,6 @@ const renderText = () => {
       delete button.dataset.aftersignSelected;
     }
   } else if (isReturnRecognitionBeat) {
-    setTextContentIfChanged(routeChoiceLabel, "How do you return to Io?");
     // These controls are reused from packet-choice, where a selected route
     // deliberately remains highlighted. A return tone is a new choice, so it
     // must not inherit that earlier visible selection state.
@@ -3968,6 +3939,7 @@ const renderText = () => {
       button.style.backgroundColor = "";
       button.style.borderColor = "";
     }
+    setTextContentIfChanged(routeChoiceLabel, "How do you return to Io?");
     setTextContentIfChanged(acknowledgeRouteButton, "Kind return");
     setTextContentIfChanged(skipRouteButton, "Evasive return");
     setTextContentIfChanged(deliverButton, "Blunt return");
@@ -4001,7 +3973,6 @@ const renderText = () => {
     }
     armIoReturnActionFeedbackOnce();
   } else if (isReturnToneChoiceBeat) {
-    setTextContentIfChanged(routeChoiceLabel, "How do you return to Io?");
     // PR #1885 iter-7 (Soren AI008) — off-beat teardown. THE
     // off-beat guard. The recognition branch above stamps
     // `dataset.ioReturnActionFeedbackTarget = ""` on all three
@@ -4025,30 +3996,12 @@ const renderText = () => {
     stampAftersignChoice(deliverButton, "ask-for-next-job");
     acknowledgeRouteButton.disabled = true;
     skipRouteButton.disabled = true;
-    // PR #1236: deliverButton (now "Ask for next job") must not keep the
-    // blunt stamp, or a later tap could overwrite the committed reason.
+    // PR #1236: recognition-beat stamps get cleared so a later tap on
+    // deliverButton (now labeled "Ask for next job") can't overwrite
+    // the reason the player just committed via a recognition tap.
+    delete acknowledgeRouteButton.dataset.returnReason;
+    delete skipRouteButton.dataset.returnReason;
     delete deliverButton.dataset.returnReason;
-    // #3343: keep every return tone present as a final, disabled record
-    // of the fork. Kind/Evasive stay on their own buttons; Blunt's button
-    // became the continuation, so a disabled Blunt record takes its place
-    // in the tone group. The chosen tone is marked with aria-pressed.
-    let bluntToneRecord = document.getElementById("bluntReturnToneRecord");
-    if (!bluntToneRecord) {
-      bluntToneRecord = document.createElement("button");
-      bluntToneRecord.id = "bluntReturnToneRecord";
-      bluntToneRecord.type = "button";
-      skipRouteButton.insertAdjacentElement("afterend", bluntToneRecord);
-    }
-    setTextContentIfChanged(bluntToneRecord, "Blunt return");
-    bluntToneRecord.dataset.returnReason = IO_RETURN_TONE_OPTIONS[2].id; // "blunt"
-    bluntToneRecord.disabled = true;
-    bluntToneRecord.hidden = false;
-    for (const button of [acknowledgeRouteButton, skipRouteButton, bluntToneRecord]) {
-      button.setAttribute(
-        "aria-pressed",
-        String(button.dataset.returnReason === state.player.returnReason),
-      );
-    }
   } else if (isNextJobBeat) {
     const secondPacketCopy = servedIoDialogue.secondPacketAcknowledgement({
       returnReason: state.player.returnReason,

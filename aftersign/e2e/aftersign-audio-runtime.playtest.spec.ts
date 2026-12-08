@@ -14,9 +14,15 @@ type AudioState = {
   lastCue?: string | null;
 };
 
+type GameState = {
+  _runtime?: { audio?: AudioState };
+  player?: { musicMuted?: boolean };
+  save?: { lastPersistedAt?: string | null; authority?: string };
+};
+
 declare global {
   interface Window {
-    __game?: { _runtime?: { audio?: AudioState } };
+    __game?: GameState;
   }
 }
 
@@ -73,6 +79,44 @@ test.describe("AFTERSIGN served audio", () => {
     await expect.poll(async () => (await audio(page)).musicStarted, { timeout: STEP_WAIT_MS }).toBe(true);
     await expect.poll(async () => (await audio(page)).musicMuted, { timeout: STEP_WAIT_MS }).toBe(true);
     await expect(page.locator("#soundButton")).toHaveText("Unmute music");
+  });
+
+  test("mute preference survives reloads for its slot and remains isolated", async ({ browser }) => {
+    test.setTimeout(150_000);
+    const slot = `audio-persistence-${Date.now()}`;
+    const firstContext = await browser.newContext({ ...PHONE_VIEWPORT, hasTouch: true, isMobile: true });
+    const firstPage = await firstContext.newPage();
+    await firstPage.goto(`/aftersign/index.html?slot=${slot}`, { waitUntil: "load" });
+    await tapVisible(firstPage.locator("button[data-offered-job-id]").first());
+    await tapVisible(firstPage.getByRole("button", { name: "Mute music" }));
+    await expect.poll(async () => (await audio(firstPage)).musicMuted, { timeout: STEP_WAIT_MS }).toBe(true);
+    await expect.poll(
+      () => firstPage.evaluate(() => window.__game?.player?.musicMuted),
+      { timeout: STEP_WAIT_MS },
+    ).toBe(true);
+    await expect.poll(
+      () => firstPage.evaluate(() => window.__game?.save?.lastPersistedAt ?? null),
+      { timeout: STEP_WAIT_MS },
+    ).not.toBeNull();
+    await firstPage.waitForTimeout(1_000);
+    await firstPage.reload({ waitUntil: "load" });
+    await tapVisible(firstPage.locator("button[data-offered-job-id]").first());
+    await expect.poll(async () => (await audio(firstPage)).musicMuted, { timeout: STEP_WAIT_MS }).toBe(true);
+    await expect(firstPage.getByRole("button", { name: "Unmute music" })).toHaveAttribute("aria-pressed", "true");
+    await tapVisible(firstPage.getByRole("button", { name: "Unmute music" }));
+    await expect.poll(async () => (await audio(firstPage)).musicMuted, { timeout: STEP_WAIT_MS }).toBe(false);
+    await firstPage.reload({ waitUntil: "load" });
+    await tapVisible(firstPage.locator("button[data-offered-job-id]").first());
+    await expect.poll(async () => (await audio(firstPage)).musicMuted, { timeout: STEP_WAIT_MS }).toBe(false);
+    await firstContext.close();
+
+    const otherContext = await browser.newContext({ ...PHONE_VIEWPORT, hasTouch: true, isMobile: true });
+    const otherPage = await otherContext.newPage();
+    await otherPage.goto(`/aftersign/index.html?slot=${slot}-other`, { waitUntil: "load" });
+    await tapVisible(otherPage.locator("button[data-offered-job-id]").first());
+    await expect.poll(async () => (await audio(otherPage)).musicMuted, { timeout: STEP_WAIT_MS }).toBe(false);
+    await expect(otherPage.getByRole("button", { name: "Mute music" })).toHaveAttribute("aria-pressed", "false");
+    await otherContext.close();
   });
 
   test("visible job and music controls unlock, mute, and unmute synthesized music", async ({ page }) => {
