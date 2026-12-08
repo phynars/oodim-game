@@ -347,4 +347,35 @@ test.describe("AFTERSIGN red-tag second packet — four-surface round-2 contract
     // deterministically (not via loose "blue" substring matching).
     await expect(riskyRouteButton).not.toHaveText(FIRST_RUN_RISKY_ROUTE_LABEL);
   });
+
+  test("red-tag long way outcome names the kiosk route", async ({ page }) => {
+    test.setTimeout(180_000);
+    const slot = `red-tag-long-way-${Date.now()}`;
+    await page.goto(`/aftersign/?slot=${slot}`, { waitUntil: "load" });
+    await waitForReady(page);
+
+    await tap(page, "#deliverButton");
+    await returnToIoAfterDelivery(page);
+    await waitForBeat(page, "io-return-recognition");
+    await tapReturnReason(page, "blunt");
+    await waitForBeat(page, "return-tone-choice");
+    await tapChoice(page, "ask-for-next-job");
+    await waitForBeat(page, "io-next-job");
+    await tap(page, 'button[data-choice-id="accept-second-packet"]');
+    await tap(page, "#deliverButton");
+    await waitForBeat(page, "packet-offered");
+    await tap(page, "#packetButton");
+    await waitForBeat(page, "packet-choice");
+
+    const tray = page.locator("#routeRiskChoice");
+    await expect(tray).toHaveAttribute("data-visible", "true", { timeout: WAIT_MS });
+    const longWay = tray.locator('button[data-aftersign-tap-choice="take-the-long-way"]:not([disabled])');
+    await expect(longWay).toBeVisible({ timeout: WAIT_MS });
+    await longWay.tap();
+    await tapChoice(page, "acknowledge-kiosk");
+    await tapChoice(page, "deliver-packet");
+    await waitForBeat(page, "packet-delivered");
+    await expect(page.locator("#line")).toContainText(/long way.*past the kiosk/i);
+    await expect(page.locator("#line")).not.toContainText(/lit stair/i);
+  });
 });
