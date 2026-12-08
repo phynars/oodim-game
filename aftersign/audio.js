@@ -110,7 +110,8 @@ export const createAftersignAudioController = ({
   // (job offer, deliver) go through enableAudio and keep the player's mute.
   const setMusicMutedPreference = (muted) => {
     musicMutedByPlayer = muted;
-    state.player.musicMuted = muted;
+    if (muted) state.player.musicMuted = true;
+    else delete state.player.musicMuted;
     markStateDirty();
     publishState();
     void onMusicPreferenceChange(muted);

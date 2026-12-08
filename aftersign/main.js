@@ -1409,8 +1409,9 @@ const state = {
     // persisted with the player record, so a reload cannot turn one ending
     // route into the other through browser-local state.
     orraPaybackAction: stored?.player?.orraPaybackAction ?? null,
-    // A missing legacy field is an audible default, never an inferred mute.
-    musicMuted: stored?.player?.musicMuted === true,
+    // A missing field is the audible default, never an inferred mute. The key
+    // is stored only while muted, so unmuted saves keep their existing shape.
+    ...(stored?.player?.musicMuted === true ? { musicMuted: true } : {}),
   },
   packet: {
     delivered: Boolean(stored?.packet?.delivered),
