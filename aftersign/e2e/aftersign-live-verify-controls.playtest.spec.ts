@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { playRoute } from "./helpers/route";
+import { nextJob } from "./helpers/routes";
 
 const PHONE_VIEWPORT = { width: 390, height: 844 } as const;
 const WAIT_MS = 15_000;
@@ -56,6 +58,21 @@ function overlaps(a: Rect, b: Rect): boolean {
 }
 
 const MIN_TOUCH_PX = 44;
+
+async function expectChoiceTargetsInPhone(page: Page, choices: Locator, surface: string): Promise<void> {
+  const count = await choices.count();
+  expect(count, `${surface} must render player story decisions`).toBeGreaterThan(0);
+  for (let index = 0; index < count; index += 1) {
+    const choice = choices.nth(index);
+    await expect(choice, `${surface} choice ${index} must be visible`).toBeVisible({ timeout: WAIT_MS });
+    const box = await choice.boundingBox();
+    expect(box, `${surface} choice ${index} must have a rendered hit area`).not.toBeNull();
+    expect(box!.width, `${surface} choice ${index} width must meet the ${MIN_TOUCH_PX}px touch minimum`).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
+    expect(box!.height, `${surface} choice ${index} height must meet the ${MIN_TOUCH_PX}px touch minimum`).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
+    expect(box!.x, `${surface} choice ${index} must not overflow the left phone edge`).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width, `${surface} choice ${index} must not overflow the 390px phone edge`).toBeLessThanOrEqual(PHONE_VIEWPORT.width);
+  }
+}
 
 test.describe("AFTERSIGN live-verify control and save path", () => {
   test.use({ viewport: PHONE_VIEWPORT, hasTouch: true, isMobile: true });
@@ -183,6 +200,34 @@ test.describe("AFTERSIGN live-verify control and save path", () => {
     await acknowledge.tap();
     await expect(acknowledge).toHaveAttribute("data-last-pointer-type", "touch");
     await expect(acknowledge).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("packet, route, delivery, offered-job, and vigil choices meet the phone touch-target contract", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.goto(`/aftersign/?slot=touch-target-${Date.now()}`, { waitUntil: "load" });
+    await waitForReady(page);
+    await waitForBeat(page, "packet-offered");
+    const offeredJobs = page.locator('#offeredJobs button[data-offered-job-id]:visible');
+    await expectChoiceTargetsInPhone(page, offeredJobs, "offered-job");
+    await offeredJobs.first().tap();
+    await page.locator("#packetButton").tap();
+    await waitForBeat(page, "packet-choice");
+    await expectChoiceTargetsInPhone(page, page.locator('button[data-aftersign-tap-choice]:visible'), "packet");
+    await page.locator('button[data-choice-id="acknowledge-kiosk"]:visible').tap();
+    await expectChoiceTargetsInPhone(page, page.locator('#routeRiskChoice button:visible'), "route");
+    await page.locator('button[data-choice-id="deliver-packet"]:visible').tap();
+    await waitForBeat(page, "packet-delivered");
+    await expectChoiceTargetsInPhone(page, page.locator('button[data-choice-id="return-to-io"]:visible'), "delivery");
+
+    const jobUrl = `/aftersign/?player=touch-target-${Date.now()}&slot=job`;
+    await playRoute(page, jobUrl, nextJob("kind"));
+    await expectChoiceTargetsInPhone(page, page.locator('#openVigilChoiceButton:visible'), "offered-job");
+    await page.locator("#openVigilChoiceButton").tap();
+    await expectChoiceTargetsInPhone(
+      page,
+      page.locator('button[data-choice-id="light-vigil"]:visible, button[data-choice-id="spare-vigil"]:visible'),
+      "vigil",
+    );
   });
 
   // GEOMETRY baseline for the same three controls the behavior test
