@@ -52,7 +52,6 @@ const toBellArchiveOffer = (reason: ReturnReason): RouteStep[] => [
   beat("packet-delivered"),
   choice("return-to-io"),
   beat("io-return-recognition"),
-  see('button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])'),
 ];
 
 const toBellArchive = (reason: ReturnReason, maud: MaudChoice): RouteStep[] => [
@@ -158,7 +157,12 @@ export const redTagReturn = (reason: ReturnReason): Route => ({
 /** Episode 1, the night transfer is delivered and Io offers "Carry the name". */
 export const bellArchiveOffer = (reason: ReturnReason): Route => ({
   name: `e1-bell-archive-offer--${reason}`,
-  steps: toBellArchiveOffer(reason),
+  // The `see` lives here, not in toBellArchiveOffer, so routes built on
+  // toBellArchive keep their recorded stepsHash.
+  steps: [
+    ...toBellArchiveOffer(reason),
+    see('button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])'),
+  ],
 });
 
 /** Episode 1, the Unlit Door is open and its three choices are on screen. */
