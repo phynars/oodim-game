@@ -64,7 +64,9 @@ export const resolveIoDialogue = ({
     if (secondPacketResponseLine) return secondPacketResponseLine;
     const reflection = memoryResponseLines({ playerFlags: player.flags, npcMemoryFacts: npcs.io.memory })
       .map((entry) => entry.text).join(" ");
-    const recall = memoryRecallLine(packet.sealed ? "packet-sealed" : "packet-opened");
+    const recall = firstPacketInteracted === true
+      ? memoryRecallLine(packet.sealed ? "packet-sealed" : "packet-opened")
+      : null;
     const acknowledgement = secondPacketAcknowledgement({
       returnReason: player.returnReason,
       playerName: player.name,

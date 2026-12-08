@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
+import { performPacketGesture } from "./helpers/packetGesture";
 
 // Tap-driven proof that `ioMemoryResponseLinesFor` — the exports Soren
 // flagged as orphaned on PR #1228 — reach the shipped `#line` DOM
@@ -81,8 +82,11 @@ test.describe("AFTERSIGN NPC memory dialogue — served surface consumer", () =>
     });
     await waitForGame(page);
 
-    // Deliver the packet sealed (default) without using the packet-choice
+    // Deliver the packet sealed without using the packet-choice
     // route-acknowledgment controls ("I listened" / "I ran early").
+    // #3348: the sealed recall belongs to a deliberate choice, so the
+    // player keeps the seal on the visible packet control first.
+    await performPacketGesture(page, "sealed", WAIT_MS);
     await page.locator("#deliverButton").click();
     await returnToIoAfterDelivery(page);
 
