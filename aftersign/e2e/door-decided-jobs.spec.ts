@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { playToDoor } from "./helpers/playToDoor";
-import { deliverAndReturnToIo } from "./helpers/returnToIo";
+import { playRoute } from "./helpers/route";
+import { doorChoices } from "./helpers/routes";
 
 // #2920: each Unlit Door choice decides a distinct Episode 2 job at the Night
 // Post. Plays to it with visible taps at 390x844, accepts, reloads. Ids mirror
@@ -18,8 +18,10 @@ test.describe("Door-decided Episode 2 jobs (#2920)", () => {
     test(`plays and reloads ${jobId} after ${door}`, async ({ page }) => {
       test.setTimeout(240_000);
       const n = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-      await page.goto(`/aftersign/?slot=door-job-${door}-${n}&player=e2e-${n}`, { waitUntil: "load" });
-      await playToDoor(page, door, { deliverAndReturnToIo });
+      const url = `/aftersign/?slot=door-job-${door}-${n}&player=e2e-${n}`;
+      await playRoute(page, url, doorChoices("kind", "remembered-name"));
+      await tap(page, `button[data-choice-id="${door}"]:not([disabled])`);
+      await tap(page, "#beginEpisodeTwo:not([disabled])");
 
       const job = page.locator(`#episodeTwoJob[data-episode-two-job-id="${jobId}"]`);
       await expect(job).toBeVisible({ timeout: WAIT });
