@@ -77,6 +77,10 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
         .toHaveText("Episode 2, Act II is complete.", { timeout: WAIT });
       await expect(restoredOpening.locator('[data-act-two-continuation="to-be-continued"]'))
         .toHaveText("The next door is not open yet. To be continued.", { timeout: WAIT });
+      const restoredEndCard = restoredOpening.locator('[data-act-two-end-card="true"]');
+      await expect(restoredEndCard).toContainText(`Shortcut answer: ${answer}`);
+      await expect(restoredEndCard).toContainText("Where do you begin?");
+      await expect(restoredEndCard).toContainText(selectedAnswerCopy);
       await expect(restoredOpening.getByRole("button")).toHaveCount(1);
       await expect(restoredOpening.getByRole("button", { name: "Replay Act II choices" })).toBeVisible({ timeout: WAIT });
       await restoredContext.close();
