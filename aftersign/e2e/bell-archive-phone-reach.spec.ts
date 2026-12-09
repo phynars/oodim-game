@@ -116,6 +116,28 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
     await expect(heading).toBeVisible();
     await expect(carry).toHaveCount(0);
   });
+  test("red-tag Episode 2 does not retain Io's sealed-return line (#3328)", async ({ page }) => {
+    test.setTimeout(120_000);
+    const slot = `bell-redtag-episode-two-${Date.now()}`;
+    await playSteps(page, `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`, redTagReturn("kind").steps);
+
+    await tap(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])');
+    await tap(page, 'button[data-maud-name-choice="remembered-name"]:not([disabled])');
+    await tapChoice(page, "open-unlit-door");
+    await tapChoice(page, "keep-official-record");
+    await tap(page, "#beginEpisodeTwo");
+    // The transition awaits its authoritative save. The mounted dialogue must
+    // clear before that await, not leave Io's Episode 1 line above Night Post.
+    await expect(page.locator("#line")).not.toContainText("So did the blue seal");
+    await expect(page.locator("#speaker")).toBeEmpty();
+    await tap(page, '#acceptEpisodeTwoJob:not([disabled])');
+
+    const card = page.locator("#episodeOneEnding");
+    await expect(card).toContainText("Niko");
+    await expect(card).not.toContainText("So did the blue seal");
+    await expect(page.locator("#line")).not.toContainText("So did the blue seal");
+  });
+
   test("red-tag path: Carry the name brings the archive question into view (#3264, #3334)", async ({ page }) => {
     test.setTimeout(120_000);
     const slot = `bell-redtag-${Date.now()}`;
