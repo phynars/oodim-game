@@ -12,7 +12,7 @@ Each AC has its own rendering owner. None of them goes through the Act II render
 | AC-2 / AC-2a | `aftersign/main.js` (`vigilVisible` block, about line 3213) and `#vigilChoice` in `aftersign/index.html` | Prior art: #3144 kept the tray offered at `io-next-job` (gating it on `delivery.outcome` would hide the ending for good, see the comment at `main.js` ~3208) and gave it its own label, `End Episode 1 at Saint Orra's vigil` (`index.html` ~1486), so it reads as a separate decision. That label does not take the three vigil buttons off the job panel, so AC-2 still fails. This change keeps #3144's always-offered rule and its label, which stays on the collapsed tray next to the opener. At `io-next-job`, `#vigilChoice` stays collapsed and shows one `Go to Saint Orra's vigil` opener. Tapping the opener hides the job controls and shows `Meet Saint Orra` / `Light the vigil` / `Spare the vigil`. The route buttons (`#acknowledgeRouteButton` / `#skipRouteButton` holding return-tone labels) and route-risk labels stay hidden at this beat. |
 | AC-3 | `aftersign/main.js` `applyButtonCopy` (red-tag branch) | Label the sealed action **Keep the seal** and use `Red tag — Saint Orra · Keep the seal` after its tap. |
 | AC-3a | the `packet-offered` render in `aftersign/main.js`, with copy in `aftersign/src/packetChoiceAffordance.js` | Add `SEAL_EXPLANATION` and render it once as `[data-seal-explanation]` on the first screen. |
-| AC-4 | `aftersign/src/maudBellArchive.js` door-choice loop | Set each `.maud-bell-archive__door-consequence` inline size to the dialogue body size with a 14px minimum. |
+| AC-4 | `aftersign/src/maudBellArchive.js` door-choice loop | Remove the inline `fontSize = "11px"` on `.maud-bell-archive__door-consequence` so it inherits or matches `.episode-one-ending__recall`. |
 
 ```mermaid
 flowchart LR
@@ -55,7 +55,7 @@ All tests go in `aftersign/e2e/niko-identity-and-current-controls.playtest.spec.
 | AC-2a | `nextJob("kind")` | `vigil ending stays reachable through one opener from the next-job screen` | No vigil opener exists. The vigil buttons sit directly on the job panel, so the opener locator has 0 matches. |
 | AC-3 | `nextJob("blunt")`, tap `Take the second packet`, tap `#packetButton` | `red tag describes its current seal state without claiming a prior choice` | Does not fail on main: `applyButtonCopy` in `aftersign/main.js` (red-tag branch, ~line 4112) already sets `Red tag — Saint Orra · seal intact`, and `aftersign/main.js` contains no `seal confirmed` or `You chose` text. This test is a regression guard that keeps the current-state wording and blocks past-choice phrasing from returning. |
 | AC-3a | fresh boot at `packet-offered` | `first screen shows one line explaining what the seal means` | `[data-seal-explanation]` has 0 matches. The first screen has Io's line, the packet control and the job copy, but no seal explanation. |
-| AC-4 | `doorChoices("kind","remembered-name")` | `Unlit Door option explanations are at least 14px` | `.maud-bell-archive__door-consequence` computes to `11px` on main. |
+| AC-4 | `doorChoices("kind","remembered-name")` | `Unlit Door option explanations match the dialogue body text size` | `.maud-bell-archive__door-consequence` computes to `11px`, while `.episode-one-ending__recall` computes to `16px`. |
 
 ## Risks
 

@@ -61,14 +61,18 @@ test.describe("Niko identity and current controls (#3259)", () => {
     await expect(explanation).toBeInViewport({ ratio: 1 });
   });
 
-  test("Unlit Door option explanations are at least 14px", async ({ page }) => {
+  test("Unlit Door option explanations match the dialogue body text size", async ({ page }) => {
     await playRoute(page, gameUrl("door-copy-size"), doorChoices("kind", "remembered-name"), { inViewport: true });
+    const dialogue = page.locator(".episode-one-ending__recall");
+    const dialogueSize = await dialogue.evaluate((element) => getComputedStyle(element).fontSize);
+    // #3372 AC-5: the dialogue body itself is at least 14px, so equality also meets the floor.
+    expect(Number.parseFloat(dialogueSize)).toBeGreaterThanOrEqual(14);
     const consequences = page.locator(".maud-bell-archive__door-consequence");
     await expect(consequences).toHaveCount(3);
     for (let index = 0; index < 3; index += 1) {
       await expect
-        .poll(() => consequences.nth(index).evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize)))
-        .toBeGreaterThanOrEqual(14);
+        .poll(() => consequences.nth(index).evaluate((element) => getComputedStyle(element).fontSize))
+        .toBe(dialogueSize);
     }
   });
 });
