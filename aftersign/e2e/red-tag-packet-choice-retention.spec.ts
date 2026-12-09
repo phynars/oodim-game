@@ -77,11 +77,11 @@ test.describe("AFTERSIGN red-tag packet retention (#2201, #2258)", () => {
     await waitForBeat(page, "packet-offered");
 
     const packetButton = page.locator("#packetButton");
-    await expect(packetButton).toHaveText("Red tag — Saint Orra");
+    await expect(packetButton).toHaveText("Keep the seal");
     await packetButton.tap();
     await waitForBeat(page, "packet-choice");
-    // #2829 — the retained red-tag label now names the committed seal.
-    await expect(packetButton).toHaveText("Red tag — Saint Orra · seal intact");
+    // #2829 / #3393 AC-4 — the retained red-tag label names the sealed action.
+    await expect(packetButton).toHaveText("Red tag — Saint Orra · Keep the seal");
 
     const routeChoice = page.locator("#routeRiskChoice");
     await expect(routeChoice).toBeVisible();
@@ -107,10 +107,10 @@ test.describe("AFTERSIGN red-tag packet retention (#2201, #2258)", () => {
     await reachNextJob(page);
 
     const packetButton = page.locator("#packetButton");
-    await expect(packetButton).toHaveText("Red tag — Saint Orra");
+    await expect(packetButton).toHaveText("Keep the seal");
     await packetButton.tap();
     await waitForBeat(page, "packet-choice");
-    await expect(packetButton).toHaveText("Red tag — Saint Orra · seal intact");
+    await expect(packetButton).toHaveText("Red tag — Saint Orra · Keep the seal");
     await expect(page.locator("#routeRiskChoice")).toContainText("Long way — past the kiosk");
     await tap(page, "#deliverButton");
     await returnToIoAfterDelivery(page);

@@ -16,6 +16,6 @@ test.describe("AFTERSIGN return-tone next-job dialogue", () => {
     await expect(page.locator("#ioNextJobToneDisclosure")).toHaveCount(0);
     await expect(page.locator("#line")).not.toContainText("changes Io's wording");
     await expect(page.locator("#line")).toContainText("You came back gentle.");
-    await expect(page.locator("#packetButton")).toHaveText("Red tag — Saint Orra");
+    await expect(page.locator("#packetButton")).toHaveText("Keep the seal");
   });
 });

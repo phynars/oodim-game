@@ -94,7 +94,7 @@ test.describe("AFTERSIGN second-packet Saint Orra handoff (#2217)", () => {
     const accept = page.locator('button[data-choice-id="accept-second-packet"]');
     await expect(accept).toBeVisible({ timeout: WAIT_MS });
     await accept.tap();
-    await expect(packetButton).toHaveText("Red tag — Saint Orra");
+    await expect(packetButton).toHaveText("Keep the seal");
 
     // The beat is still `io-next-job`; completing the handoff is the
     // existing two-tap flow — tap `#deliverButton` ("Deliver next
@@ -102,7 +102,7 @@ test.describe("AFTERSIGN second-packet Saint Orra handoff (#2217)", () => {
     // listed in the file header pin this exact next step.
     await tap(page, "#deliverButton");
     await waitForBeat(page, "packet-offered");
-    await expect(packetButton).toHaveText("Red tag — Saint Orra");
+    await expect(packetButton).toHaveText("Keep the seal");
     await expect(page.locator("#offeredJobs")).toContainText(/Saint Orra/i);
   });
 });

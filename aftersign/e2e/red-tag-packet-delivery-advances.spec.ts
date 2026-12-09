@@ -123,7 +123,7 @@ async function reachRoundTwoRedTag(page: Page, slotPrefix: string) {
     await waitForBeat(page, "packet-offered");
     const packetButton = page.locator("#packetButton");
     await expect(packetButton).toBeVisible();
-    await expect(packetButton).toHaveText("Red tag — Saint Orra");
+    await expect(packetButton).toHaveText("Keep the seal");
     return packetButton;
 }
 
@@ -139,7 +139,7 @@ test.describe("AFTERSIGN red-tag round-two confirmation (#2829, #2356)", () => {
   test("round-two red-tag delivery offers Return to Io and has no stale listened receipt", async ({ page }) => {
     const packetButton = await reachRoundTwoRedTag(page, "red-tag-tap");
     await tap(page, "#packetButton");
-    await expect(packetButton).toHaveText("Red tag — Saint Orra · seal intact");
+    await expect(packetButton).toHaveText("Red tag — Saint Orra · Keep the seal");
     await waitForBeat(page, "packet-choice");
     await expect(page.getByText("You listened", { exact: true })).toHaveCount(0);
     await tapDeliverAndReachIo(page);
@@ -165,10 +165,10 @@ test.describe("AFTERSIGN red-tag round-two confirmation (#2829, #2356)", () => {
     await waitForBeat(page, "io-next-job");
 
     const packetButton = page.locator("#packetButton");
-    await expect(packetButton).toHaveText("Red tag — Saint Orra");
+    await expect(packetButton).toHaveText("Keep the seal");
     await tap(page, "#packetButton");
     await waitForBeat(page, "packet-choice");
-    await expect(packetButton).toHaveText("Red tag — Saint Orra · seal intact");
+    await expect(packetButton).toHaveText("Red tag — Saint Orra · Keep the seal");
     await expect(page.locator("#acknowledgeRouteButton")).toHaveText("I listened");
     await expect(page.locator("#acknowledgeRouteButton")).not.toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText("You listened", { exact: true })).toHaveCount(0);
@@ -190,6 +190,6 @@ test.describe("AFTERSIGN red-tag round-two confirmation (#2829, #2356)", () => {
     await packetButton.focus();
     await page.keyboard.press("Enter");
     await waitForBeat(page, "packet-choice");
-    await expect(packetButton).toHaveText("Red tag — Saint Orra · seal intact");
+    await expect(packetButton).toHaveText("Red tag — Saint Orra · Keep the seal");
   });
 });
