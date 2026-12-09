@@ -76,7 +76,23 @@ describe("aftersign/jobOfferPressing.js — pointer capture (shipped owner)", ()
 
     expect(index).toContain('<script type="module" src="./jobOfferPressing.js"></script>');
     expect(index).not.toContain("void onPointerDown");
-    expect(index).not.toContain("function armPressing(button)");
+    // #3405 re-review F2: assert on every identifier the deleted inline
+    // helper owned — declarations AND uses — so a leftover caller (e.g. the
+    // old #1661 mountObserver reading `inFlight[btn.id]` / calling
+    // `armPressing(btn)`) fails here instead of throwing a swallowed
+    // ReferenceError at runtime.
+    for (const name of [
+      "inFlight",
+      "armPressing",
+      "resolveHoldMs",
+      "FALLBACK_HOLD_MS",
+      "onPointerDown",
+      "mountObserver",
+    ]) {
+      expect(index, `index.html still references ${name}`).not.toMatch(
+        new RegExp(`\\b${name}\\b`),
+      );
+    }
   });
 
   beforeEach(() => {
