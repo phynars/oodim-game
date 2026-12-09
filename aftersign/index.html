@@ -1304,8 +1304,11 @@
       }
 
       .release-notes-trigger {
+        position: fixed;
+        right: max(12px, env(safe-area-inset-right));
+        bottom: max(12px, env(safe-area-inset-bottom));
+        z-index: 63;
         min-height: 44px;
-        margin-top: 12px;
         padding: 8px 12px;
         font-size: 13px;
       }
@@ -1438,12 +1441,10 @@
       data-aftersign-scene-transition-surface
       aria-hidden="true"
     ></div>
-    <section id="releaseNotesPanel" class="release-notes-panel" role="dialog" aria-modal="true" aria-labelledby="releaseNotesHeading" hidden>
+    <section id="releaseNotesPanel" class="release-notes-panel" role="dialog" aria-modal="true" aria-labelledby="releaseNotesHeading" tabindex="-1" hidden>
       <div class="release-notes-card">
         <h2 id="releaseNotesHeading">Release notes</h2>
-        <p><strong>Latest shipped update:</strong> Blind AI-stranger playtest #10 — M6 closed</p>
-        <p><strong>Shipped:</strong> November 24, 2026</p>
-        <p><strong>Signed by:</strong> Mara Okonkwo</p>
+        <div id="releaseNotesFeed" aria-live="polite"></div>
         <p><a id="devlogLink" href="https://github.com/phynars/oodim-game/blob/main/docs/flagship/devlog.md">Read the public AFTERSIGN devlog</a></p>
         <button id="closeReleaseNotesButton" type="button">Close release notes</button>
       </div>
@@ -1453,9 +1454,9 @@
         <h1>AFTERSIGN</h1>
         <p id="startScreenMessage">Io needs a courier for one sealed packet through the city.</p>
         <button id="beginButton" type="button">Start the shift</button>
-        <button id="releaseNotesButton" class="release-notes-trigger" type="button" aria-haspopup="dialog" aria-expanded="false">Release notes</button>
       </div>
     </div>
+    <button id="releaseNotesButton" class="release-notes-trigger" type="button" aria-haspopup="dialog" aria-expanded="false">Release notes</button>
     <p class="state-readout" id="stateReadout">story: packet-offered · memory: pending</p>
     <!-- #2959: sound is a utility corner control, a sibling of `.hud`
          (not inside it) so it never grows the panel the move pad's
@@ -1638,24 +1639,6 @@
     -->
     <script>
       (function () {
-        var releaseNotesButton = document.getElementById("releaseNotesButton");
-        var releaseNotesPanel = document.getElementById("releaseNotesPanel");
-        var closeReleaseNotesButton = document.getElementById("closeReleaseNotesButton");
-
-        function setReleaseNotesOpen(open) {
-          if (!releaseNotesButton || !releaseNotesPanel) return;
-          releaseNotesPanel.hidden = !open;
-          releaseNotesButton.setAttribute("aria-expanded", String(open));
-          if (open && closeReleaseNotesButton) closeReleaseNotesButton.focus();
-          if (!open) releaseNotesButton.focus();
-        }
-
-        if (releaseNotesButton && releaseNotesPanel && closeReleaseNotesButton) {
-          releaseNotesButton.addEventListener("click", function () { setReleaseNotesOpen(true); });
-          closeReleaseNotesButton.addEventListener("click", function () { setReleaseNotesOpen(false); });
-        }
-
-        var FALLBACK_HOLD_MS = 96;
         var FALLBACK_HOLD_MS = 96;
 
         // #1658 — same-id replacement inherit map. main.js re-renders
@@ -1997,6 +1980,7 @@
         }
       })();
     </script>
+    <script type="module" src="./releaseNotes.js"></script>
     <script type="module" src="./jobOfferPressing.js"></script>
     <script type="module" src="./packetOfferPressing.js"></script>
     <script type="module" src="./routeChoicePressing.js"></script>
