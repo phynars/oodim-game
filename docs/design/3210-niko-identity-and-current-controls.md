@@ -10,7 +10,7 @@ Each AC has its own rendering owner. None of them goes through the Act II render
 |---|---|---|
 | AC-1 | `aftersign/src/nightPostRenderer.js` (greeting branch, which builds `#nikoThread`), with copy in `aftersign/src/nikoThread.js` | Add an exported `NIKO_NAME_CARD = { name: "Niko Thread", intro: "<one line>" }`. The greeting and accepted branches insert a `[data-niko-name-card]` element (title plus intro `<p>`) before the `[data-niko-route]` line. |
 | AC-2 / AC-2a | `aftersign/main.js` (`vigilVisible` block, about line 3213) and `#vigilChoice` in `aftersign/index.html` | Prior art: #3144 kept the tray offered at `io-next-job` (gating it on `delivery.outcome` would hide the ending for good, see the comment at `main.js` ~3208) and gave it its own label, `End Episode 1 at Saint Orra's vigil` (`index.html` ~1486), so it reads as a separate decision. That label does not take the three vigil buttons off the job panel, so AC-2 still fails. This change keeps #3144's always-offered rule and its label, which stays on the collapsed tray next to the opener. At `io-next-job`, `#vigilChoice` stays collapsed and shows one `Go to Saint Orra's vigil` opener. Tapping the opener hides the job controls and shows `Meet Saint Orra` / `Light the vigil` / `Spare the vigil`. The route buttons (`#acknowledgeRouteButton` / `#skipRouteButton` holding return-tone labels) and route-risk labels stay hidden at this beat. |
-| AC-3 | `aftersign/main.js` `applyButtonCopy` (red-tag branch) | Use `Red tag — Saint Orra · seal intact` for a sealed packet without claiming a past choice. |
+| AC-3 | `aftersign/main.js` `applyButtonCopy` (red-tag branch) | Label the sealed action **Keep the seal** and use `Red tag — Saint Orra · Keep the seal` after its tap. |
 | AC-3a | the `packet-offered` render in `aftersign/main.js`, with copy in `aftersign/src/packetChoiceAffordance.js` | Add `SEAL_EXPLANATION` and render it once as `[data-seal-explanation]` on the first screen. |
 | AC-4 | `aftersign/src/maudBellArchive.js` door-choice loop | Remove the inline `fontSize = "11px"` on `.maud-bell-archive__door-consequence` so it inherits or matches `.episode-one-ending__recall`. |
 
@@ -35,7 +35,7 @@ sequenceDiagram
   P->>UI: tap vigil opener
   UI-->>P: Meet Saint Orra / Light / Spare (AC-2a)
   P->>UI: Take the second packet, then tap the red-tag packet
-  M-->>P: "Red tag — Saint Orra · seal intact" (AC-3)
+  M-->>P: "Red tag — Saint Orra · Keep the seal" (AC-3)
   P->>UI: Begin Episode 2
   UI-->>P: Niko name card, then Niko's first line (AC-1)
 ```

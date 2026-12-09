@@ -70,7 +70,7 @@ test.describe("AFTERSIGN titled intro, readable jobs, and Io dialogue (#3020)", 
     await tapChoice(page, "deliver-packet");
     await waitForBeat(page, "packet-offered");
     const redTag = page.locator("#packetButton");
-    await expect(redTag).toHaveText("Red tag — Saint Orra");
+    await expect(redTag).toHaveText("Keep the seal");
     await redTag.tap();
     await waitForBeat(page, "packet-choice");
   });

@@ -7,6 +7,7 @@
 // hot file — edit the module that owns your slice. The window.__game
 // state contract is unchanged and asserted by the e2e suite.
 import * as THREE from "three";
+import "./releaseNotes.js";
 import { createKioskScene } from "./src/kioskScene.js";
 import { createSceneOrchestrator } from "./orchestrators/scene-orchestrator.js";
 import { createJobOrchestrator } from "./orchestrators/job-orchestrator.js";
@@ -1555,10 +1556,10 @@ const state = {
   },
 };
 
-// #2267: a reloaded red-tag job must show the red-tag packet, mirroring the
-// in-session relabel at the `deliver-packet` handler.
+// #3393 AC-4: a red-tag packet exposes the same visible sealed action on
+// fresh and restored paths; the post-tap receipt names that action.
 if (state.delivery.id === "red-tag" && packetButton) {
-  packetButton.textContent = "Red tag — Saint Orra";
+  packetButton.textContent = "Keep the seal";
   packetButton.dataset.packetJob = "red-tag";
 }
 
@@ -2139,10 +2140,10 @@ const syncIoLine = () => {
     // property the harness / e2e drive means the shipped page and
     // the tests can't disagree about what "kind" means on the DOM
     // surface — the seam is proved runnable, not just defined.
-    // PR #3395: the return-tone feel no longer lands here. It is owned by
-    // the route-button render (see `syncReturnToneSurfaces`), which stamps
-    // only the visible button for the player's committed reason and clears
-    // every other shared button, so a relabelled control never keeps it.
+    // PR #3395: the return-tone feel is owned by the route-button render
+    // (see `syncReturnToneSurfaces`), which stamps only the visible button
+    // for the player's committed reason and clears every other shared
+    // button, so a relabelled control never keeps it.
   } else {
     nextLine = lineForBeat();
   }
@@ -4233,8 +4234,8 @@ const commitPacketOutcome = (outcome) => {
           // gesture path, but its result must be visible rather than silently
           // re-rendering the same destination label.
           packetButton.textContent = copy === "idle"
-            ? "Red tag — Saint Orra"
-            : "Red tag — Saint Orra · seal intact";
+            ? "Keep the seal"
+            : "Red tag — Saint Orra · Keep the seal";
           packetButton.dataset.packetJob = "red-tag";
           packetButton.dataset.packetButtonCopyState = copy;
           return;
@@ -4599,7 +4600,7 @@ const choose = async (choiceId) => {
       clearVisibleRouteSelections();
       if (packetButton) {
         if (state.delivery.id === "red-tag") {
-          packetButton.textContent = "Red tag — Saint Orra";
+          packetButton.textContent = "Keep the seal";
           packetButton.dataset.packetJob = "red-tag";
         } else {
           packetButton.textContent = "Blue packet";
@@ -4874,8 +4875,6 @@ const choose = async (choiceId) => {
       typeof pendingReason === "string"
       && IO_RETURN_TONE_OPTIONS.some((o) => o.id === pendingReason)
     ) {
-      // The feel marker is stamped by the next render
-      // (`syncReturnToneSurfaces`) on the committed tone's visible record.
       state.player.returnReason = pendingReason;
       markStateDirty();
     }
@@ -4917,7 +4916,7 @@ const choose = async (choiceId) => {
     state.player.secondPacketHandoffAccepted = true;
     state.delivery = { id: "red-tag", outcome: "unknown" };
     if (packetButton) {
-      packetButton.textContent = "Red tag — Saint Orra";
+      packetButton.textContent = "Keep the seal";
       packetButton.dataset.packetJob = "red-tag";
     }
     setBeat("io-next-job");
@@ -4963,7 +4962,7 @@ const choose = async (choiceId) => {
         state.player.redTagAccepted = true;
         state.delivery = { id: "red-tag", outcome: "unknown" };
         if (packetButton) {
-          packetButton.textContent = "Red tag — Saint Orra";
+          packetButton.textContent = "Keep the seal";
           packetButton.dataset.packetJob = "red-tag";
         }
       }
@@ -5454,14 +5453,9 @@ const reloadFromSave = async ({ clearLocalState = false } = {}) => {
       ? (state.packet.sealed ? "sealed" : "opened")
       : "unknown"),
   };
-  // #2267: once `delivery.id === "red-tag"`, mirror the in-session
-  // relabel the `ask-for-next-job` handler does on `#packetButton`.
-  // The boot-time stamp at line ~1281 runs BEFORE restore and so can't
-  // see the saved id; this stamp runs AFTER the state has been
-  // hydrated from `saved`, and it runs AFTER the idle-copy stamp at
-  // line ~824 so ordering can't clobber the red-tag label on reload.
+  // #3393 AC-4: restoring a red tag preserves the visible sealed action.
   if (restoredDeliveryId === "red-tag" && packetButton) {
-    packetButton.textContent = "Red tag — Saint Orra";
+    packetButton.textContent = "Keep the seal";
     packetButton.dataset.packetJob = "red-tag";
   }
   // #2446 — restore the third-NPC red-tag-delivery flag from the save
@@ -6408,7 +6402,7 @@ const reset = (snapshot) => {
       outcome: restored.delivery.outcome || "unknown",
     };
     if (restoredDeliveryIdInline === "red-tag" && packetButton) {
-      packetButton.textContent = "Red tag — Saint Orra";
+      packetButton.textContent = "Keep the seal";
       packetButton.dataset.packetJob = "red-tag";
     }
   }
