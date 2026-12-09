@@ -22,9 +22,14 @@
 // Runs in the aftersign vitest blocking lane (see `vitest.config.ts`)
 // so PR CI enforces the wire.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { attachJobOfferPressing } from "../../../../aftersign/jobOfferPressing.js";
+
+const readServedIndexHtml = (): string =>
+  readFileSync(join(process.cwd(), "aftersign", "index.html"), "utf8");
 
 function mountJobOfferButton(): HTMLButtonElement {
   const button = document.createElement("button");
@@ -66,6 +71,14 @@ function firePointerEvent(
 }
 
 describe("aftersign/jobOfferPressing.js — pointer capture (shipped owner)", () => {
+  it("is the sole served owner after the inert inline helper is removed", () => {
+    const index = readServedIndexHtml();
+
+    expect(index).toContain('<script type="module" src="./jobOfferPressing.js"></script>');
+    expect(index).not.toContain("void onPointerDown");
+    expect(index).not.toContain("function armPressing(button)");
+  });
+
   beforeEach(() => {
     vi.useFakeTimers();
     document.body.innerHTML = "";

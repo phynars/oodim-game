@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 
+// Source-contract coverage for #3405 lives in the unit lane; this Worker
+// playtest below drives the canonical module through a visible job-offer button.
+
 // Regression contract for #2556: selecting an offered job must complete from
 // a real mobile pointer tap, rather than through window.__game input hooks.
 test.describe("AFTERSIGN offered-job touch contract", () => {
