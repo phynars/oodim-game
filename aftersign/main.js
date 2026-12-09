@@ -7,6 +7,7 @@
 // hot file — edit the module that owns your slice. The window.__game
 // state contract is unchanged and asserted by the e2e suite.
 import * as THREE from "three";
+import "./releaseNotes.js";
 import { createKioskScene } from "./src/kioskScene.js";
 import { createSceneOrchestrator } from "./orchestrators/scene-orchestrator.js";
 import { createJobOrchestrator } from "./orchestrators/job-orchestrator.js";
