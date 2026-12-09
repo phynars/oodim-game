@@ -1,23 +1,7 @@
 import { expect, type Browser, type Page } from "@playwright/test";
-import { playToDoor as sharedPlayToDoor, tap } from "./helpers/playToDoor";
-
-export { tap };
 
 export const WAIT = 15_000;
 export const MOBILE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
-
-// #3302: `expected` must name something that only exists AFTER the tap. It is
-// asserted hidden before tapping, so a postcondition the current screen already
-// satisfies fails here instead of passing without the transition.
-export async function tapAdvance(page: Page, selector: string, expected: string): Promise<void> {
-  await expect(page.locator(expected), `${expected} is already visible before tapping ${selector}`).toBeHidden({ timeout: WAIT });
-  await tap(page, selector);
-  await expect(page.locator(expected)).toBeVisible({ timeout: WAIT });
-}
-
-export async function playToDoor(page: Page, door: string, route: "safe" | "risky"): Promise<void> {
-  await sharedPlayToDoor(page, door, { route, advance: tapAdvance });
-}
 
 export async function assertEnding(page: Page, jobName: string, answer: "take" | "refuse"): Promise<void> {
   const ending = page.locator('[data-ending-id="episode-two-act-one"]');
