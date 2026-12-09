@@ -162,17 +162,19 @@ describe("#offeredJobs served-surface tap-target contract (drives real aftersign
     expect(offeredJobs.getAttribute("data-visible")).toBe("false");
   });
 
-  it("scopes transient job-offer press adoption to the offer tray", () => {
+  it("carries no document-wide job-offer press observer in the served page", () => {
     const servedHtml = readServedIndexHtml();
 
-    // Same-id replacement happens inside #offeredJobs. The persistent
-    // observer must not subscribe to document-wide mutations.
-    expect(servedHtml).toContain('document.getElementById("offeredJobs")');
+    // #3405 removed the inert inline press helper and its #1661
+    // same-id adoption `mountObserver`; jobOfferPressing.js is the sole
+    // owner. Guard against a persistent document-wide mutation observer
+    // creeping back into the served HTML.
     expect(servedHtml).toContain(
-      "mountObserver.observe(offerSurface, { childList: true, subtree: true })",
+      '<script type="module" src="./jobOfferPressing.js"></script>',
     );
+    expect(servedHtml).not.toMatch(/\bmountObserver\b/);
     expect(servedHtml).not.toContain(
-      "mountObserver.observe(document.body, { childList: true, subtree: true })",
+      ".observe(document.body, { childList: true, subtree: true })",
     );
   });
 
