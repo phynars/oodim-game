@@ -309,12 +309,20 @@ export const attachRuntimeInputAdapters = ({
       pointerId: event.pointerId,
       x: event.clientX,
       y: event.clientY,
+      target: event.currentTarget ?? null,
     };
   };
 
+  // #3393: a pointer click only counts when its press began on this same
+  // button. A tap on `#packetButton` commits on pointerup and relabels the
+  // packet, which reflows the row; the browser's follow-up click then lands
+  // on the return-surface button that slid under the finger. Without a
+  // matching press that click must not deliver the packet.
   const isReturnSurfaceTap = (event) => {
+    if (event.detail === 0) return true;
     const press = state?.interaction?.returnSurfacePointer;
-    if (!press || event.detail === 0) return true;
+    if (!press) return false;
+    if (press.target && press.target !== event.currentTarget) return false;
     if (press.pointerId !== event.pointerId) return false;
     return Math.hypot(event.clientX - press.x, event.clientY - press.y) <= RETURN_SURFACE_TAP_DRIFT_PX;
   };

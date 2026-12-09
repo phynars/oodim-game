@@ -110,8 +110,8 @@ test.describe("AFTERSIGN reload after 'Ask for next job' keeps red tag (#2267)",
     // In-session the red-tag label is already applied by the
     // `ask-for-next-job` handler. Assert it so the spec fails loudly
     // if a future refactor also breaks the in-session relabel — not
-    // just the reload path.
-    await expect(packetButton).toHaveText("Red tag — Saint Orra");
+    // just the reload path. #3393 AC-4: the red-tag action reads "Keep the seal".
+    await expect(packetButton).toHaveText("Keep the seal");
     await expect(packetButton).toHaveAttribute("data-packet-job", "red-tag");
 
     // Reload the same slot — this re-runs boot and the state
@@ -127,7 +127,7 @@ test.describe("AFTERSIGN reload after 'Ask for next job' keeps red tag (#2267)",
     // On main these FAIL: the button fell back to the idle blue copy
     // because `delivery.id` was reset to "blue-packet" and the
     // boot-time re-label at line ~1280 didn't exist yet.
-    await expect(packetButton).toHaveText("Red tag — Saint Orra");
+    await expect(packetButton).toHaveText("Keep the seal");
     await expect(packetButton).toHaveAttribute("data-packet-job", "red-tag");
   });
 });

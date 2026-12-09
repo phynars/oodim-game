@@ -446,7 +446,7 @@ test("asking what changed retires that button but keeps the red tag takeable (#2
   await tapChoice(page, "accept-second-packet");
   await tapChoice(page, "deliver-packet");
   await waitForBeat(page, "packet-offered");
-  await expect(page.locator("#packetButton")).toHaveText("Red tag — Saint Orra");
+  await expect(page.locator("#packetButton")).toHaveText("Keep the seal");
 });
 
 test("asking what changed then lighting the vigil visibly ends Episode 1 with the light on and red tag accepted (#3100)", async ({ page }) => {

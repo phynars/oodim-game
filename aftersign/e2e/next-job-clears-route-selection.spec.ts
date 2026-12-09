@@ -63,7 +63,7 @@ test.describe("AFTERSIGN next job clears the first job's route selection (#3250)
     await tapVisible(page, "#deliverButton");
     // pacing: player-speed gap before the red-tag tap, as in the reported phone playtest
     await page.waitForTimeout(800);
-    await expect(page.locator("#packetButton")).toHaveText("Red tag — Saint Orra");
+    await expect(page.locator("#packetButton")).toHaveText("Keep the seal");
     await tapVisible(page, "#packetButton");
     await waitForBeat(page, "packet-choice");
 

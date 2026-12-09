@@ -42,28 +42,31 @@ test.describe("Niko identity and current controls (#3259)", () => {
     await expect(page.locator('#episodeOneEnding [data-ending-id]')).toBeVisible({ timeout: WAIT });
   });
 
-  test("red tag describes its current seal state without claiming a prior choice", async ({ page }) => {
+  test("receipt names the visible Keep the seal action", async ({ page }) => {
     await playRoute(page, gameUrl("seal-receipt"), nextJob("blunt"), { inViewport: true });
     await tap(page, 'button[data-choice-id="accept-second-packet"]');
-    await tap(page, "#packetButton");
     const packetButton = page.locator("#packetButton");
-    await expect(packetButton).toContainText("seal intact");
-    await expect(packetButton).not.toContainText("You chose");
+    await expect(packetButton).toHaveText("Keep the seal");
+    await tap(page, "#packetButton");
+    await expect(packetButton).toHaveText("Red tag — Saint Orra · Keep the seal");
   });
 
-  test("first screen shows one line explaining what the seal means", async ({ page }) => {
+  test("first packet screen explains the seal before its action", async ({ page }) => {
     await page.goto(gameUrl("seal-explanation"), { waitUntil: "load" });
     const explanation = page.locator("[data-seal-explanation]");
     await expect(explanation).toHaveCount(1);
     await expect(explanation).toBeVisible({ timeout: WAIT });
     await expect(explanation).toContainText("whole seal");
     await expect(explanation).toContainText("broken seal");
+    await expect(explanation).toBeInViewport({ ratio: 1 });
   });
 
   test("Unlit Door option explanations match the dialogue body text size", async ({ page }) => {
     await playRoute(page, gameUrl("door-copy-size"), doorChoices("kind", "remembered-name"), { inViewport: true });
     const dialogue = page.locator(".episode-one-ending__recall");
     const dialogueSize = await dialogue.evaluate((element) => getComputedStyle(element).fontSize);
+    // #3372 AC-5: the dialogue body itself is at least 14px, so equality also meets the floor.
+    expect(Number.parseFloat(dialogueSize)).toBeGreaterThanOrEqual(14);
     const consequences = page.locator(".maud-bell-archive__door-consequence");
     await expect(consequences).toHaveCount(3);
     for (let index = 0; index < 3; index += 1) {
