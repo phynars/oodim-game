@@ -13,16 +13,27 @@ export type MaudChoice = "remembered-name" | "archive-decoy";
 export type DoorChoice = "keep-official-record" | "protect-private-lie" | "hang-new-sign";
 export type NikoAnswer = "take" | "refuse";
 export type VigilChoice = "light-vigil" | "spare-vigil";
+export type M6Journey = "safe" | "risky";
+type DeliveryJourney = "direct" | M6Journey;
 
-const toPacketChoice = (): RouteStep[] => [
+const deliveryChoice = (journey: DeliveryJourney): RouteStep[] =>
+  journey === "direct"
+    ? []
+    : [
+        tap('[data-aftersign-tap-choice="take-the-long-way"]'),
+        ...(journey === "risky" ? [tap('[data-aftersign-tap-choice="take-the-shortcut"]')] : []),
+      ];
+
+const toPacketChoice = (journey: DeliveryJourney = "direct"): RouteStep[] => [
   beat("packet-offered"),
   tap('#offeredJobs button[data-offered-job-id="job-safe-delivery"]'),
   tap("#packetButton"),
   beat("packet-choice"),
+  ...deliveryChoice(journey),
 ];
 
-const toReturnTone = (): RouteStep[] => [
-  ...toPacketChoice(),
+const toReturnTone = (journey: DeliveryJourney = "direct"): RouteStep[] => [
+  ...toPacketChoice(journey),
   choice("acknowledge-kiosk"),
   choice("deliver-packet"),
   beat("packet-delivered"),
@@ -30,8 +41,8 @@ const toReturnTone = (): RouteStep[] => [
   beat("io-return-recognition"),
 ];
 
-const firstDelivery = (reason: ReturnReason): RouteStep[] => [
-  ...toReturnTone(),
+const firstDelivery = (reason: ReturnReason, journey: DeliveryJourney = "direct"): RouteStep[] => [
+  ...toReturnTone(journey),
   tap(`button[data-return-reason="${reason}"]:not([disabled])`),
   beat("return-tone-choice"),
   choice("ask-for-next-job"),
@@ -39,8 +50,8 @@ const firstDelivery = (reason: ReturnReason): RouteStep[] => [
 ];
 
 // The night transfer delivered and back at Io: "Carry the name" is offered.
-const toBellArchiveOffer = (reason: ReturnReason): RouteStep[] => [
-  ...firstDelivery(reason),
+const toBellArchiveOffer = (reason: ReturnReason, journey: DeliveryJourney = "direct"): RouteStep[] => [
+  ...firstDelivery(reason, journey),
   choice("accept-second-packet"),
   choice("deliver-packet"),
   beat("packet-offered"),
@@ -54,21 +65,21 @@ const toBellArchiveOffer = (reason: ReturnReason): RouteStep[] => [
   beat("io-return-recognition"),
 ];
 
-const toBellArchive = (reason: ReturnReason, maud: MaudChoice): RouteStep[] => [
-  ...toBellArchiveOffer(reason),
+const toBellArchive = (reason: ReturnReason, maud: MaudChoice, journey: DeliveryJourney = "direct"): RouteStep[] => [
+  ...toBellArchiveOffer(reason, journey),
   tap('button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])'),
   tap(`button[data-maud-name-choice="${maud}"]`),
   see('[data-ending-id^="maud-bell-archive"]'),
 ];
 
-const toDoorChoices = (reason: ReturnReason, maud: MaudChoice): RouteStep[] => [
-  ...toBellArchive(reason, maud),
+const toDoorChoices = (reason: ReturnReason, maud: MaudChoice, journey: DeliveryJourney = "direct"): RouteStep[] => [
+  ...toBellArchive(reason, maud, journey),
   choice("open-unlit-door"),
   see('button[data-choice-id="keep-official-record"]:not([disabled])'),
 ];
 
-const toBeginEpisodeTwo = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice): RouteStep[] => [
-  ...toDoorChoices(reason, maud),
+const toBeginEpisodeTwo = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice, journey: DeliveryJourney = "direct"): RouteStep[] => [
+  ...toDoorChoices(reason, maud, journey),
   choice(door),
   see("#beginEpisodeTwo"),
 ];
@@ -85,6 +96,15 @@ const toActOneEnd = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice, n
   tap(`button[data-niko-shortcut-choice="${niko}"]`),
   see('[data-ending-id="episode-two-act-one"]'),
 ];
+
+const m6Job = (journey: M6Journey, door: DoorChoice): Route => {
+  const reason = journey === "safe" ? "kind" : "blunt";
+  const maud = journey === "safe" ? "remembered-name" : "archive-decoy";
+  return {
+    name: `m6-job--${journey}--${door}`,
+    steps: [...toBeginEpisodeTwo(reason, maud, door, journey), tap("#beginEpisodeTwo"), see("#acceptEpisodeTwoJob:not([disabled])")],
+  };
+};
 
 // #3264: the second job taken as the red tag (Take the second packet -> Red tag
 // -> Deliver red tag to Saint Orra), back at Io with "Carry the name" offered.
@@ -182,6 +202,9 @@ export const episodeTwoJob = (reason: ReturnReason, maud: MaudChoice, door: Door
   name: `e2-job--${reason}--${maud}--${door}`,
   steps: toEpisodeTwoJob(reason, maud, door),
 });
+
+/** M6's authored journeys land after the Episode 2 job accept, at Niko's visible answer controls. */
+export const m6EpisodeTwoJob = (journey: M6Journey, door: DoorChoice): Route => m6Job(journey, door);
 
 /** Episode 2 Act I is over with Niko answered: its ending card is on screen. */
 export const actOneEnd = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice, niko: NikoAnswer): Route => ({

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { tap as tapVisible } from "./m6-playtest.helpers";
+import { tap as tapVisible } from "./helpers/playToDoor";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 test.describe("job-step progress hierarchy", () => {
