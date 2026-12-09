@@ -1304,10 +1304,16 @@
       }
 
       .release-notes-trigger {
+        /* #3399 review F1: sits above #startScreen (z-index 80) so a
+           first-visit player can open it from the start card, and below
+           the release-notes panel (90). Pinned top-left, in the same top
+           row as the sound corner: on a 390x844 phone the HUD panel fills
+           the screen from y≈49, so this row is the only spot clear of the
+           dialogue text and the choice tray. */
         position: fixed;
-        right: max(12px, env(safe-area-inset-right));
-        bottom: max(12px, env(safe-area-inset-bottom));
-        z-index: 63;
+        left: max(12px, env(safe-area-inset-left));
+        top: max(12px, env(safe-area-inset-top));
+        z-index: 81;
         min-height: 44px;
         padding: 8px 12px;
         font-size: 13px;
