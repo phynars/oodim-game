@@ -1316,7 +1316,7 @@ const state = {
     // keeps the red-tag packet instead of falling back to round-1 blue.
     // Old saves (no delivery.id) derive it from the accepted handoff.
     id:
-      ["red-tag", "blue-packet", ...Object.values(EPISODE_TWO_JOBS).map((job) => job.deliveryId)].includes(stored?.delivery?.id)
+      ["red-tag", "blue-packet", "ledger", "night-transfer", "signed-receipt", ...Object.values(EPISODE_TWO_JOBS).map((job) => job.deliveryId)].includes(stored?.delivery?.id)
         ? stored.delivery.id
         : stored?.player?.secondPacketHandoffAccepted
           ? "red-tag"
@@ -3738,12 +3738,19 @@ const renderText = () => {
             // chosen errand replaces it, so the packet and its delivery
             // line name the job the player actually took.
             if (state.delivery?.id === "red-tag" && state.player.redTagAccepted !== true) {
-              const deliveryId = offer.id === "job-low-risk-errand" ? "ledger" : "blue-packet";
-              const deliveryLabel = deliveryId === "ledger" ? "Ledger" : "Blue packet";
-              state.delivery = { ...state.delivery, id: deliveryId };
+              const deliveryByOfferId = {
+                "job-low-risk-errand": { id: "ledger", label: "Ledger" },
+                "job-night-transfer": { id: "night-transfer", label: "Night transfer" },
+                "job-signed-receipt": { id: "signed-receipt", label: "Signed receipt" },
+              };
+              const selectedDelivery = deliveryByOfferId[offer.id] ?? {
+                id: "blue-packet",
+                label: "Blue packet",
+              };
+              state.delivery = { ...state.delivery, id: selectedDelivery.id };
               if (packetButton) {
-                packetButton.textContent = deliveryLabel;
-                packetButton.dataset.packetJob = deliveryId;
+                packetButton.textContent = selectedDelivery.label;
+                packetButton.dataset.packetJob = selectedDelivery.id;
               }
             }
             button.setAttribute("aria-pressed", "true");
