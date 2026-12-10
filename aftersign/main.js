@@ -4638,6 +4638,11 @@ const choose = async (choiceId) => {
       // #1393 / #1395 for the full trace.
       setBeat("packet-offered");
       markStateDirty();
+      // #3404: after a long-way first delivery, Io's extra recall line makes
+      // the round-two tray taller than a 390x844 phone, and Deliver packet
+      // opened below the fold. Pin it into view as the tray reveals, the
+      // same way a job-offer tap does; a no-op when the page already fits.
+      scrollDialogueToNewestSection(deliverButton);
       // #2911 follow-up: persist the round-two `packet-offered` beat to
       // the authoritative store. Without this save the Worker keeps the
       // `io-next-job` park written by `ask-for-next-job`, so a hard
