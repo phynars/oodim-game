@@ -19,10 +19,9 @@ test.describe("M6 phone playtest (#2929)", () => {
       const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
       await page.goto(`/aftersign/?slot=m6-${route}-${token}&player=m6-${token}`, { waitUntil: "load" });
 
-      // Every route tap must be wholly in view. `revealedInView` stays off: on
-      // the long-way journeys the night-transfer offer leaves Deliver packet
-      // below the 844 px fold (layout bug #3404; re-enable it there).
-      await playRoute(page, page.url(), m6EpisodeTwoJob(route, door), { inViewport: true });
+      // Every route tap must be wholly in view, and so must every control a
+      // tap reveals (#3404: the below-fold Deliver packet no longer occurs).
+      await playRoute(page, page.url(), m6EpisodeTwoJob(route, door), { inViewport: true, revealedInView: true });
       await expect(page.locator(`#episodeTwoJob[data-episode-two-job-id="${jobId}"]`)).toBeVisible({ timeout: WAIT });
       const acceptButton = page.locator("#acceptEpisodeTwoJob:not([disabled])");
       await expect(acceptButton).toBeInViewport({ ratio: 1 });
