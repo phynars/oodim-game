@@ -11,13 +11,8 @@ export function applyPhoneOfferLayout(offeredJobs, viewport, visible) {
     offeredJobs.style.overflowY = "";
     offeredJobs.style.maxHeight = "";
     offeredJobs.style.overscrollBehavior = "";
-    offeredJobs.style.marginTop = "";
     return;
   }
-  // At a visible phone offer beat, the stacked job tray can push the
-  // persistent delivery control below a 390×844 phone viewport. This
-  // measured 56px offset keeps that action visible; it is cleared off-beat.
-  offeredJobs.style.marginTop = "-56px";
   offeredJobs.style.minWidth = "0";
   offeredJobs.style.maxWidth = "100%";
   offeredJobs.style.flexDirection = "column";

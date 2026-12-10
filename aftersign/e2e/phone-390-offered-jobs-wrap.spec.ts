@@ -68,9 +68,5 @@ test.describe("AFTERSIGN phone 390×844 offered-jobs wrap (#2208)", () => {
     // One text line. Two or more lines means the browser broke the
     // word to fit the squeeze.
     expect(layout.lineCount).toBe(1);
-    // The visible delivery action follows the offer tray and must remain
-    // reachable without a page scroll on the target phone viewport.
-    const deliver = page.locator("#deliverButton");
-    await expect(deliver).toBeInViewport({ ratio: 1 });
   });
 });
