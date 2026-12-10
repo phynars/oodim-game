@@ -96,7 +96,52 @@ const swap = (value: unknown, from: { player: string; slot: string }, to: { play
  *  page, never from a list of names) must be wholly inside the viewport
  *  (#3098 / #3128). Playwright's tap() auto-scrolls its target, so the check
  *  runs BEFORE the tap. */
-export type PlayOptions = { inViewport?: boolean; revealedInView?: boolean };
+export type PlayOptions = { inViewport?: boolean; revealedInView?: boolean; revealedElementsInView?: boolean };
+
+// Every rendered, text-bearing non-button leaf in the story panel as
+// "<key>\u0000<top>\u0000<bottom>". The structural key lets the replay detect
+// both appended acknowledgements and existing dialogue that becomes visible.
+function revealedElementKeysInPage(): string[] {
+  const panel = document.querySelector(".hud .panel");
+  if (!panel) return [];
+  const pathOf = (el: Element): string => {
+    const parts: string[] = [];
+    for (let node: Element | null = el; node && node !== panel; node = node.parentElement) {
+      const parent = node.parentElement;
+      parts.unshift(`${node.tagName}:${parent ? Array.prototype.indexOf.call(parent.children, node) : 0}`);
+    }
+    return parts.join("/");
+  };
+  return Array.from(panel.querySelectorAll("*"))
+    .filter((el) => el.tagName !== "BUTTON" && !el.querySelector("button"))
+    .filter((el) => !Array.from(el.children).some((child) => (child.textContent || "").trim()))
+    .filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden" && (el.textContent || "").trim();
+    })
+    .map((el) => {
+      const r = el.getBoundingClientRect();
+      return `${pathOf(el)}|${(el.textContent || "").trim().slice(0, 80)}\u0000${r.top}\u0000${r.bottom}`;
+    });
+}
+
+/** Fails unless every newly revealed non-button panel element is wholly inside
+ * the phone viewport (1 px slack). */
+export async function expectRevealedElementsInView(page: Page, seen: Set<string>, context = ""): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        const height = await page.evaluate(() => window.innerHeight);
+        return (await page.evaluate(revealedElementKeysInPage))
+          .map((k) => k.split("\u0000"))
+          .filter(([key]) => !seen.has(key))
+          .filter(([, top, bottom]) => Number(top) < -1 || Number(bottom) > height + 1)
+          .map(([key, top, bottom]) => `${key} @ ${Math.round(Number(top))}..${Math.round(Number(bottom))}`);
+      },
+      { message: `every newly revealed panel element is fully inside the phone viewport before the next tap${context}`, timeout: WAIT_MS },
+    )
+    .toEqual([]);
+}
 
 // Every enabled, rendered button as "<key>\u0000<top>\u0000<bottom>". The key
 // is its id and data-* attributes (minus ones that change with press/feel/
@@ -153,19 +198,24 @@ export async function expectRevealedControlsInView(page: Page, seen: Set<string>
 }
 
 async function runSteps(page: Page, steps: RouteStep[], options: PlayOptions = {}): Promise<void> {
-  let seen: Set<string> | null = null;
+  let seenControls: Set<string> | null = null;
+  let seenElements: Set<string> | null = null;
   for (const s of steps) {
     if ("tap" in s) {
       const control = page.locator(s.tap);
       await expect(control, `route step tap ${s.tap}`).toBeVisible({ timeout: WAIT_MS });
       if (options.revealedInView) {
-        if (seen) await expectRevealedControlsInView(page, seen, ` (before route step tap ${s.tap})`);
+        if (seenControls) await expectRevealedControlsInView(page, seenControls, ` (before route step tap ${s.tap})`);
         // A persistent control such as reset may have rendered below the fold
         // before the route starts; ignore it only after it has remained off
         // screen across this tap boundary.
         const current = await enabledControlKeys(page);
         const visible = new Set(await visibleControlKeys(page));
-        seen = new Set(current.filter((key) => seen?.has(key) || visible.has(key)));
+        seenControls = new Set(current.filter((key) => seenControls?.has(key) || visible.has(key)));
+      }
+      if (options.revealedElementsInView) {
+        if (seenElements) await expectRevealedElementsInView(page, seenElements, ` (before route step tap ${s.tap})`);
+        seenElements = new Set(await page.evaluate(revealedElementKeysInPage).then((keys) => keys.map((key) => key.split("\u0000")[0])));
       }
       if (options.inViewport) await expect(control, `route step tap ${s.tap} is wholly in view`).toBeInViewport({ ratio: 1 });
       await control.tap();
@@ -175,7 +225,8 @@ async function runSteps(page: Page, steps: RouteStep[], options: PlayOptions = {
       await expect(page.locator(s.see), `route step see ${s.see}`).toBeVisible({ timeout: WAIT_MS });
     }
   }
-  if (options.revealedInView && seen) await expectRevealedControlsInView(page, seen, " (at the route's end)");
+  if (options.revealedInView && seenControls) await expectRevealedControlsInView(page, seenControls, " (at the route's end)");
+  if (options.revealedElementsInView && seenElements) await expectRevealedElementsInView(page, seenElements, " (at the route's end)");
 }
 
 /** The steps after the last tap: what must be on screen at the route's end. */
