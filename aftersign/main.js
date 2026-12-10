@@ -1745,16 +1745,6 @@ const beginEpisodeTwo = async () => {
   // The Night Post may only continue a recorded Unlit Door decision; it
   // never synthesizes a choice for the player.
   if (!state.story.doorChoice) return;
-  // Episode 1's Io line is otherwise still the dialogue controller's
-  // fallback while the Night Post card takes over the story surface.
-  // Retire it before the Episode 2 render so it cannot sit above Niko.
-  state.npcs.io.lastLine = "";
-  state.npcs.io.lastLineMemoryRefs = [];
-  // The save below yields before renderText() can project Night Post's copy.
-  // Clear the mounted Episode 1 nodes synchronously so the old Io speaker and
-  // blue-seal line cannot remain visible during that handoff.
-  setTextContentIfChanged(line, "");
-  setTextContentIfChanged(speaker, "");
   state.story.episodeTwoNightPost = true;
   markStateDirty();
   await persistAuthoritative({ dirty: true });
@@ -2728,6 +2718,14 @@ const renderText = () => {
   }
   // An ending is terminal for this episode; the renderer hides only its
   // supplied story controls and restores those exact nodes after Start fresh.
+  // #3328: Episode 2 keeps `scene.beat` at io-return-recognition and renders
+  // as a terminal ending, so the early return below skipped the recognition
+  // renderer and Io's Episode 1 `#ioReturnLine` ("So did the blue seal…")
+  // stayed above the Night Post, Niko and Act II screens. Once the Night Post
+  // has begun, tear the Episode 1 return siblings down first.
+  if (state.story.episodeTwoNightPost === true) {
+    renderReturnRecognition({ document, line, isReturnRecognitionBeat: false });
+  }
   if (renderTerminalEndingControls()) return;
   // The recalled route is a prior-run fact. At the next offer, let Io
   // name it beside (not inside) the beat-owned dialogue line.
