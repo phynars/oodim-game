@@ -1316,7 +1316,7 @@ const state = {
     // keeps the red-tag packet instead of falling back to round-1 blue.
     // Old saves (no delivery.id) derive it from the accepted handoff.
     id:
-      ["red-tag", "blue-packet", ...Object.values(EPISODE_TWO_JOBS).map((job) => job.deliveryId)].includes(stored?.delivery?.id)
+      ["red-tag", "blue-packet", "ledger", "night-transfer", "signed-receipt", ...Object.values(EPISODE_TWO_JOBS).map((job) => job.deliveryId)].includes(stored?.delivery?.id)
         ? stored.delivery.id
         : stored?.player?.secondPacketHandoffAccepted
           ? "red-tag"
