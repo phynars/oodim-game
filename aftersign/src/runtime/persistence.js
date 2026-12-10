@@ -98,6 +98,7 @@ export const createPersistHelpers = ({
         || state.story?.unaddressedChildAnswer === "i-know-where-to-begin"
           ? state.story.unaddressedChildAnswer
           : null,
+      episodeTwoActTwoContinued: state.story?.episodeTwoActTwoContinued === true,
     },
     memory: clone(state.npcs.io.memory),
     npcs: {

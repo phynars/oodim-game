@@ -1309,6 +1309,7 @@ const state = {
       || stored?.story?.unaddressedChildAnswer === "i-know-where-to-begin"
         ? stored.story.unaddressedChildAnswer
         : null,
+    episodeTwoActTwoContinued: stored?.story?.episodeTwoActTwoContinued === true,
   },
   delivery: {
     // #2267: restore the saved job so a reload after "Ask for next job"
@@ -1806,6 +1807,15 @@ const lineForBeat = () => {
         },
         onReplayActTwo: async () => {
           state.story.unaddressedChildAnswer = null;
+          state.story.episodeTwoActTwoContinued = false;
+          markStateDirty();
+          await persistAuthoritative({ dirty: true });
+          renderText();
+          publishState();
+        },
+        onContinueBeyondActTwo: async () => {
+          if (state.story.episodeTwoActTwoContinued) return;
+          state.story.episodeTwoActTwoContinued = true;
           markStateDirty();
           await persistAuthoritative({ dirty: true });
           renderText();

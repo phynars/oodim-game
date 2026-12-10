@@ -60,9 +60,14 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await expect(endCard).toContainText(selectedAnswerCopy);
       await expectVisibleInViewport(page, childResponse);
       await expectVisibleInViewport(page, endCard);
-      // The completed card's only control is the replay button (#3263).
-      await expect(opening.getByRole("button")).toHaveCount(1);
+      const continueBeyondActTwo = opening.getByRole("button", { name: "Enter the first door" });
+      await expect(continueBeyondActTwo).toBeVisible({ timeout: WAIT });
       await expect(opening.getByRole("button", { name: "Replay Act II choices" })).toBeVisible({ timeout: WAIT });
+      await tapVisible(page, continueBeyondActTwo);
+      const nextBeat = page.locator('[data-episode-two-next-beat="true"]');
+      await expect(nextBeat).toContainText("The First Door");
+      await expect(nextBeat.locator('[data-episode-two-continuation-outcome="entered-first-door"]'))
+        .toHaveText("You enter the first door.");
       // A new browser context has no in-memory game state, so this distinguishes
       // slot restoration from reusing the original page's in-memory state.
       const restoredContext = await page.context().browser()!.newContext({
@@ -72,17 +77,11 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       });
       const restoredPage = await restoredContext.newPage();
       await restoredPage.goto(`/aftersign/?slot=act-two-${answer}-${id}&player=e2e-${id}`, { waitUntil: "load" });
-      const restoredOpening = restoredPage.locator(`[data-act-two-opening-id="episode-two-act-two-${answer}-opening"]`);
-      await expect(restoredOpening.locator('[data-act-two-continuation="content-complete"]'))
-        .toHaveText("Episode 2, Act II is complete.", { timeout: WAIT });
-      await expect(restoredOpening.locator('[data-act-two-continuation="to-be-continued"]'))
-        .toHaveText("The next door is not open yet. To be continued.", { timeout: WAIT });
-      const restoredEndCard = restoredOpening.locator('[data-act-two-end-card="true"]');
-      await expect(restoredEndCard).toContainText(`Shortcut answer: ${answer}`);
-      await expect(restoredEndCard).toContainText("Where do you begin?");
-      await expect(restoredEndCard).toContainText(selectedAnswerCopy);
-      await expect(restoredOpening.getByRole("button")).toHaveCount(1);
-      await expect(restoredOpening.getByRole("button", { name: "Replay Act II choices" })).toBeVisible({ timeout: WAIT });
+      const restoredNextBeat = restoredPage.locator('[data-episode-two-next-beat="true"]');
+      await expect(restoredNextBeat).toContainText("The First Door", { timeout: WAIT });
+      await expect(restoredNextBeat.locator('[data-episode-two-continuation-outcome="entered-first-door"]'))
+        .toHaveText("You enter the first door.");
+      await expect(restoredNextBeat.getByRole("button", { name: "Replay Act II choices" })).toBeVisible({ timeout: WAIT });
       await restoredContext.close();
     });
   }
