@@ -3768,16 +3768,13 @@ const renderText = () => {
         }
         // #2544 — appended after the buttons so it never displaces them.
         offeredJobs.appendChild(ioOfferLine);
-        // #3224 — the blunt-return branch is a distinct job, so the
-        // screen shows its brief (title, action, summary, risk, both
-        // routes). It mounts OUTSIDE `.controls`, just before
-        // #episodeOneEnding, so its lines sit below #deliverButton and
-        // cannot push that button past the phone fold (#3128 check).
+        // The blunt-return branch is a distinct job. Keep its complete brief
+        // inside the scrollable offer tray so phone players can reach it;
+        // route labels are descriptions, not independently selectable jobs.
         document
           .querySelectorAll("[data-aftersign-job-offer-brief]")
           .forEach((node) => node.remove());
-        const bluntBriefHost = document.querySelector("#episodeOneEnding");
-        if (offerCopy.id === "aftersign.jobOffer.bluntReturn" && bluntBriefHost?.parentNode) {
+        if (offerCopy.id === "aftersign.jobOffer.bluntReturn") {
           const bluntBrief = document.createElement("p");
           bluntBrief.setAttribute("data-aftersign-job-offer-brief", "blunt-return");
           bluntBrief.textContent = [
@@ -3798,7 +3795,7 @@ const renderText = () => {
           bluntBrief.style.whiteSpace = "normal";
           bluntBrief.style.overflowWrap = "anywhere";
           bluntBrief.style.pointerEvents = "none";
-          bluntBriefHost.parentNode.insertBefore(bluntBrief, bluntBriefHost);
+          offeredJobs.appendChild(bluntBrief);
         }
       }
     } else if (offeredJobs.firstChild) {
