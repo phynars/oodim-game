@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { performPacketGesture } from "./helpers/packetGesture";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // #2217 (daily playtest, June Hallow) — AFTERSIGN round 2 promised the
@@ -59,7 +60,7 @@ async function tap(page: Page, selector: string): Promise<void> {
   await target.tap();
 }
 
-test.describe("AFTERSIGN second-packet Saint Orra handoff (#2217)", () => {
+test.describe("AFTERSIGN second-packet Saint Orra handoff (#2217, #3421)", () => {
   test.use({ viewport: PHONE_VIEWPORT, hasTouch: true, isMobile: true });
 
   test("the red tag lands on #packetButton at accept, not only after the next deliver tap", async ({
@@ -104,5 +105,57 @@ test.describe("AFTERSIGN second-packet Saint Orra handoff (#2217)", () => {
     await waitForBeat(page, "packet-offered");
     await expect(packetButton).toHaveText("Keep the seal");
     await expect(page.locator("#offeredJobs")).toContainText(/Saint Orra/i);
+  });
+
+  test("a red-tag delivery without a new route choice does not inherit the blue packet's listened credit (#3421)", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await page.goto(`/aftersign/?slot=red-tag-no-stale-route-${Date.now()}`, { waitUntil: "load" });
+    await waitForReady(page);
+
+    // Blue packet: visibly choose the listened route, so inherited credit
+    // would be observable after the next job begins.
+    await performPacketGesture(page, "sealed");
+    await waitForBeat(page, "packet-choice");
+    await tap(page, "#acknowledgeRouteButton");
+    await tap(page, "#deliverButton");
+    await returnToIoAfterDelivery(page);
+    await waitForBeat(page, "io-return-recognition");
+    await tap(page, "#acknowledgeRouteButton");
+    await waitForBeat(page, "return-tone-choice");
+    await tap(page, "#deliverButton");
+    await waitForBeat(page, "io-next-job");
+
+    const accept = page.locator('button[data-choice-id="accept-second-packet"]');
+    await expect(accept).toBeVisible({ timeout: WAIT_MS });
+    await accept.tap();
+    await tap(page, "#deliverButton");
+    await waitForBeat(page, "packet-offered");
+
+    // Do not tap either red-tag route choice; complete the packet gesture and
+    // deliver through the visible control before observing the outcome.
+    await performPacketGesture(page, "sealed");
+    await tap(page, "#deliverButton");
+    await returnToIoAfterDelivery(page);
+    await waitForBeat(page, "io-return-recognition");
+    // `window.__game` is assertion-only: the visible taps above produce the
+    // delivery. The job-local route fact must be absent after an untapped
+    // red-tag route, rather than carrying blue packet's `done` fact forward.
+    await expect.poll(
+      () => page.evaluate(() => {
+        const snapshot = window.__game?.getSnapshot?.() as unknown as {
+          npcs?: { io?: { memory?: Array<{ kind?: string; predicate?: string; object?: string }> } };
+        };
+        // The route fact is `kind: "route-attention"`, predicate
+        // `kiosk-second-action` (aftersign/src/memoryFacts.js).
+        return snapshot.npcs?.io?.memory?.some(
+          (fact) => (fact.kind === "route-attention" || fact.predicate === "kiosk-second-action")
+            && fact.object === "done",
+        ) ?? false;
+      }),
+      { timeout: WAIT_MS },
+    ).toBe(false);
+    await expect(page.locator("#line")).not.toContainText(/whole route|I listened/i);
   });
 });
