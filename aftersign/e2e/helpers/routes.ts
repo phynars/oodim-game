@@ -125,6 +125,19 @@ const toRedTagReturn = (reason: ReturnReason): RouteStep[] => [
   see('button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])'),
 ];
 
+// #3328 / #3380: the live replay's path — red tag delivered, the name carried
+// to the Bell Archive, the Unlit Door decided — landing on Begin Episode 2.
+const toRedTagBeginEpisodeTwo = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice): RouteStep[] => [
+  ...toRedTagReturn(reason),
+  tap('button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])'),
+  tap(`button[data-maud-name-choice="${maud}"]`),
+  see('[data-ending-id^="maud-bell-archive"]'),
+  choice("open-unlit-door"),
+  see(`button[data-choice-id="${door}"]:not([disabled])`),
+  choice(door),
+  see("#beginEpisodeTwo"),
+];
+
 // Episode 1 ends at Io's next-job beat by either vigil choice (main.js
 // handles light-vigil / spare-vigil by committing the Episode 1 ending card).
 const toEpisodeOneVigilEnd = (reason: ReturnReason, vigil: VigilChoice): RouteStep[] => [
@@ -172,6 +185,14 @@ export const nextJob = (reason: ReturnReason): Route => ({
 export const redTagReturn = (reason: ReturnReason): Route => ({
   name: `e1-red-tag-return--${reason}`,
   steps: toRedTagReturn(reason),
+});
+
+/** Episode 1 ended through the red tag, Bell Archive and Unlit Door: Begin
+ *  Episode 2 is on screen. Built on redTagReturn, so it has no checkpoint
+ *  fixture for the same save race; specs tap it with playSteps(route.steps). */
+export const redTagBeginEpisodeTwo = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice): Route => ({
+  name: `e2-begin-red-tag--${reason}--${maud}--${door}`,
+  steps: toRedTagBeginEpisodeTwo(reason, maud, door),
 });
 
 /** Episode 1, the night transfer is delivered and Io offers "Carry the name". */

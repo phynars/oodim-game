@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 import { playRoute, playSteps } from "./helpers/route";
-import { bellArchiveOffer, redTagReturn } from "./helpers/routes";
+import { bellArchiveOffer, redTagBeginEpisodeTwo, redTagReturn } from "./helpers/routes";
 import { recordSaveRequests, waitForLandedClear } from "./helpers/saveRequests";
 
 // Served phone replay of the Bell Archive ending; it plays to the lit-lamp card with real taps.
@@ -116,6 +116,41 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
     await expect(heading).toBeVisible();
     await expect(carry).toHaveCount(0);
   });
+  test("red-tag Episode 2 does not keep Io's blue-seal return line on screen (#3328, #3380)", async ({ page }) => {
+    test.setTimeout(150_000);
+    const slot = `bell-redtag-episode-two-${Date.now()}`;
+    // The live replay's path: red tag -> Carry the name -> Maud -> Unlit Door
+    // -> Keep the official record, landing on Begin Episode 2.
+    await playSteps(
+      page,
+      `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`,
+      redTagBeginEpisodeTwo("kind", "remembered-name", "keep-official-record").steps,
+    );
+    // Episode 1's return line is on screen at the door; it is what leaked.
+    await expect(page.locator("#ioReturnLine")).toContainText("So did the blue seal");
+
+    // Io's sealed-return line lived in the #ioReturnLine sibling of #line and
+    // stayed visible above every Episode 2 screen on main.
+    const noBlueSeal = async () => {
+      await expect(page.locator("#ioReturnLine")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText("So did the blue seal");
+    };
+
+    await tap(page, "#beginEpisodeTwo");
+    await expect(page.locator("#acceptEpisodeTwoJob:not([disabled])")).toBeVisible({ timeout: WAIT });
+    await noBlueSeal();
+
+    await tap(page, "#acceptEpisodeTwoJob:not([disabled])");
+    await tap(page, 'button[data-niko-shortcut-choice="refuse"]');
+    await expect(page.locator('[data-ending-id="episode-two-act-one"]')).toBeVisible({ timeout: WAIT });
+    await noBlueSeal();
+
+    await tap(page, '[data-episode-two-next-step="act-two-continuation"]');
+    await tap(page, '[data-act-two-opening-id="episode-two-act-two-refuse-opening"] button:has-text("I don\'t know.")');
+    await expect(page.locator('[data-act-two-continuation="content-complete"]')).toBeVisible({ timeout: WAIT });
+    await noBlueSeal();
+  });
+
   test("red-tag path: Carry the name brings the archive question into view (#3264, #3334)", async ({ page }) => {
     test.setTimeout(120_000);
     const slot = `bell-redtag-${Date.now()}`;
