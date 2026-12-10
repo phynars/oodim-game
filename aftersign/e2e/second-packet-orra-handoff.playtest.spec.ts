@@ -145,10 +145,13 @@ test.describe("AFTERSIGN second-packet Saint Orra handoff (#2217, #3421)", () =>
     await expect.poll(
       () => page.evaluate(() => {
         const snapshot = window.__game?.getSnapshot?.() as unknown as {
-          npcs?: { io?: { memory?: Array<{ predicate?: string; object?: string }> } };
+          npcs?: { io?: { memory?: Array<{ kind?: string; predicate?: string; object?: string }> } };
         };
+        // The route fact is `kind: "route-attention"`, predicate
+        // `kiosk-second-action` (aftersign/src/memoryFacts.js).
         return snapshot.npcs?.io?.memory?.some(
-          (fact) => fact.predicate === "route-attention" && fact.object === "done",
+          (fact) => (fact.kind === "route-attention" || fact.predicate === "kiosk-second-action")
+            && fact.object === "done",
         ) ?? false;
       }),
       { timeout: WAIT_MS },
