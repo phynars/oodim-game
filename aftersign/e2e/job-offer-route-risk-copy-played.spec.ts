@@ -158,7 +158,10 @@ test.describe("AFTERSIGN job-offer route/risk copy — played divergence (#1551)
       bluntBrief,
       "blunt-return job brief must render in the looped offer tray",
     ).toBeVisible({ timeout: WAIT_MS });
-    await bluntBrief.scrollIntoViewIfNeeded();
+    await expect(
+      bluntBrief,
+      "the complete blunt-return brief must be visible in the phone viewport",
+    ).toBeInViewport({ ratio: 0.99 });
     for (const text of [
       "Ledger witness. Open work.",
       "Take the ledger-witness job",

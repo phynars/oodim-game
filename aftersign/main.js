@@ -3783,9 +3783,11 @@ const renderText = () => {
         // routes). It mounts OUTSIDE `.controls`, just before
         // #episodeOneEnding, so its lines sit below #deliverButton and
         // cannot push that button past the phone fold (#3128 check).
-        document
-          .querySelectorAll("[data-aftersign-job-offer-brief]")
-          .forEach((node) => node.remove());
+        // #3414 — on a phone that spot is below the fold, so the first
+        // render of the brief scrolls the page until all of it shows.
+        const priorBriefs = document.querySelectorAll("[data-aftersign-job-offer-brief]");
+        const briefWasShown = priorBriefs.length > 0;
+        priorBriefs.forEach((node) => node.remove());
         const bluntBriefHost = document.querySelector("#episodeOneEnding");
         if (offerCopy.id === "aftersign.jobOffer.bluntReturn" && bluntBriefHost?.parentNode) {
           const bluntBrief = document.createElement("p");
@@ -3809,6 +3811,7 @@ const renderText = () => {
           bluntBrief.style.overflowWrap = "anywhere";
           bluntBrief.style.pointerEvents = "none";
           bluntBriefHost.parentNode.insertBefore(bluntBrief, bluntBriefHost);
+          if (!briefWasShown) scrollDialogueToNewestSection(bluntBrief);
         }
       }
     } else if (offeredJobs.firstChild) {
