@@ -98,6 +98,11 @@ export const createPersistHelpers = ({
         || state.story?.unaddressedChildAnswer === "i-know-where-to-begin"
           ? state.story.unaddressedChildAnswer
           : null,
+      // #3411 — written only once the player continues past the Act II
+      // card, so saves from every earlier beat keep their recorded shape.
+      ...(state.story?.episodeTwoActTwoContinued === true
+        ? { episodeTwoActTwoContinued: true }
+        : {}),
     },
     memory: clone(state.npcs.io.memory),
     npcs: {

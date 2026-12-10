@@ -1,13 +1,15 @@
 import { episodeTwoJobForStory } from "./episodeTwoJobs.js";
 import {
   ACT_TWO_OPENING_BEATS,
+  EPISODE_TWO_NEXT_BEAT,
   actTwoOpeningForStory,
   renderEpisodeTwoActOneEnding,
   renderEpisodeTwoActTwoOpening,
+  renderEpisodeTwoNextBeat,
   resolveEpisodeTwoActOneEnding,
 } from "./episodeTwoActOneEnding.js";
 
-export { ACT_TWO_OPENING_BEATS };
+export { ACT_TWO_OPENING_BEATS, EPISODE_TWO_NEXT_BEAT };
 
 /**
  * Coordinates the Episode 2 Act I story state without owning page state or
@@ -41,16 +43,23 @@ export const renderEpisodeTwoActOneOrchestration = (
     onContinueToActTwo,
     onUnaddressedChildAnswer,
     onReplayActTwo,
+    onContinueBeyondActTwo,
     onRendered,
   } = {},
 ) => {
   if (!doc) return null;
+  if (actTwoOpening?.continued) {
+    const nextBeat = renderEpisodeTwoNextBeat(doc, actTwoOpening, onReplayActTwo);
+    if (nextBeat) onRendered?.();
+    return nextBeat;
+  }
   if (actTwoOpening) {
     const opening = renderEpisodeTwoActTwoOpening(
       doc,
       actTwoOpening,
       onUnaddressedChildAnswer,
       onReplayActTwo,
+      onContinueBeyondActTwo,
     );
     if (opening) onRendered?.();
     return opening;

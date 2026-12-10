@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { playRoute } from "./helpers/route";
 import { episodeTwoJob } from "./helpers/routes";
+import { recordSaveRequests, waitForLandedClear } from "./helpers/saveRequests";
 
 const WAIT = 15_000;
 // Each test plays ~20 s on the head. Keep the cap tight: the fail-to-pass gate
@@ -52,7 +53,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       const completion = opening.locator('[data-act-two-continuation="content-complete"]');
       await expect(completion).toHaveText("Episode 2, Act II is complete.");
       const continued = opening.locator('[data-act-two-continuation="to-be-continued"]');
-      await expect(continued).toHaveText("The next door is not open yet. To be continued.");
+      await expect(continued).toHaveText("The first door is waiting.");
       await expectVisibleInViewport(page, continued);
       const endCard = opening.locator('[data-act-two-end-card="true"]');
       await expect(endCard).toContainText(`Shortcut answer: ${answer}`);
@@ -60,9 +61,14 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await expect(endCard).toContainText(selectedAnswerCopy);
       await expectVisibleInViewport(page, childResponse);
       await expectVisibleInViewport(page, endCard);
-      // The completed card's only control is the replay button (#3263).
-      await expect(opening.getByRole("button")).toHaveCount(1);
+      const continueBeyondActTwo = opening.getByRole("button", { name: "Enter the first door" });
+      await expect(continueBeyondActTwo).toBeVisible({ timeout: WAIT });
       await expect(opening.getByRole("button", { name: "Replay Act II choices" })).toBeVisible({ timeout: WAIT });
+      await tapVisible(page, continueBeyondActTwo);
+      const nextBeat = page.locator('[data-episode-two-next-beat="true"]');
+      await expect(nextBeat).toContainText("The First Door");
+      await expect(nextBeat.locator('[data-episode-two-continuation-outcome="entered-first-door"]'))
+        .toHaveText("You enter the first door.");
       // A new browser context has no in-memory game state, so this distinguishes
       // slot restoration from reusing the original page's in-memory state.
       const restoredContext = await page.context().browser()!.newContext({
@@ -72,20 +78,48 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       });
       const restoredPage = await restoredContext.newPage();
       await restoredPage.goto(`/aftersign/?slot=act-two-${answer}-${id}&player=e2e-${id}`, { waitUntil: "load" });
-      const restoredOpening = restoredPage.locator(`[data-act-two-opening-id="episode-two-act-two-${answer}-opening"]`);
-      await expect(restoredOpening.locator('[data-act-two-continuation="content-complete"]'))
-        .toHaveText("Episode 2, Act II is complete.", { timeout: WAIT });
-      await expect(restoredOpening.locator('[data-act-two-continuation="to-be-continued"]'))
-        .toHaveText("The next door is not open yet. To be continued.", { timeout: WAIT });
-      const restoredEndCard = restoredOpening.locator('[data-act-two-end-card="true"]');
-      await expect(restoredEndCard).toContainText(`Shortcut answer: ${answer}`);
-      await expect(restoredEndCard).toContainText("Where do you begin?");
-      await expect(restoredEndCard).toContainText(selectedAnswerCopy);
-      await expect(restoredOpening.getByRole("button")).toHaveCount(1);
-      await expect(restoredOpening.getByRole("button", { name: "Replay Act II choices" })).toBeVisible({ timeout: WAIT });
+      const restoredNextBeat = restoredPage.locator('[data-episode-two-next-beat="true"]');
+      await expect(restoredNextBeat).toContainText("The First Door", { timeout: WAIT });
+      await expect(restoredNextBeat.locator('[data-episode-two-continuation-outcome="entered-first-door"]'))
+        .toHaveText("You enter the first door.");
+      await expect(restoredNextBeat.getByRole("button", { name: "Replay Act II choices" })).toBeVisible({ timeout: WAIT });
       await restoredContext.close();
     });
   }
+
+  test("Start fresh after Enter the first door asks the Unaddressed Child again (PR #3412 F1)", async ({ page }) => {
+    test.setTimeout(TEST_TIMEOUT * 2);
+    const id = Date.now();
+    const saves = recordSaveRequests(page);
+    const url = `/aftersign/?slot=act-two-fresh-${id}&player=e2e-${id}`;
+    await playToActOneEnd(page, url, "take");
+    await tap(page, CONTINUE_TO_ACT_TWO);
+    const opening = page.locator('[data-act-two-opening-id="episode-two-act-two-take-opening"]');
+    await tapVisible(page, opening.getByRole("button", { name: /I know where to begin/ }));
+    await tapVisible(page, opening.getByRole("button", { name: "Enter the first door" }));
+    await expect(page.locator('[data-episode-two-next-beat="true"]')).toContainText("The First Door", { timeout: WAIT });
+
+    const clearsBefore = saves.landedClears;
+    await tap(page, "#resetButton");
+    await expect(page.locator("#resetButton")).toHaveText("Confirm start fresh");
+    await tap(page, "#resetButton");
+    await waitForLandedClear(page, saves, clearsBefore);
+    await expect(page.locator('[data-episode-two-next-beat="true"]')).toHaveCount(0, { timeout: WAIT });
+    const flag = await page.evaluate(
+      () => (window as unknown as { __game?: { story?: { episodeTwoActTwoContinued?: unknown } } })
+        .__game?.story?.episodeTwoActTwoContinued,
+    );
+    expect(flag === true, "Start fresh must clear episodeTwoActTwoContinued").toBe(false);
+
+    // Replay to the Act II opening on the same slot with real taps.
+    await page.goto(url, { waitUntil: "load" });
+    await playToActOneEnd(page, url, "take");
+    await tap(page, CONTINUE_TO_ACT_TWO);
+    await expect(opening).toBeVisible({ timeout: WAIT });
+    await expect(page.locator('[data-episode-two-next-beat="true"]')).toHaveCount(0);
+    await expect(opening).toContainText("Unaddressed Child: Where do you begin?");
+    await expectVisibleInViewport(page, opening.getByRole("button", { name: /I know where to begin/ }));
+  });
 
   for (const answer of ["take", "refuse"] as const) {
     test(`restores each selected Act II opening after reload (${answer})`, async ({ page }) => {

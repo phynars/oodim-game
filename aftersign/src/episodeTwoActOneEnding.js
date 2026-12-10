@@ -50,6 +50,38 @@ const ACT_TWO_OPENING_COPY = Object.freeze({
 
 export const ACT_TWO_OPENING_CONTINUATION = "episode-two-act-two-opening";
 
+export const EPISODE_TWO_NEXT_BEAT = "episode-two-after-unaddressed-child";
+
+export const renderEpisodeTwoNextBeat = (doc, { answer }, onReplayActTwo) => {
+  const host = doc?.getElementById("episodeOneEnding");
+  if (!host) return null;
+  const existing = host.querySelector?.('[data-episode-two-next-beat="true"]');
+  if (existing) return existing;
+  host.replaceChildren();
+  host.setAttribute("data-continuation", EPISODE_TWO_NEXT_BEAT);
+  const card = doc.createElement("section");
+  card.setAttribute("data-episode-two-next-beat", "true");
+  card.setAttribute("data-niko-shortcut-answer", answer);
+  const title = doc.createElement("strong");
+  title.textContent = "Episode 2 — The First Door";
+  const copy = doc.createElement("p");
+  copy.textContent = "The Unaddressed Child leads you to a door with no name. Your answer is carried forward.";
+  const outcome = doc.createElement("p");
+  outcome.setAttribute("data-episode-two-continuation-outcome", "entered-first-door");
+  outcome.textContent = "You enter the first door.";
+  const replay = doc.createElement("button");
+  replay.type = "button";
+  replay.textContent = "Replay Act II choices";
+  replay.setAttribute("data-act-two-continuation", "replay-act-two");
+  replay.style.pointerEvents = "auto";
+  replay.style.minHeight = "44px";
+  replay.addEventListener("click", () => onReplayActTwo?.());
+  card.append(title, copy, outcome, replay);
+  host.append(card);
+  doc.getElementById("line")?.replaceChildren();
+  return card;
+};
+
 /**
  * Resolves the Act II opening that the current beat + story should render.
  * The beat is the source of truth: the stable Act II beat id decides that
@@ -61,7 +93,13 @@ export const actTwoOpeningForStory = ({ beat, story } = {}) => {
   const unaddressedChildAnswer = UNADDRESSED_CHILD_ANSWER_COPY[story?.unaddressedChildAnswer]
     ? story.unaddressedChildAnswer
     : null;
-  return Object.freeze({ id: beat, answer, copy: ACT_TWO_OPENING_COPY[answer], unaddressedChildAnswer });
+  return Object.freeze({
+    id: beat,
+    answer,
+    copy: ACT_TWO_OPENING_COPY[answer],
+    unaddressedChildAnswer,
+    continued: story?.episodeTwoActTwoContinued === true,
+  });
 };
 
 export const renderEpisodeTwoActTwoOpening = (
@@ -69,6 +107,7 @@ export const renderEpisodeTwoActTwoOpening = (
   opening,
   onUnaddressedChildAnswer,
   onReplayActTwo,
+  onContinueBeyondActTwo,
 ) => {
   const host = doc?.getElementById("episodeOneEnding");
   if (!host || !opening) return null;
@@ -107,7 +146,14 @@ export const renderEpisodeTwoActTwoOpening = (
     completion.textContent = "Episode 2, Act II is complete.";
     const continued = doc.createElement("p");
     continued.setAttribute("data-act-two-continuation", "to-be-continued");
-    continued.textContent = "The next door is not open yet. To be continued.";
+    continued.textContent = "The first door is waiting.";
+    const continueButton = doc.createElement("button");
+    continueButton.type = "button";
+    continueButton.textContent = "Enter the first door";
+    continueButton.setAttribute("data-act-two-continuation", "enter-first-door");
+    continueButton.style.pointerEvents = "auto";
+    continueButton.style.minHeight = "44px";
+    continueButton.addEventListener("click", () => onContinueBeyondActTwo?.());
     const replay = doc.createElement("button");
     replay.type = "button";
     replay.textContent = "Replay Act II choices";
@@ -115,7 +161,7 @@ export const renderEpisodeTwoActTwoOpening = (
     replay.style.pointerEvents = "auto";
     replay.style.minHeight = "44px";
     replay.addEventListener("click", () => onReplayActTwo?.());
-    child.append(response, endCard, completionTitle, completion, continued, replay);
+    child.append(response, endCard, completionTitle, completion, continued, continueButton, replay);
   } else {
     const question = doc.createElement("p");
     question.textContent = "Unaddressed Child: Where do you begin?";
