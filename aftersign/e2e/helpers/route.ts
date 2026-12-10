@@ -106,9 +106,11 @@ function revealedElementKeysInPage(): string[] {
   if (!panel) return [];
   const pathOf = (el: Element): string => {
     const parts: string[] = [];
+    // Tag names plus the nearest id, never sibling indices: inserting a new
+    // card must not re-key dialogue the player has already seen.
     for (let node: Element | null = el; node && node !== panel; node = node.parentElement) {
-      const parent = node.parentElement;
-      parts.unshift(`${node.tagName}:${parent ? Array.prototype.indexOf.call(parent.children, node) : 0}`);
+      parts.unshift(node.id ? `${node.tagName}#${node.id}` : node.tagName);
+      if (node.id) break;
     }
     return parts.join("/");
   };
@@ -126,17 +128,30 @@ function revealedElementKeysInPage(): string[] {
 }
 
 /** Fails unless every newly revealed non-button panel element is wholly inside
- * the phone viewport (1 px slack). */
+ * the phone viewport (1 px slack). One exception: when the newly revealed
+ * content spans more than one screen, no scroll position can show all of it,
+ * so the check then requires the new content to fill the whole viewport (top
+ * edge to bottom edge) with at least one new element wholly in view. That
+ * still fails a reveal that leaves old content or empty space on screen while
+ * new lines sit off it. */
 export async function expectRevealedElementsInView(page: Page, seen: Set<string>, context = ""): Promise<void> {
   await expect
     .poll(
       async () => {
         const height = await page.evaluate(() => window.innerHeight);
-        return (await page.evaluate(revealedElementKeysInPage))
+        const fresh = (await page.evaluate(revealedElementKeysInPage))
           .map((k) => k.split("\u0000"))
           .filter(([key]) => !seen.has(key))
-          .filter(([, top, bottom]) => Number(top) < -1 || Number(bottom) > height + 1)
-          .map(([key, top, bottom]) => `${key} @ ${Math.round(Number(top))}..${Math.round(Number(bottom))}`);
+          .map(([key, top, bottom]) => ({ key, top: Number(top), bottom: Number(bottom) }));
+        const outside = fresh.filter(({ top, bottom }) => top < -1 || bottom > height + 1);
+        if (outside.length === 0) return [];
+        const spanTop = Math.min(...fresh.map((e) => e.top));
+        const spanBottom = Math.max(...fresh.map((e) => e.bottom));
+        const tallerThanScreen = spanBottom - spanTop > height + 1;
+        const fillsScreen = spanTop <= 1 && spanBottom >= height - 1;
+        const oneWhollyInView = fresh.some(({ top, bottom }) => top >= -1 && bottom <= height + 1);
+        if (tallerThanScreen && fillsScreen && oneWhollyInView) return [];
+        return outside.map(({ key, top, bottom }) => `${key} @ ${Math.round(top)}..${Math.round(bottom)}`);
       },
       { message: `every newly revealed panel element is fully inside the phone viewport before the next tap${context}`, timeout: WAIT_MS },
     )
