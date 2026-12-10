@@ -130,10 +130,9 @@ function revealedElementKeysInPage(): string[] {
 /** Fails unless every newly revealed non-button panel element is wholly inside
  * the phone viewport (1 px slack). One exception: when the newly revealed
  * content spans more than one screen, no scroll position can show all of it,
- * so the check then requires the new content to fill the whole viewport (top
- * edge to bottom edge) with at least one new element wholly in view. That
- * still fails a reveal that leaves old content or empty space on screen while
- * new lines sit off it. */
+ * so later new lines may sit below the fold, but only if the first new
+ * element (lowest top) is wholly in view and no new element is clipped above
+ * the viewport (#3371 AC-2). */
 export async function expectRevealedElementsInView(page: Page, seen: Set<string>, context = ""): Promise<void> {
   await expect
     .poll(
@@ -145,12 +144,15 @@ export async function expectRevealedElementsInView(page: Page, seen: Set<string>
           .map(([key, top, bottom]) => ({ key, top: Number(top), bottom: Number(bottom) }));
         const outside = fresh.filter(({ top, bottom }) => top < -1 || bottom > height + 1);
         if (outside.length === 0) return [];
-        const spanTop = Math.min(...fresh.map((e) => e.top));
+        // #3371 AC-2: the FIRST newly revealed element (lowest top) must be
+        // wholly in view. Only when it is, and the new content is taller than
+        // the screen, may later new lines continue below the fold.
+        const first = fresh.reduce((a, b) => (b.top < a.top ? b : a));
+        const firstInView = first.top >= -1 && first.bottom <= height + 1;
         const spanBottom = Math.max(...fresh.map((e) => e.bottom));
-        const tallerThanScreen = spanBottom - spanTop > height + 1;
-        const fillsScreen = spanTop <= 1 && spanBottom >= height - 1;
-        const oneWhollyInView = fresh.some(({ top, bottom }) => top >= -1 && bottom <= height + 1);
-        if (tallerThanScreen && fillsScreen && oneWhollyInView) return [];
+        const tallerThanScreen = spanBottom - first.top > height + 1;
+        const onlyBelow = outside.every(({ top }) => top >= -1);
+        if (firstInView && tallerThanScreen && onlyBelow) return [];
         return outside.map(({ key, top, bottom }) => `${key} @ ${Math.round(top)}..${Math.round(bottom)}`);
       },
       { message: `every newly revealed panel element is fully inside the phone viewport before the next tap${context}`, timeout: WAIT_MS },
