@@ -146,7 +146,7 @@ export const renderEpisodeTwoActTwoOpening = (
     completion.textContent = "Episode 2, Act II is complete.";
     const continued = doc.createElement("p");
     continued.setAttribute("data-act-two-continuation", "to-be-continued");
-    continued.textContent = "The next door is not open yet. To be continued.";
+    continued.textContent = "The first door is waiting.";
     const continueButton = doc.createElement("button");
     continueButton.type = "button";
     continueButton.textContent = "Enter the first door";

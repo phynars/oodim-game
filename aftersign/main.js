@@ -6231,6 +6231,10 @@ const resetSliceSave = async ({ coldRecognition = false } = {}) => {
   // a replayed Act I ending card re-renders the named line before the
   // question is asked again.
   state.story.unaddressedChildAnswer = null;
+  // PR #3412 F1: the "Enter the first door" flag is durable too; without this
+  // a replayed Act II opening skips the Unaddressed Child's question and
+  // renders "The First Door" first, and persistence re-saves it.
+  state.story.episodeTwoActTwoContinued = false;
   // #3046: Start fresh must also clear the visible route selections. The
   // receipt and reused-button affordances are module/DOM state rather than
   // durable state, so a fresh run cannot rely on a delivery id changing.
