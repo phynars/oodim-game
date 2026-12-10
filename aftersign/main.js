@@ -3768,13 +3768,18 @@ const renderText = () => {
         }
         // #2544 — appended after the buttons so it never displaces them.
         offeredJobs.appendChild(ioOfferLine);
-        // The blunt-return branch is a distinct job. Keep its complete brief
-        // inside the scrollable offer tray so phone players can reach it;
-        // route labels are descriptions, not independently selectable jobs.
-        document
-          .querySelectorAll("[data-aftersign-job-offer-brief]")
-          .forEach((node) => node.remove());
-        if (offerCopy.id === "aftersign.jobOffer.bluntReturn") {
+        // #3224 — the blunt-return branch is a distinct job, so the
+        // screen shows its brief (title, action, summary, risk, both
+        // routes). It mounts OUTSIDE `.controls`, just before
+        // #episodeOneEnding, so its lines sit below #deliverButton and
+        // cannot push that button past the phone fold (#3128 check).
+        // #3414 — on a phone that spot is below the fold, so the first
+        // render of the brief scrolls the page until all of it shows.
+        const priorBriefs = document.querySelectorAll("[data-aftersign-job-offer-brief]");
+        const briefWasShown = priorBriefs.length > 0;
+        priorBriefs.forEach((node) => node.remove());
+        const bluntBriefHost = document.querySelector("#episodeOneEnding");
+        if (offerCopy.id === "aftersign.jobOffer.bluntReturn" && bluntBriefHost?.parentNode) {
           const bluntBrief = document.createElement("p");
           bluntBrief.setAttribute("data-aftersign-job-offer-brief", "blunt-return");
           bluntBrief.textContent = [
@@ -3795,7 +3800,8 @@ const renderText = () => {
           bluntBrief.style.whiteSpace = "normal";
           bluntBrief.style.overflowWrap = "anywhere";
           bluntBrief.style.pointerEvents = "none";
-          offeredJobs.appendChild(bluntBrief);
+          bluntBriefHost.parentNode.insertBefore(bluntBrief, bluntBriefHost);
+          if (!briefWasShown) scrollDialogueToNewestSection(bluntBrief);
         }
       }
     } else if (offeredJobs.firstChild) {
