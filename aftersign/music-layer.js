@@ -13,7 +13,10 @@ export const createAftersignMusicLayer = ({ audioContext, destination }) => {
   const notes = [220, 261.63, 329.63, 392, 329.63, 261.63];
 
   const schedule = () => {
-    if (!started) return;
+    if (!started || muted) {
+      timer = null;
+      return;
+    }
     const now = audioContext.currentTime;
     nextAt = Math.max(nextAt, now + 0.03);
     while (nextAt < now + 1.2) {
@@ -51,9 +54,17 @@ export const createAftersignMusicLayer = ({ audioContext, destination }) => {
       gain.gain.cancelScheduledValues(audioContext.currentTime);
       gain.gain.setValueAtTime(0, audioContext.currentTime);
     },
+
     setMuted(value) {
-      muted = Boolean(value);
+      const nextMuted = Boolean(value);
+      if (muted === nextMuted) return;
+      muted = nextMuted;
       gain.gain.setTargetAtTime(muted ? 0 : 0.024, audioContext.currentTime, 0.02);
+      if (muted && timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      if (!muted && started && timer === null) schedule();
     },
     get muted() { return muted; },
     get started() { return started; },

@@ -193,6 +193,8 @@ test.describe("AFTERSIGN served audio", () => {
       await tapVisible(page.locator("#soundButton").and(page.getByRole("button", { name: "Unmute music" })));
       await expect.poll(async () => (await audio(page)).musicMuted, { timeout: STEP_WAIT_MS }).toBe(false);
       await expect.poll(async () => (await audio(page)).lastCue, { timeout: STEP_WAIT_MS }).toBe("music-unmuted");
+      await expect(page.locator("#soundButton")).toHaveText("Mute music");
+      await expect(page.getByRole("button", { name: "Mute music" })).toBeVisible();
     });
   });
 });
