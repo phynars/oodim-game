@@ -8,10 +8,11 @@ export function renderAftersignIoLoopAffordance(container, copy, onSafeJob) {
   button.type = "button";
   button.textContent = safeJobLabel;
   button.addEventListener("click", () => {
-    if (onSafeJob?.()) return;
     const returnLineElement = document.createElement("p");
     returnLineElement.textContent = returnLine;
     container.replaceChildren(button, returnLineElement);
+    // When a board offer is present, the safe-job tap also selects it.
+    onSafeJob?.();
   });
   container.replaceChildren(button);
   return button;

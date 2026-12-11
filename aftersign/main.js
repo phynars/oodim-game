@@ -3578,16 +3578,10 @@ const renderText = () => {
         const selectSafeJobOffer = () => {
           const offerButton = offeredJobs.querySelector("button[data-offered-job-id]");
           if (!offerButton || state.player.redTagAccepted === true) return false;
-          // Reuse the offer's canonical packet-selection path. It recognizes
-          // an unaccepted handoff as replaceable and maps this visible ledger
-          // offer to its matching delivery identity.
-          state.delivery = {
-            ...state.delivery,
-            id: "ledger",
-            outcome: "unknown",
-          };
-          packetButton.textContent = "Ledger";
-          packetButton.dataset.packetJob = "ledger";
+          // Reuse the offer's canonical packet-selection path: its click
+          // handler swaps an unaccepted red tag for THIS offer's delivery
+          // identity (ledger / night transfer / signed receipt), so the
+          // packet names whichever job the board actually shows first.
           offerButton.click();
           return true;
         };

@@ -35,10 +35,12 @@ async function choosePacketOutcome(page: Page, outcome: Outcome): Promise<void> 
   await page.mouse.up();
 }
 
+// Plays to Io's next-job board. "View next jobs" (deliver-packet at
+// io-next-job) is what mounts the board and its loop affordance; Io's red
+// tag stays armed on the packet there until an offer is chosen (#3413).
 async function playToLoopAffordance(
   page: Page,
   outcome: Outcome,
-  deliverNext = true,
   returnReason: "kind" | "blunt" = "kind",
 ): Promise<void> {
   await page.goto(`/aftersign/?slot=io-loop-copy-${outcome}-${Date.now()}`, { waitUntil: "load" });
@@ -56,7 +58,6 @@ async function playToLoopAffordance(
   await waitForBeat(page, "return-tone-choice");
   await tapChoice(page, "ask-for-next-job");
   await waitForBeat(page, "io-next-job");
-  if (!deliverNext) return;
   await tapChoice(page, "deliver-packet");
   await waitForBeat(page, "packet-offered");
 }
@@ -86,37 +87,73 @@ test.describe("AFTERSIGN Io loop copy is served and player-driven (#2688)", () =
   // #2703 — heading, label and return line now come from ONE authoritative
   // bundle (aftersign/src/ioLoopCopy.js `ioOfferCopyFor`). Pin all three on
   // the served page so a drift between heading and job copy fails here.
-  for (const [outcome, heading, label] of [
-    ["sealed", "You kept the seal. Take the harder work.", "Take another safe job"],
-    ["opened", "You opened it. The work narrows.", "Take the careful job"],
+  for (const [outcome, heading, label, line] of [
+    [
+      "sealed",
+      "You kept the seal. Take the harder work.",
+      "Take another safe job",
+      "You kept the seal. I have another quiet route for you.",
+    ],
+    [
+      "opened",
+      "You opened it. The work narrows.",
+      "Take the careful job",
+      "You opened it. This one stays in sight until you return.",
+    ],
   ] as const) {
-    test(`${outcome} packet shows its Io offer heading and loop label`, async ({ page }) => {
+    test(`${outcome} packet shows its Io offer heading, loop label and return line after a visible tap`, async ({ page }) => {
       await playToLoopAffordance(page, outcome);
       const offerHeading = page.locator('[data-aftersign-io-offer-heading="true"]');
       await expect(offerHeading).toBeVisible({ timeout: WAIT_MS });
       await expect(offerHeading).toHaveText(heading);
       const affordance = page.locator("#ioLoopAffordance");
       await expect(affordance).toHaveAttribute("data-aftersign-io-loop-outcome", outcome);
-      await expect(affordance.getByRole("button", { name: label })).toBeVisible({ timeout: WAIT_MS });
+      const button = affordance.getByRole("button", { name: label });
+      await expect(button).toBeVisible({ timeout: WAIT_MS });
+      await button.click();
+      await expect(affordance.getByText(line, { exact: true })).toBeVisible({ timeout: WAIT_MS });
     });
   }
 
-  test("taking the visible sealed-run offer replaces an armed red tag before delivery (#3413)", async ({ page }) => {
-    await playToLoopAffordance(page, "sealed", true, "blunt");
+  // #3413 — Blunt return → Ask for next job → View next jobs → Take another
+  // safe job → Deliver packet. The board is built from the player's memory,
+  // so its first offer is not always the ledger: the packet and the
+  // delivered line must name whichever offer the safe-job tap selected,
+  // never the armed red tag.
+  test("taking another safe job on the board delivers the offered job, not the armed red tag (#3413)", async ({ page }) => {
+    await playToLoopAffordance(page, "sealed", "blunt");
+    const packet = page.locator("#packetButton");
+    // Precondition: Io's handoff armed the red tag on the board's packet.
+    await expect(packet).toHaveAttribute("data-packet-job", "red-tag");
+
+    const firstOffer = page.locator("#offeredJobs button[data-offered-job-id]").first();
+    await expect(firstOffer).toBeVisible({ timeout: WAIT_MS });
+    const offerId = await firstOffer.getAttribute("data-offered-job-id");
+    const expected = {
+      "job-low-risk-errand": { job: "ledger", label: "Ledger", done: "Done. Ledger delivered" },
+      "job-night-transfer": { job: "night-transfer", label: "Night transfer", done: "Done. Night transfer delivered" },
+      "job-signed-receipt": { job: "signed-receipt", label: "Signed receipt", done: "Done. Signed receipt delivered" },
+    }[offerId ?? ""];
+    expect(expected, `mapped delivery for board offer ${offerId}`).toBeDefined();
+
     const affordance = page.locator("#ioLoopAffordance");
     const safeJob = affordance.getByRole("button", { name: "Take another safe job" });
     await expect(safeJob).toBeVisible({ timeout: WAIT_MS });
     await safeJob.tap();
 
-    const packet = page.locator("#packetButton");
-    await expect(packet).toHaveAttribute("data-packet-job", "ledger");
-    await expect(packet).toHaveText("Ledger");
+    await expect(firstOffer).toHaveAttribute("aria-pressed", "true");
+    await expect(packet).toHaveAttribute("data-packet-job", expected!.job);
+    await expect(packet).toHaveText(expected!.label);
+    await expect(
+      affordance.getByText("You kept the seal. I have another quiet route for you.", { exact: true }),
+    ).toBeVisible({ timeout: WAIT_MS });
+
     await packet.tap();
     await waitForBeat(page, "packet-choice");
-    await tapChoice(page, "acknowledge-kiosk");
     await tapChoice(page, "deliver-packet");
-    await returnToIoAfterDelivery(page);
-    await waitForBeat(page, "io-return-recognition");
-    await expect(page.locator("#line")).not.toContainText("Red tag delivered to Saint Orra");
+    await waitForBeat(page, "packet-delivered");
+    const line = page.locator("#line");
+    await expect(line).toContainText(expected!.done, { timeout: WAIT_MS });
+    await expect(line).not.toContainText("Red tag delivered to Saint Orra");
   });
 });
