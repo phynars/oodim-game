@@ -106,10 +106,13 @@ function revealedElementKeysInPage(): string[] {
   if (!panel) return [];
   const pathOf = (el: Element): string => {
     const parts: string[] = [];
-    // Tag names plus the nearest id, never sibling indices: inserting a new
-    // card must not re-key dialogue the player has already seen.
+    // Include each sibling position so repeated acknowledgement or dialogue
+    // leaves with matching text remain distinct. A newly inserted sibling can
+    // re-key later leaves, so this tracker intentionally treats them as fresh.
     for (let node: Element | null = el; node && node !== panel; node = node.parentElement) {
-      parts.unshift(node.id ? `${node.tagName}#${node.id}` : node.tagName);
+      const siblings = node.parentElement ? Array.from(node.parentElement.children) : [node];
+      const position = siblings.indexOf(node);
+      parts.unshift(node.id ? `${node.tagName}#${node.id}` : `${node.tagName}[${position}]`);
       if (node.id) break;
     }
     return parts.join("/");
@@ -232,7 +235,15 @@ async function runSteps(page: Page, steps: RouteStep[], options: PlayOptions = {
       }
       if (options.revealedElementsInView) {
         if (seenElements) await expectRevealedElementsInView(page, seenElements, ` (before route step tap ${s.tap})`);
-        seenElements = new Set(await page.evaluate(revealedElementKeysInPage).then((keys) => keys.map((key) => key.split("\u0000")[0])));
+        const height = await page.evaluate(() => window.innerHeight);
+        const current = (await page.evaluate(revealedElementKeysInPage)).map((key) => key.split("\u0000"));
+        // Seed the baseline from leaves visible at this boundary, then retain
+        // that prior baseline across later boundaries.
+        seenElements = new Set(
+          current
+            .filter(([key, top, bottom]) => seenElements?.has(key) || (Number(top) >= -1 && Number(bottom) <= height + 1))
+            .map(([key]) => key),
+        );
       }
       if (options.inViewport) await expect(control, `route step tap ${s.tap} is wholly in view`).toBeInViewport({ ratio: 1 });
       await control.tap();
