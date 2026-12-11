@@ -3792,7 +3792,11 @@ const renderText = () => {
               /* feel projection must never break state commit */
             }
             jobOfferController.commit();
-            scrollDialogueToNewestSection(deliverButton);
+            // #3424: the blunt-return brief mounts just below
+            // #deliverButton; pinning the button alone left the brief
+            // under the 844px fold. Pin the brief so both show.
+            const shownBrief = document.querySelector("[data-aftersign-job-offer-brief]");
+            scrollDialogueToNewestSection(shownBrief?.isConnected ? shownBrief : deliverButton);
           });
           offeredJobs.appendChild(button);
         }

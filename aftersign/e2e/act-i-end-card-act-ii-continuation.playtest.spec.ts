@@ -66,9 +66,10 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await expect(opening.getByRole("button", { name: "Replay Act II choices" })).toBeVisible({ timeout: WAIT });
       await tapVisible(page, continueBeyondActTwo);
       const nextBeat = page.locator('[data-episode-two-next-beat="true"]');
-      await expect(nextBeat).toContainText("The First Door");
+      await expect(nextBeat).toContainText("End of Episode 2, Act II");
+      await expect(nextBeat).toContainText("end of the currently available Episode 2 story");
       await expect(nextBeat.locator('[data-episode-two-continuation-outcome="entered-first-door"]'))
-        .toHaveText("You enter the first door.");
+        .toHaveText("You enter the first door. More Episode 2 story is to be continued.");
       // A new browser context has no in-memory game state, so this distinguishes
       // slot restoration from reusing the original page's in-memory state.
       const restoredContext = await page.context().browser()!.newContext({
@@ -79,9 +80,10 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       const restoredPage = await restoredContext.newPage();
       await restoredPage.goto(`/aftersign/?slot=act-two-${answer}-${id}&player=e2e-${id}`, { waitUntil: "load" });
       const restoredNextBeat = restoredPage.locator('[data-episode-two-next-beat="true"]');
-      await expect(restoredNextBeat).toContainText("The First Door", { timeout: WAIT });
+      await expect(restoredNextBeat).toContainText("End of Episode 2, Act II", { timeout: WAIT });
+      await expect(restoredNextBeat).toContainText("end of the currently available Episode 2 story");
       await expect(restoredNextBeat.locator('[data-episode-two-continuation-outcome="entered-first-door"]'))
-        .toHaveText("You enter the first door.");
+        .toHaveText("You enter the first door. More Episode 2 story is to be continued.");
       await expect(restoredNextBeat.getByRole("button", { name: "Replay Act II choices" })).toBeVisible({ timeout: WAIT });
       await restoredContext.close();
     });
@@ -97,7 +99,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
     const opening = page.locator('[data-act-two-opening-id="episode-two-act-two-take-opening"]');
     await tapVisible(page, opening.getByRole("button", { name: /I know where to begin/ }));
     await tapVisible(page, opening.getByRole("button", { name: "Enter the first door" }));
-    await expect(page.locator('[data-episode-two-next-beat="true"]')).toContainText("The First Door", { timeout: WAIT });
+    await expect(page.locator('[data-episode-two-next-beat="true"]')).toContainText("End of Episode 2, Act II", { timeout: WAIT });
 
     const clearsBefore = saves.landedClears;
     await tap(page, "#resetButton");
