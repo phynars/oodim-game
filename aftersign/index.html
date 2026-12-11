@@ -1000,6 +1000,15 @@
         display: flex;
       }
 
+      /* #3424: the tray's lines are flex items, so their default 1em
+         paragraph margins never collapse and stack on top of the 8px gap
+         (32px between lines). On a 390x844 phone that pushed the returning
+         offer past one screen, and the reveal scroll cut Io's first line
+         above the top. The gap alone spaces them. */
+      #offeredJobs > p {
+        margin: 0;
+      }
+
       .route-choice-label {
         margin-right: 2px;
         font-weight: 750;
