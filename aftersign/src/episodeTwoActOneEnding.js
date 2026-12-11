@@ -71,7 +71,7 @@ export const renderEpisodeTwoNextBeat = (doc, { answer }, onReplayActTwo) => {
   outcome.textContent = "You enter the first door.";
   const replay = doc.createElement("button");
   replay.type = "button";
-  replay.textContent = "Replay Act II choices";
+  replay.textContent = "Replay Act II choices (rewinds)";
   replay.setAttribute("data-act-two-continuation", "replay-act-two");
   replay.style.pointerEvents = "auto";
   replay.style.minHeight = "44px";
