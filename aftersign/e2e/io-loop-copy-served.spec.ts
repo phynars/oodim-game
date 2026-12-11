@@ -35,7 +35,14 @@ async function choosePacketOutcome(page: Page, outcome: Outcome): Promise<void> 
   await page.mouse.up();
 }
 
-async function playToLoopAffordance(page: Page, outcome: Outcome): Promise<void> {
+// Plays to Io's next-job board. "View next jobs" (deliver-packet at
+// io-next-job) is what mounts the board and its loop affordance; Io's red
+// tag stays armed on the packet there until an offer is chosen (#3413).
+async function playToLoopAffordance(
+  page: Page,
+  outcome: Outcome,
+  returnReason: "kind" | "blunt" = "kind",
+): Promise<void> {
   await page.goto(`/aftersign/?slot=io-loop-copy-${outcome}-${Date.now()}`, { waitUntil: "load" });
   await waitForBeat(page, "packet-offered");
   await choosePacketOutcome(page, outcome);
@@ -44,8 +51,10 @@ async function playToLoopAffordance(page: Page, outcome: Outcome): Promise<void>
   await tapChoice(page, "deliver-packet");
   await returnToIoAfterDelivery(page);
   await waitForBeat(page, "io-return-recognition");
-  await expect(page.locator('button[data-return-reason="kind"]')).toBeVisible({ timeout: WAIT_MS });
-  await page.locator('button[data-return-reason="kind"]').click();
+  await expect(
+    page.locator(`button[data-return-reason="${returnReason}"]`),
+  ).toBeVisible({ timeout: WAIT_MS });
+  await page.locator(`button[data-return-reason="${returnReason}"]`).click();
   await waitForBeat(page, "return-tone-choice");
   await tapChoice(page, "ask-for-next-job");
   await waitForBeat(page, "io-next-job");
@@ -105,4 +114,46 @@ test.describe("AFTERSIGN Io loop copy is served and player-driven (#2688)", () =
       await expect(affordance.getByText(line, { exact: true })).toBeVisible({ timeout: WAIT_MS });
     });
   }
+
+  // #3413 — Blunt return → Ask for next job → View next jobs → Take another
+  // safe job → Deliver packet. The board is built from the player's memory,
+  // so its first offer is not always the ledger: the packet and the
+  // delivered line must name whichever offer the safe-job tap selected,
+  // never the armed red tag.
+  test("taking another safe job on the board delivers the offered job, not the armed red tag (#3413)", async ({ page }) => {
+    await playToLoopAffordance(page, "sealed", "blunt");
+    const packet = page.locator("#packetButton");
+    // Precondition: Io's handoff armed the red tag on the board's packet.
+    await expect(packet).toHaveAttribute("data-packet-job", "red-tag");
+
+    const firstOffer = page.locator("#offeredJobs button[data-offered-job-id]").first();
+    await expect(firstOffer).toBeVisible({ timeout: WAIT_MS });
+    const offerId = await firstOffer.getAttribute("data-offered-job-id");
+    const expected = {
+      "job-low-risk-errand": { job: "ledger", label: "Ledger", done: "Done. Ledger delivered" },
+      "job-night-transfer": { job: "night-transfer", label: "Night transfer", done: "Done. Night transfer delivered" },
+      "job-signed-receipt": { job: "signed-receipt", label: "Signed receipt", done: "Done. Signed receipt delivered" },
+    }[offerId ?? ""];
+    expect(expected, `mapped delivery for board offer ${offerId}`).toBeDefined();
+
+    const affordance = page.locator("#ioLoopAffordance");
+    const safeJob = affordance.getByRole("button", { name: "Take another safe job" });
+    await expect(safeJob).toBeVisible({ timeout: WAIT_MS });
+    await safeJob.tap();
+
+    await expect(firstOffer).toHaveAttribute("aria-pressed", "true");
+    await expect(packet).toHaveAttribute("data-packet-job", expected!.job);
+    await expect(packet).toHaveText(expected!.label);
+    await expect(
+      affordance.getByText("You kept the seal. I have another quiet route for you.", { exact: true }),
+    ).toBeVisible({ timeout: WAIT_MS });
+
+    await packet.tap();
+    await waitForBeat(page, "packet-choice");
+    await tapChoice(page, "deliver-packet");
+    await waitForBeat(page, "packet-delivered");
+    const line = page.locator("#line");
+    await expect(line).toContainText(expected!.done, { timeout: WAIT_MS });
+    await expect(line).not.toContainText("Red tag delivered to Saint Orra");
+  });
 });

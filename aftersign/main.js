@@ -3573,11 +3573,24 @@ const renderText = () => {
         label.className = "route-choice-label";
         label.textContent = "Offered jobs";
         offeredJobs.appendChild(label);
+        // The visible affordance is rendered before offer buttons. Resolve
+        // its click target lazily so a safe-job tap selects the board offer.
+        const selectSafeJobOffer = () => {
+          const offerButton = offeredJobs.querySelector("button[data-offered-job-id]");
+          if (!offerButton || state.player.redTagAccepted === true) return false;
+          // Reuse the offer's canonical packet-selection path: its click
+          // handler swaps an unaccepted red tag for THIS offer's delivery
+          // identity (ledger / night transfer / signed receipt), so the
+          // packet names whichever job the board actually shows first.
+          offerButton.click();
+          return true;
+        };
         renderIoRoundVoice({
           document,
           offeredJobs,
           packetOutcome: packetOutcomeFactObject,
           renderAffordance: renderAftersignIoLoopAffordance,
+          onSafeJob: selectSafeJobOffer,
         });
         const offerCopy = chooseAftersignJobOfferCopy({
           firstPacketOutcome: packetOutcomeFactObject ?? null,
