@@ -3757,12 +3757,19 @@ const renderText = () => {
             // chosen errand replaces it, so the packet and its delivery
             // line name the job the player actually took.
             if (state.delivery?.id === "red-tag" && state.player.redTagAccepted !== true) {
-              const deliveryId = offer.id === "job-low-risk-errand" ? "ledger" : "blue-packet";
-              const deliveryLabel = deliveryId === "ledger" ? "Ledger" : "Blue packet";
-              state.delivery = { ...state.delivery, id: deliveryId };
+              const deliveryByOfferId = {
+                "job-low-risk-errand": { id: "ledger", label: "Ledger" },
+                "job-night-transfer": { id: "night-transfer", label: "Night transfer" },
+                "job-signed-receipt": { id: "signed-receipt", label: "Signed receipt" },
+              };
+              const selectedDelivery = deliveryByOfferId[offer.id] ?? {
+                id: "blue-packet",
+                label: "Blue packet",
+              };
+              state.delivery = { ...state.delivery, id: selectedDelivery.id };
               if (packetButton) {
-                packetButton.textContent = deliveryLabel;
-                packetButton.dataset.packetJob = deliveryId;
+                packetButton.textContent = selectedDelivery.label;
+                packetButton.dataset.packetJob = selectedDelivery.id;
               }
             }
             button.setAttribute("aria-pressed", "true");
@@ -6123,7 +6130,11 @@ const deliverPacket = (source = "hud-button") => {
   const priorStreak = Number.isFinite(priorStreakFact?.count)
     ? priorStreakFact.count
     : (priorWasSealedAcknowledged ? 1 : 0);
-  const thisDeliveryRouteAttention = state.player.secondAction ?? priorRouteAttention;
+  // A red-tag delivery is a new job. Its route credit must come only from a
+  // choice made on that job, not from the blue packet's remembered choice.
+  const thisDeliveryRouteAttention = state.delivery.id === "red-tag"
+    ? state.player.secondAction
+    : state.player.secondAction ?? priorRouteAttention;
   const thisDeliverySealedAcknowledged = state.packet.sealed === true
     && thisDeliveryRouteAttention === SECOND_ACTION.DONE;
   const sealedStreak = thisDeliverySealedAcknowledged ? priorStreak + 1 : 0;
@@ -6133,9 +6144,14 @@ const deliverPacket = (source = "hud-button") => {
     : sealedStreak >= 2
       ? { kind: "courier-history", subject: "player", object: "sealed-streak", count: sealedStreak, sessionId, source: "server" }
       : null;
+  // Each red-tag delivery owns its route fact. Do not reuse the blue packet's
+  // route attention when the player has not made a red-tag route choice.
+  const routeAttentionFact = secondActionFact ?? (
+    state.delivery.id === "red-tag" ? null : priorRouteAttentionFact
+  );
   state.npcs.io.memory = [
     packetOutcomeFact,
-    secondActionFact ?? priorRouteAttentionFact,
+    routeAttentionFact,
     courierHistoryFact,
   ].filter(Boolean);
   state.save.revision += 1;
