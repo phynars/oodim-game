@@ -28,6 +28,7 @@ export function renderIoRoundVoice({
   offeredJobs,
   packetOutcome,
   renderAffordance,
+  onSafeJob,
 }) {
   const outcome = packetOutcome ?? "pending";
   const heading = document.createElement("p");
@@ -48,6 +49,7 @@ export function renderIoRoundVoice({
   renderAffordance(
     affordance,
     ioOfferCopyFor(outcome === "sealed" || outcome === "opened" ? outcome : null),
+    outcome === "pending" ? undefined : onSafeJob,
   );
   offeredJobs.appendChild(affordance);
 
