@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { aftersignRouteOutcomeLine } from "./aftersignRouteOutcomeCopy.js";
-import { aftersignDeliveryCompleteLine } from "./aftersignDeliveryCompleteCopy.js";
+import { aftersignRouteOutcomeLine } from "../../apps/web/src/aftersign/aftersignRouteOutcomeCopy.js";
+import { aftersignDeliveryCompleteLine } from "../../apps/web/src/aftersign/aftersignDeliveryCompleteCopy.js";
 
 const LIT_STAIR = "You chose the lit stair and kept to its light. It saw you home. The ledger marks you careful.";
 

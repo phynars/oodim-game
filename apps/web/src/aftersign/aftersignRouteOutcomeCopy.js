@@ -54,6 +54,18 @@ const ROUTE_FORK_DELIVERY_IDS = new Set(["blue-packet", "red-tag"]);
  */
 export function aftersignRouteOutcomeLine(routeRisk, lastAction, deliveryId) {
   if (typeof routeRisk !== "string") return null;
+  // #3349: the lit-stair / quick-side / fragile lines narrate the blue
+  // packet's and red tag's own route forks. The offered second jobs
+  // (ledger, night transfer, signed receipt; see main.js's
+  // deliveryByOfferId) have no route fork, so `routeRisk` still holds
+  // the FIRST delivery's route. Speaking it there told a ledger courier
+  // "You chose the lit stair". Return null so the caller falls back to
+  // that delivery's own line (aftersignDeliveryCompleteCopy.js). This
+  // runs before the fragile branch so a fragile first run is not
+  // credited to the second job either.
+  if (typeof deliveryId === "string" && !ROUTE_FORK_DELIVERY_IDS.has(deliveryId)) {
+    return null;
+  }
   // #2179: fragile-packet runs record `routeRisk === "fast"` but a distinct
   // action id — speak the fragile line so Io never credits the player with
   // the shortcut they didn't take.
@@ -64,16 +76,6 @@ export function aftersignRouteOutcomeLine(routeRisk, lastAction, deliveryId) {
   // authored label is distinct from the blue packet's lit stair.
   if (routeRisk === "safe" && lastAction === "take-the-long-way" && deliveryId === "red-tag") {
     return ROUTE_OUTCOME_LINES.redTagLongWay;
-  }
-  // #3349: the lit-stair / quick-side / fragile lines narrate the blue
-  // packet's and red tag's own route forks. The offered second jobs
-  // (ledger, night transfer, signed receipt; see main.js's
-  // deliveryByOfferId) have no route fork, so `routeRisk` still holds
-  // the FIRST delivery's route. Speaking it there told a ledger courier
-  // "You chose the lit stair". Return null so the caller falls back to
-  // that delivery's own line (aftersignDeliveryCompleteCopy.js).
-  if (typeof deliveryId === "string" && !ROUTE_FORK_DELIVERY_IDS.has(deliveryId)) {
-    return null;
   }
   // `fragile` is reachable ONLY via the (fast, carry-a-fragile-packet) axis
   // above. A raw "fragile" route token is not an accepted class — return
