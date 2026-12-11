@@ -47,9 +47,12 @@ describe("aftersignJobAcceptedRender served consumer", () => {
     expect([...AFTERSIGN_JOB_ACCEPTED_JOB_IDS].sort()).toEqual([
       "job-low-risk-errand",
       "job-night-transfer",
+      "job-private-ledger",
       "job-redemption-route",
       "job-safe-delivery",
+      "job-sealed-return",
       "job-signed-receipt",
+      "job-wax-debt-repair",
     ]);
     for (const jobId of AFTERSIGN_JOB_ACCEPTED_JOB_IDS) {
       expect(
@@ -97,13 +100,14 @@ describe("aftersignJobAcceptedRender served consumer", () => {
     );
   });
 
-  it("gives offers with no served route yet the generic ack (#2889)", () => {
+  it("gives every selectable job a specific acknowledgement", () => {
     const fallback = aftersignJobAcceptedLine("job-not-authored");
     for (const jobId of [
       "job-sealed-return",
       "job-private-ledger",
+      "job-wax-debt-repair",
     ]) {
-      expect(aftersignJobAcceptedLine(jobId)).toBe(fallback);
+      expect(aftersignJobAcceptedLine(jobId)).not.toBe(fallback);
     }
   });
 

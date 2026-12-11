@@ -56,6 +56,7 @@ import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const WAIT_MS = 10_000;
 const COLD_START_MS = 30_000;
+const PHONE_VIEWPORT = { width: 390, height: 844 };
 
 async function waitForReady(page: Page): Promise<void> {
   await page.waitForFunction(
@@ -181,6 +182,7 @@ test.describe("AFTERSIGN debt-held offered job — real-tap played divergence", 
     test.setTimeout(COLD_START_MS);
 
     const slot = `job-offer-debt-held-played-${Date.now()}`;
+    await page.setViewportSize(PHONE_VIEWPORT);
     await page.goto(`/aftersign/?slot=${slot}`, { waitUntil: "load" });
     await waitForReady(page);
 
