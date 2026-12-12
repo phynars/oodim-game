@@ -1,7 +1,7 @@
 import { expect, test, type Page, type Locator } from "@playwright/test";
 
 import { playRoute } from "./helpers/route";
-import { doorChoices } from "./helpers/routes";
+import { doorChoices, nextJob } from "./helpers/routes";
 import { performPacketGesture } from "./helpers/packetGesture";
 import { recordSaveRequests, waitForLandedClear } from "./helpers/saveRequests";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
@@ -374,21 +374,14 @@ async function runToEnding(
   };
 }
 
+test.use({ hasTouch: true });
+
 test("taking the second packet visibly confirms acceptance while leaving its next steps reachable (#3222)", async ({ page }) => {
   test.setTimeout(150_000);
   await page.setViewportSize(PHONE_VIEWPORT);
-  await page.goto(`/aftersign/?slot=take-second-packet-${Date.now()}&player=take-second-packet-${Date.now()}`, { waitUntil: "load" });
+  const id = `take-second-packet-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  await playRoute(page, `/aftersign/?slot=${id}&player=${id}`, nextJob("kind"));
   await waitForVersion(page);
-  await waitForBeat(page, "packet-offered");
-  await performPacketGesture(page, "sealed");
-  await waitForBeat(page, "packet-choice");
-  await tapChoice(page, "acknowledge-kiosk");
-  await tapChoice(page, "deliver-packet");
-  await returnToIoAfterDelivery(page);
-  await waitForBeat(page, "io-return-recognition");
-  await tapReturnTone(page, "kind");
-  await waitForBeat(page, "return-tone-choice");
-  await tapChoice(page, "ask-for-next-job");
   await waitForBeat(page, "io-next-job");
 
   await tapChoice(page, "accept-second-packet");
@@ -416,18 +409,9 @@ test("taking the second packet visibly confirms acceptance while leaving its nex
 test("asking what changed retires that button but keeps the red tag takeable (#2981)", async ({ page }) => {
   test.setTimeout(150_000);
   await page.setViewportSize(PHONE_VIEWPORT);
-  await page.goto(`/aftersign/?slot=ask-what-changed-${Date.now()}&player=ask-what-changed-${Date.now()}`, { waitUntil: "load" });
+  const id = `ask-what-changed-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  await playRoute(page, `/aftersign/?slot=${id}&player=${id}`, nextJob("kind"));
   await waitForVersion(page);
-  await waitForBeat(page, "packet-offered");
-  await performPacketGesture(page, "sealed");
-  await waitForBeat(page, "packet-choice");
-  await tapChoice(page, "acknowledge-kiosk");
-  await tapChoice(page, "deliver-packet");
-  await returnToIoAfterDelivery(page);
-  await waitForBeat(page, "io-return-recognition");
-  await tapReturnTone(page, "kind");
-  await waitForBeat(page, "return-tone-choice");
-  await tapChoice(page, "ask-for-next-job");
   await waitForBeat(page, "io-next-job");
   await tapChoice(page, "ask-what-changed");
 
@@ -452,22 +436,9 @@ test("asking what changed retires that button but keeps the red tag takeable (#2
 test("asking what changed then lighting the vigil visibly ends Episode 1 with the light on and red tag accepted (#3100)", async ({ page }) => {
   test.setTimeout(COLD_START_MS);
   await page.setViewportSize(PHONE_VIEWPORT);
-  const player = `light-vigil-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-  await page.goto(
-    `/aftersign/?slot=light-vigil-accepts-tag-${Date.now()}&player=${player}`,
-    { waitUntil: "load" },
-  );
+  const id = `light-vigil-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  await playRoute(page, `/aftersign/?slot=${id}&player=${id}`, nextJob("kind"));
   await waitForVersion(page);
-  await waitForBeat(page, "packet-offered");
-  await performPacketGesture(page, "sealed");
-  await waitForBeat(page, "packet-choice");
-  await tapChoice(page, "acknowledge-kiosk");
-  await tapChoice(page, "deliver-packet");
-  await returnToIoAfterDelivery(page);
-  await waitForBeat(page, "io-return-recognition");
-  await tapReturnTone(page, "kind");
-  await waitForBeat(page, "return-tone-choice");
-  await tapChoice(page, "ask-for-next-job");
   await waitForBeat(page, "io-next-job");
   await tapChoice(page, "ask-what-changed");
   const vigil = page.locator('button[data-choice-id="light-vigil"]:not([disabled])');
