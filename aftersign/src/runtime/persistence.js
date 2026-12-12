@@ -63,6 +63,7 @@ export const createPersistHelpers = ({
   // omitted when the flag is false, mirroring
   // `encodeAftersignDurableSave`'s optional emit.
   getRedTagDeliveredToThirdNpc = () => false,
+  getLastSeenBucket = () => null,
 }) => {
   const buildPersistPayload = ({ dirty = false } = {}) => ({
     beat: state.scene.beat,
@@ -119,6 +120,9 @@ export const createPersistHelpers = ({
     save: {
       revision: state.save.revision,
       dirty,
+      ...(typeof getLastSeenBucket() === "string"
+        ? { lastSeenBucket: getLastSeenBucket() }
+        : {}),
       ioNextJob: buildIoNextJobDurabilityStamp({
         beat: state.scene.beat,
         playerId: state.player.id,
@@ -141,6 +145,7 @@ export const createPersistHelpers = ({
       return false;
     }
     state.save.lastPersistedAt = payload.save.lastPersistedAt;
+    state.save.lastSeenBucket = payload.save.lastSeenBucket ?? null;
     if (state.save.dirty !== dirty) {
       state.save.dirty = dirty;
     }
@@ -170,6 +175,7 @@ export const createPersistHelpers = ({
     }
     state.save.authority = "server";
     state.save.lastPersistedAt = payload.save.lastPersistedAt;
+    state.save.lastSeenBucket = payload.save.lastSeenBucket ?? null;
     if (state.save.dirty !== dirty) {
       state.save.dirty = dirty;
     }

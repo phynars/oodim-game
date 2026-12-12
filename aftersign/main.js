@@ -710,6 +710,11 @@ import { createPointerToRenderLatencyRuntime } from "./src/pointerToRenderRuntim
 // the page). `createPersistHelpers` is the persistence-runtime factory
 // that returns { buildPersistPayload, persist, persistAuthoritative }.
 import { emptySave } from "./src/runtime/persistence.js";
+import {
+  coerceLastSeenBucket,
+  lastSeenBucketForDate,
+  selectIoReturnGreeting,
+} from "./src/ioReturnGreeting.js";
 import { createPersistenceOrchestrator } from "./orchestrators/persistence-orchestrator.js";
 import { attachRuntimeInputAdapters } from "./src/runtime/inputAdapters.js";
 import { attachVigilChoiceController } from "./src/vigilChoiceController.js";
@@ -1445,6 +1450,7 @@ const state = {
       memory: selectBootIoMemory({ stored, durableIoMemory }),
       lastLine: null,
       lastLineMemoryRefs: [],
+      returnGreeting: selectIoReturnGreeting(coerceLastSeenBucket(stored?.save?.lastSeenBucket)),
     },
     orra: {
       memory: orraMemoryFromStored,
@@ -1463,13 +1469,15 @@ const state = {
         : [orraLineFromStored.lineId],
     },
   },
-  // `stored` is non-null only when readAuthoritativeSave returned the
-  // server's payload, so boot reports the server as the authority. Saves
-  // never carry `authority` (buildPersistPayload doesn't write it), so the
-  // spread alone kept emptySave()'s "local-fallback" on a server restore.
-  save: stored?.save
-    ? { ...emptySave(), ...stored.save, dirty: false, authority: "server" }
-    : stored ? { ...emptySave(), authority: "server" } : emptySave(),
+  // `lastSeenBucket` is deliberately a four-value UTC period, never a raw
+  // timestamp. Existing saves safely begin with null and acquire a bucket on
+  // their next authoritative save.
+  save: {
+    ...(stored?.save
+      ? { ...emptySave(), ...stored.save, dirty: false, authority: "server" }
+      : stored ? { ...emptySave(), authority: "server" } : emptySave()),
+    lastSeenBucket: coerceLastSeenBucket(stored?.save?.lastSeenBucket),
+  },
   movement: {
     input: { x: 0, z: 0, source: "none", active: false },
     velocityX: 0,
@@ -1986,6 +1994,7 @@ const persistence = createPersistenceOrchestrator({
   writeAuthoritativeSave,
   getRedTagDeliveredToThirdNpc: () =>
     aftersignVerticalSlice.redTagDeliveredToThirdNpc === true,
+  getLastSeenBucket: () => lastSeenBucketForDate(),
   onAuthoritativeSaveFailure: () => {
     setSaveFailureNotice(true, { authoritative: true });
     renderText();
@@ -2129,6 +2138,9 @@ const syncIoLine = () => {
     nextLine = state.delivery.id === "red-tag" && state.player.redTagAccepted === true
       ? servedIoDialogue.redTagReturnAcknowledgement(state.player.selectedJobOfferId)
       : selected.line;
+    // #3447: the last-seen greeting variation renders in its own sibling
+    // (`#ioReturnGreetingLine`, see renderText) so `#line` keeps the
+    // packet-outcome acknowledgment verbatim as the primary fact.
     nextMemoryRefs = [...selected.memoryRefs];
     nextFeelCue = { ...selected.feelCue };
     // Return-tone feel — REAL call site (PR #1205 re-review). The
@@ -2351,6 +2363,7 @@ const publishState = () => {
         // so the served surface can't drift between "which line spoke"
         // and "how the beat felt".
         lastLineFeelCue: state.interaction.recognitionSnippetFeelCue,
+        returnGreeting: clone(state.npcs.io.returnGreeting),
       },
       orra: {
         id: "orra",
@@ -2736,7 +2749,35 @@ const renderText = () => {
   if (state.story.episodeTwoNightPost === true) {
     renderReturnRecognition({ document, line, isReturnRecognitionBeat: false });
   }
-  if (renderTerminalEndingControls()) return;
+  // #3447: Io's last-seen greeting variation, a sibling after `#line` on the
+  // returning recognition beat only. Guarded writes: renderText runs per frame.
+  const stampIoReturnGreetingLine = (greeting) => {
+    let greetingLine = document.getElementById("ioReturnGreetingLine");
+    if (!greeting) {
+      greetingLine?.remove();
+      return;
+    }
+    if (!greetingLine && line) {
+      greetingLine = document.createElement("p");
+      greetingLine.id = "ioReturnGreetingLine";
+      greetingLine.className = "io-return-greeting";
+      greetingLine.style.margin = "6px 0 0 0";
+      line.insertAdjacentElement("afterend", greetingLine);
+    }
+    if (greetingLine) {
+      greetingLine.setAttribute("data-greeting-id", greeting.id);
+      setTextContentIfChanged(greetingLine, greeting.line);
+    }
+  };
+  if (renderTerminalEndingControls()) {
+    stampIoReturnGreetingLine(null);
+    return;
+  }
+  stampIoReturnGreetingLine(
+    state.scene.beat === "io-return-recognition" && state.story.episodeTwoNightPost !== true
+      ? state.npcs.io.returnGreeting
+      : null,
+  );
   // The recalled route is a prior-run fact. At the next offer, let Io
   // name it beside (not inside) the beat-owned dialogue line.
   const routeRisk = state.player.routeRisk;
@@ -5488,6 +5529,8 @@ const reloadFromSave = async ({ clearLocalState = false } = {}) => {
     },
   };
   state.packet = { ...state.packet, ...saved.packet };
+  state.save.lastSeenBucket = coerceLastSeenBucket(saved.save?.lastSeenBucket);
+  state.npcs.io.returnGreeting = selectIoReturnGreeting(state.save.lastSeenBucket);
   // #2267: restore `delivery.id` from the save instead of hardcoding
   // "blue-packet". Before this fix, a reload between `ask-for-next-job`
   // and the next deliver dropped the red-tag identity, so the packet

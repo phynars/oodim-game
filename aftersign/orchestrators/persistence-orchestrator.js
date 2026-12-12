@@ -14,6 +14,7 @@ export const createPersistenceOrchestrator = ({
   markStateDirty,
   writeAuthoritativeSave,
   getRedTagDeliveredToThirdNpc,
+  getLastSeenBucket,
   onAuthoritativeSaveFailure,
   onAuthoritativeSaveSuccess,
 }) => {
@@ -26,6 +27,7 @@ export const createPersistenceOrchestrator = ({
     writeStored,
     writeAuthoritativeSave,
     getRedTagDeliveredToThirdNpc,
+    getLastSeenBucket,
   });
 
   const persistAuthoritative = async (options) => {

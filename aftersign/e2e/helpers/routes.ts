@@ -168,6 +168,16 @@ export const packetChoice = (): Route => ({
 });
 
 /** Episode 1, first delivery complete and Io's three return-tone controls are visible. */
+// #3447: the first packet delivered, stopping before "Return to Io" so the
+// spec's own tap writes the session's save (and its lastSeenBucket). Played
+// with playSteps, never seeded: a delivered save restores to
+// io-return-recognition, and a seed would carry the recording's bucket.
+// So it is not in USED_ROUTES and has no checkpoint fixture.
+export const packetDelivered = (): Route => ({
+  name: "e1-packet-delivered",
+  steps: [...toPacketChoice(), choice("acknowledge-kiosk"), choice("deliver-packet"), beat("packet-delivered")],
+});
+
 export const returnTone = (): Route => ({
   name: "e1-return-tone",
   steps: toReturnTone(),
