@@ -63,12 +63,12 @@ export const renderEpisodeTwoNextBeat = (doc, { answer }, onReplayActTwo) => {
   card.setAttribute("data-episode-two-next-beat", "true");
   card.setAttribute("data-niko-shortcut-answer", answer);
   const title = doc.createElement("strong");
-  title.textContent = "Episode 2 — The First Door";
+  title.textContent = "End of Episode 2, Act II";
   const copy = doc.createElement("p");
-  copy.textContent = "The Unaddressed Child leads you to a door with no name. Your answer is carried forward.";
+  copy.textContent = "The Unaddressed Child leads you to a door with no name. This is the end of the currently available Episode 2 story.";
   const outcome = doc.createElement("p");
   outcome.setAttribute("data-episode-two-continuation-outcome", "entered-first-door");
-  outcome.textContent = "You enter the first door.";
+  outcome.textContent = "You enter the first door. More Episode 2 story is to be continued.";
   const replay = doc.createElement("button");
   replay.type = "button";
   replay.textContent = "Replay Act II choices (rewinds)";

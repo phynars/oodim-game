@@ -3792,13 +3792,11 @@ const renderText = () => {
               /* feel projection must never break state commit */
             }
             jobOfferController.commit();
-            // #3424 — the blunt-return brief mounts below #deliverButton;
-            // anchoring on the button alone left the brief below the fold.
-            // Anchor on the brief when it is on screen so the scroll keeps
-            // both the button and the brief in view.
-            scrollDialogueToNewestSection(
-              document.querySelector("[data-aftersign-job-offer-brief]") || deliverButton,
-            );
+            // #3424: the blunt-return brief mounts just below
+            // #deliverButton; pinning the button alone left the brief
+            // under the 844px fold. Pin the brief so both show.
+            const shownBrief = document.querySelector("[data-aftersign-job-offer-brief]");
+            scrollDialogueToNewestSection(shownBrief?.isConnected ? shownBrief : deliverButton);
           });
           offeredJobs.appendChild(button);
         }
@@ -3818,6 +3816,13 @@ const renderText = () => {
         if (offerCopy.id === "aftersign.jobOffer.bluntReturn" && bluntBriefHost?.parentNode) {
           const bluntBrief = document.createElement("p");
           bluntBrief.setAttribute("data-aftersign-job-offer-brief", "blunt-return");
+          // #3349 / reveal-controls-in-view: a stable id keeps this brief one
+          // element across re-renders. Without it, the job-accepted receipt
+          // stamped on the offer tap is inserted as an earlier sibling, the
+          // brief's positional identity shifts (P[4] -> P[5]), and the brief
+          // the player already read reads as "newly revealed" below the fold
+          // once the tap scrolls to #deliverButton.
+          bluntBrief.id = "aftersignJobOfferBrief";
           bluntBrief.textContent = [
             `${offerCopy.title}`,
             `${offerCopy.actionLabel}:`,
