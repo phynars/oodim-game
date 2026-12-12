@@ -24,6 +24,11 @@ import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const PHONE_VIEWPORT = { width: 390, height: 844 } as const;
 const WAIT_MS = 15_000;
+// A storage-free context boots cold (fresh SwiftShader WebGL context plus
+// the DO save read). On a loaded CI shard that has overrun 15s even though
+// the restore itself is correct, so the boot gets the cold-start budget the
+// other fresh-context specs use.
+const COLD_START_MS = 30_000;
 
 async function waitForReady(page: Page): Promise<void> {
   await page.waitForFunction(
@@ -31,7 +36,7 @@ async function waitForReady(page: Page): Promise<void> {
       (window as unknown as { __game?: { scene?: { ready?: boolean } } })
         .__game?.scene?.ready === true,
     undefined,
-    { timeout: WAIT_MS },
+    { timeout: COLD_START_MS },
   );
 }
 
