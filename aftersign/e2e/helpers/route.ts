@@ -307,7 +307,18 @@ export function comparableState(
   // `save.save.dirty` is masked: a route that ends just after a delivery races
   // the 1180 ms auto-advance persist for it, and every restore resets it to
   // false (aftersign/main.js boot and load), so it never changes a seeded run.
-  return JSON.stringify(swapped, (key, value) => (key === "dirty" && typeof value === "boolean" ? "{{dirty}}" : value), 1)
+  // `lastSeenBucket` (#3447) is dropped: it is the UTC day period of the
+  // save's wall-clock time, so like the masked timestamps it differs between
+  // a fixture's recording and any later replay, and a seed without it boots
+  // as a first-time player (coerceLastSeenBucket → null) on the same beat.
+  return JSON.stringify(
+    swapped,
+    (key, value) => {
+      if (key === "lastSeenBucket") return undefined;
+      return key === "dirty" && typeof value === "boolean" ? "{{dirty}}" : value;
+    },
+    1,
+  )
     .replace(ISO_TIME, "{{time}}");
 }
 
