@@ -19,6 +19,7 @@ import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 const WAIT_MS = 10_000;
 const COLD_START_MS = 60_000;
+const PHONE_VIEWPORT = { width: 390, height: 844 };
 
 async function waitForReady(page: Page): Promise<void> {
   await page.waitForFunction(
@@ -110,6 +111,7 @@ async function skipRouteAndLoop(page: Page): Promise<void> {
 }
 
 async function startFirstLoop(page: Page, slot: string): Promise<void> {
+  await page.setViewportSize(PHONE_VIEWPORT);
   await page.goto(`/aftersign/?slot=${slot}`, { waitUntil: "load" });
   await waitForReady(page);
   await waitForBeat(page, "packet-offered");

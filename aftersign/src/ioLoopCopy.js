@@ -28,18 +28,17 @@ export const ioOfferCopyFor = (packetOutcome) => {
 
 export const ioOfferHeading = (packetOutcome) => ioOfferCopyFor(packetOutcome).heading;
 
-// Canonical acknowledgement copy for the job the player just accepted.
-// Keyed by the job IDs the served page can actually offer: the
-// `selectIoJobOffers(offeredJobsMemoryFromIoMemory(...))` path in
-// main.js yields only safe-delivery (first visit) and night-transfer /
-// signed-receipt (sealed history). The trusted-courier, guarded and
-// failed offers (sealed-return, private-ledger, low-risk-errand,
-// redemption-route) have no player route yet. Their lines come back
-// with that route and a tap-driven spec in #2889. Until then those
-// IDs get the generic acknowledgement.
+// Canonical acknowledgement copy for every job ID selected by
+// `selectIoJobOffers(offeredJobsMemoryFromIoMemory(...))` in main.js.
+// Unknown IDs retain the generic fallback below; a rendered offer must never
+// use it because its selection is a visible player commitment.
 const JOB_ACCEPTED_LINE_BY_JOB_ID = Object.freeze({
   "job-safe-delivery":
     "The lit stair, then. Keep the seal closed. Return with it whole; I will know you chose care.",
+  "job-sealed-return":
+    "Bring the sealed return by the back stair. Its witness stays intact because you chose to keep it closed.",
+  "job-private-ledger":
+    "Carry the private ledger without a public name. I will know whether you kept its account in your own hands.",
   "job-night-transfer":
     "Cross after the bell. Do not mistake the quiet for permission. When you return, I will remember that you chose the dark — and whether you let it choose your way home.",
   "job-signed-receipt":
@@ -48,6 +47,8 @@ const JOB_ACCEPTED_LINE_BY_JOB_ID = Object.freeze({
     "Stay where the light can find you. Bring back what it lets you keep. I remember caution.",
   "job-redemption-route":
     "Pay it back. The account is still open because I left it open. I remember who returned.",
+  "job-wax-debt-repair":
+    "Mend the wax debt before you take another seal. Bring the repair run home and I will mark the loss answered.",
 });
 
 const DEFAULT_JOB_ACCEPTED_LINE =
