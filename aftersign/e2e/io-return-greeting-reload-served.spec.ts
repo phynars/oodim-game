@@ -48,7 +48,8 @@ test.describe("a player-visible Io return greeting on served reload", () => {
   const bucket = await page.evaluate(() => window.__game?.save.lastSeenBucket ?? null);
   expect(["night", "morning", "afternoon", "evening"]).toContain(bucket);
   expect(greeting).toMatchObject({ id: expect.any(String), line: expect.any(String) });
-  await expect(page.locator("#line")).toContainText(greeting.line);
-  await expect(page.locator("#line")).toContainText(packetAcknowledgment);
+  await expect(page.locator("#ioReturnGreetingLine")).toHaveText(greeting.line);
+  await expect(page.locator("#ioReturnGreetingLine")).toHaveAttribute("data-greeting-id", greeting.id);
+  await expect(page.locator("#line")).toHaveText(packetAcknowledgment);
   });
 });

@@ -2135,15 +2135,12 @@ const syncIoLine = () => {
     // `lineForBeat()` directly, or via the `state.npcs.io.lastLine`
     // path syncIoLine feeds into) the beat reads identically. This
     // closes the AI008 two-writers-one-assertion race.
-    const returnGreeting = state.npcs.io.returnGreeting;
     nextLine = state.delivery.id === "red-tag" && state.player.redTagAccepted === true
       ? servedIoDialogue.redTagReturnAcknowledgement(state.player.selectedJobOfferId)
       : selected.line;
-    // Greeting variation is additive: packet-outcome acknowledgment remains
-    // the primary remembered fact on the returning-player line.
-    if (returnGreeting) {
-      nextLine = `${nextLine} ${returnGreeting.line}`;
-    }
+    // #3447: the last-seen greeting variation renders in its own sibling
+    // (`#ioReturnGreetingLine`, see renderText) so `#line` keeps the
+    // packet-outcome acknowledgment verbatim as the primary fact.
     nextMemoryRefs = [...selected.memoryRefs];
     nextFeelCue = { ...selected.feelCue };
     // Return-tone feel — REAL call site (PR #1205 re-review). The
@@ -2752,7 +2749,35 @@ const renderText = () => {
   if (state.story.episodeTwoNightPost === true) {
     renderReturnRecognition({ document, line, isReturnRecognitionBeat: false });
   }
-  if (renderTerminalEndingControls()) return;
+  // #3447: Io's last-seen greeting variation, a sibling after `#line` on the
+  // returning recognition beat only. Guarded writes: renderText runs per frame.
+  const stampIoReturnGreetingLine = (greeting) => {
+    let greetingLine = document.getElementById("ioReturnGreetingLine");
+    if (!greeting) {
+      greetingLine?.remove();
+      return;
+    }
+    if (!greetingLine && line) {
+      greetingLine = document.createElement("p");
+      greetingLine.id = "ioReturnGreetingLine";
+      greetingLine.className = "io-return-greeting";
+      greetingLine.style.margin = "6px 0 0 0";
+      line.insertAdjacentElement("afterend", greetingLine);
+    }
+    if (greetingLine) {
+      greetingLine.setAttribute("data-greeting-id", greeting.id);
+      setTextContentIfChanged(greetingLine, greeting.line);
+    }
+  };
+  if (renderTerminalEndingControls()) {
+    stampIoReturnGreetingLine(null);
+    return;
+  }
+  stampIoReturnGreetingLine(
+    state.scene.beat === "io-return-recognition" && state.story.episodeTwoNightPost !== true
+      ? state.npcs.io.returnGreeting
+      : null,
+  );
   // The recalled route is a prior-run fact. At the next offer, let Io
   // name it beside (not inside) the beat-owned dialogue line.
   const routeRisk = state.player.routeRisk;
