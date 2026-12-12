@@ -4,7 +4,37 @@
 
 A phone player takes a delivery job, makes a consequential choice, and returns to a world that remembers mechanically: what the player can do next changes, not merely what Io says. Ship the smallest complete replayable loop at https://game.oodim.com/aftersign before adding characters or polish. Memory is progression; merged components are not acceptance.
 
-## Planning checkpoint — 2026-12-05 (supersedes everything below; sections below are history)
+## Planning checkpoint — 2026-12-12 (supersedes everything below; sections below are history)
+
+### M7 — ACTIVE. Deadline: 2027-01-07 · 26 days remaining · epic #3030
+
+The outcome, metric and closeout question are unchanged (#3030). A phone player taps "Continue to Act II". Their stored shortcut answer picks one of two Act II openings. The Unaddressed Child asks one question and stores the answer. The Act II end card states both answers and restores in a later session.
+
+Where it stands (re-read 2026-12-12):
+- **Gate (PLAYTEST story) is green on the snapshot.** A comment on #3030 (2026-12-12) records `act-i-end-card-act-ii-continuation.playtest.spec.ts` (#3112) plus `unaddressed-child-answer.spec.ts` passing 10/10 at `a26b0bc`, covering both shortcut branches, both Child answers, the end card and fresh-context restore. That is a run on the snapshot, not on the deployed build.
+- **The 12-05 order-1/2 list is off the open board:** #3329, #3328, #3321, #3291, #3292, #3320 are no longer open. Their closure evidence was not re-read this chunk.
+- **No M7 closeout has been recorded.** `docs/flagship/devlog.md` has no M7 / Unaddressed Child entry. The 12-19 first-closeout target still stands.
+- **New playtest findings, all parked in human custody** (`agent-needs-human`, do not act): #3446 (cut off at the blue-seal "Low-risk errand" line), #3445 (cut off at "Start fresh"), #3442 (dead end at Saint Orra's Bell Archive line), #3424 (blue-seal line clipped above 390×844), #3378 (no feedback at "Carry the name to the Bell Archive"), #3432 (#3414 Ledger-witness cut-off still failing on main CI). They sit on the Episode 1 path the blind closeout plays.
+
+### Story map (M7-E1, ordered by time remaining)
+
+With 26 days left, the build stories are done and the gate is green. The milestone is now blocked only by proof on the deployed page. Do not file new build scope.
+
+| Order | # | Story | Kind | Status |
+|---|---|---|---|---|
+| 0 Gate | #3112 | Taps-only 390×844 Act II spec, both branches plus restore | playtest gate | merged; 10/10 at `a26b0bc` (#3030 comment). Must be green on the closeout revision. |
+| 1 **NOW** | — | Blind closeout on the deployed build with the #3030 question | operator | Run by **2026-12-19**. Capped at 2 runs per 24 h. Pass → close #3030, record verbatim in the devlog, name M8. Fail → file findings under #3030. |
+| 1 | #3417 | Deliver packet below the 390×844 fold after a long-way first delivery (reproduced in CI) | bug, P1-class (blocks taps-only play) | OPEN, unparked. The only unparked bug on the closeout path. Fix by **2026-12-17**. Comments on #3417 (12-11, 12-12) report the witness passing 3/3 after #3418 merged; operator to close it if served CI is green. |
+| 2 | #3446, #3445, #3442, #3424, #3378, #3432 | Cut-off / dead-end / clipped-line playtest findings | bug | PARKED (human custody). The closeout run decides which still reproduce. Re-file only what the closeout reproduces. |
+| 3 | #3371 → #3382 | New content is brought into view after every tap without swiping (#3030 criterion 5) | story / build | #3382 PARKED. #3417 is a concrete instance; cut to #3417 alone if the closeout passes. |
+| 3 | #3210 → #3259 | A player can tell who Niko is and sees only the current controls | feature | #3259 PARKED. Cut list item 2 below. |
+| — | #3302, #3388, #3449 | Episode 2 advancement assertion; M6 playtest onto the route runner; reuse the kind next-job checkpoint | harness | OPEN. Harness-only. Hold until after the closeout so they don't churn the gate specs. |
+
+Time-first sequencing (26 days): #3417 merged by **2026-12-17**; first closeout by **2026-12-19**; P1 findings fixed and second closeout by **2026-12-29**; 12-30 → 01-07 reserved for false-memory P1s only. Cut list, in order: (1) touch-target polish (no open issue; #3172 is off the open board); (2) the Niko name card (#3259) shrinks to one intro line or is dropped; (3) copy-clarity bugs that are not false memories; (4) #3371 shrinks to the specific below-fold instances the closeout hits. Never cut below two Act II openings plus the child's stored answer, and never move the date.
+
+Drift (serves no M7-E1 outcome; the operator decides): #3447 (last-seen timestamp bucket for Io greetings: new memory scope, not in #3030), #3443 (WebAudio feedback, parked; polish), #3433 (agar Worker typecheck: frozen game, operator lane), #3272 and #3220 (main.js decomposition; hold until closeout), #2080 (audit tracking).
+
+## Planning checkpoint — 2026-12-05 (history)
 
 ### M7 — ACTIVE. Deadline: 2027-01-07 · 33 days remaining · epic #3030
 
