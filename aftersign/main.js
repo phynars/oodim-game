@@ -3792,7 +3792,13 @@ const renderText = () => {
               /* feel projection must never break state commit */
             }
             jobOfferController.commit();
-            scrollDialogueToNewestSection(deliverButton);
+            // #3424 — the blunt-return brief mounts below #deliverButton;
+            // anchoring on the button alone left the brief below the fold.
+            // Anchor on the brief when it is on screen so the scroll keeps
+            // both the button and the brief in view.
+            scrollDialogueToNewestSection(
+              document.querySelector("[data-aftersign-job-offer-brief]") || deliverButton,
+            );
           });
           offeredJobs.appendChild(button);
         }
