@@ -2871,13 +2871,20 @@ const renderText = () => {
     orraPaybackButton.style.pointerEvents = "auto";
     orraPaybackButton.setAttribute("data-orra-payback-action", orraPaybackAction);
     orraPaybackButton.setAttribute("data-choice-id", orraPaybackAction);
-    setTextContentIfChanged(orraPaybackButton, orraPaybackLabel(orraPaybackAction));
+    const paybackIsComplete = committedPaybackAction === "leave-name-with-orra";
+    setTextContentIfChanged(
+      orraPaybackButton,
+      paybackIsComplete
+        ? "Name left with Saint Orra — End of Episode 1"
+        : orraPaybackLabel(orraPaybackAction),
+    );
     if (committedPaybackAction) {
       orraPaybackButton.disabled = true;
       orraPaybackButton.setAttribute(
         "data-orra-payback-committed",
         committedPaybackAction,
       );
+      orraPaybackButton.toggleAttribute("data-ending", paybackIsComplete);
       orraPaybackButton.setAttribute(
         "data-orra-payback-ending",
         orraPaybackEndingBeat(committedPaybackAction),
