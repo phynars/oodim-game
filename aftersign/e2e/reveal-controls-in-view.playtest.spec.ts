@@ -4,7 +4,8 @@ import { episodeTwoJob, USED_ROUTES } from "./helpers/routes";
 
 // #3128/#3371: one served spec walks every registered route at 390x844 with
 // taps only and fails when a tap reveals an enabled control or text-bearing
-// non-button panel element that is not wholly in view. It calls playSteps,
+// non-button panel element that is not wholly in view. Each route has its own
+// title (`route "<name>"`), so `-g <name>` runs one route. It calls playSteps,
 // never playRoute, so it always PLAYS and never seeds, whatever the
 // environment. A route added to USED_ROUTES is covered with no edit here.
 

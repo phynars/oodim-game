@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { playRoute } from "./helpers/route";
-import { episodeTwoJob } from "./helpers/routes";
+import { actOneEnd } from "./helpers/routes";
 import { recordSaveRequests, waitForLandedClear } from "./helpers/saveRequests";
 
 const WAIT = 15_000;
@@ -18,7 +18,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
   test("shows and taps Continue to Act II from the Act I ending card at 390x844", async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT);
     const id = Date.now();
-    await playToActOneEnd(page, `/aftersign/?slot=act-two-control-${id}&player=e2e-${id}`, "take");
+    await playRoute(page, `/aftersign/?slot=act-two-control-${id}&player=e2e-${id}`, actOneEnd("blunt", "archive-decoy", "keep-official-record", "take"), { inViewport: true });
     const continueButton = page.getByRole("button", { name: "Continue to Act II" });
     await tapVisible(page, continueButton);
 
@@ -29,7 +29,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
     test(`opens the ${answer} Act II card from the visible continuation control`, async ({ page }) => {
       test.setTimeout(TEST_TIMEOUT);
       const id = Date.now();
-      await playToActOneEnd(page, `/aftersign/?slot=act-two-${answer}-${id}&player=e2e-${id}`, answer);
+      await playRoute(page, `/aftersign/?slot=act-two-${answer}-${id}&player=e2e-${id}`, actOneEnd("blunt", "archive-decoy", "keep-official-record", answer), { inViewport: true });
       await tap(page, CONTINUE_TO_ACT_TWO);
       const opening = page.locator(`[data-act-two-opening-id="episode-two-act-two-${answer}-opening"]`);
       await expect(opening).toBeVisible({ timeout: WAIT });
@@ -98,7 +98,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
     const id = Date.now();
     const saves = recordSaveRequests(page);
     const url = `/aftersign/?slot=act-two-fresh-${id}&player=e2e-${id}`;
-    await playToActOneEnd(page, url, "take");
+    await playRoute(page, url, actOneEnd("blunt", "archive-decoy", "keep-official-record", "take"), { inViewport: true });
     await tap(page, CONTINUE_TO_ACT_TWO);
     const opening = page.locator('[data-act-two-opening-id="episode-two-act-two-take-opening"]');
     await tapVisible(page, opening.getByRole("button", { name: /I know where to begin/ }));
@@ -119,7 +119,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
 
     // Replay to the Act II opening on the same slot with real taps.
     await page.goto(url, { waitUntil: "load" });
-    await playToActOneEnd(page, url, "take");
+    await playRoute(page, url, actOneEnd("blunt", "archive-decoy", "keep-official-record", "take"), { inViewport: true });
     await tap(page, CONTINUE_TO_ACT_TWO);
     await expect(opening).toBeVisible({ timeout: WAIT });
     await expect(page.locator('[data-episode-two-next-beat="true"]')).toHaveCount(0);
@@ -131,7 +131,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
     test(`restores each selected Act II opening after reload (${answer})`, async ({ page }) => {
       test.setTimeout(TEST_TIMEOUT);
       const id = Date.now();
-      await playToActOneEnd(page, `/aftersign/?slot=act-two-reload-${answer}-${id}&player=e2e-${id}`, answer);
+      await playRoute(page, `/aftersign/?slot=act-two-reload-${answer}-${id}&player=e2e-${id}`, actOneEnd("blunt", "archive-decoy", "keep-official-record", answer), { inViewport: true });
       await tap(page, CONTINUE_TO_ACT_TWO);
       await expect(page.locator(`[data-act-two-opening-id="episode-two-act-two-${answer}-opening"]`)).toBeVisible({ timeout: WAIT });
       await page.reload({ waitUntil: "load" });
@@ -154,13 +154,3 @@ async function tap(page: Page, selector: string): Promise<void> {
   await tapVisible(page, page.locator(selector));
 }
 
-// Opens the URL at the accepted Episode 2 job (blunt return, archive decoy,
-// official record; played in CI and on the served replay with every route
-// control fully in the 390x844 view before its tap, seeded in the box), then
-// taps Niko's answer here, so the Act I ending card is always played.
-async function playToActOneEnd(page: Page, url: string, answer: "take" | "refuse"): Promise<void> {
-  await playRoute(page, url, episodeTwoJob("blunt", "archive-decoy", "keep-official-record"), { inViewport: true });
-  await tap(page, answer === "take" ? 'button[data-niko-shortcut-choice="take"]' : 'button[data-niko-shortcut-choice="refuse"]');
-  // The Act I ending card must be on screen before any continuation tap.
-  await expect(page.locator('[data-ending-id="episode-two-act-one"]')).toBeVisible({ timeout: WAIT });
-}
