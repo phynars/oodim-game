@@ -66,7 +66,10 @@ function uniqueSlotSuffix(): string {
 }
 
 async function waitForReady(page: Page): Promise<void> {
-  await page.waitForFunction(() => window.__game?.scene?.ready === true, undefined, { timeout: WAIT_MS });
+  // Interval polling, not the rAF default: on a loaded CI shard SwiftShader
+  // can starve animation frames on the cold WebGL boot, so a rAF-polled
+  // predicate missed a `scene.ready` that was already true (PR #3448 CI).
+  await page.waitForFunction(() => window.__game?.scene?.ready === true, undefined, { timeout: WAIT_MS, polling: 250 });
 }
 
 async function collectOfferedActions(
