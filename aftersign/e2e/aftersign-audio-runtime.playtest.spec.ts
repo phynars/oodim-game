@@ -7,6 +7,7 @@ const STEP_WAIT_MS = 10_000;
 
 type AudioState = {
   unlocked?: boolean;
+  interactionMuted?: boolean;
   ambientStarted?: boolean;
   ambientState?: string;
   musicStarted?: boolean;
@@ -25,6 +26,30 @@ declare global {
     __game?: GameState;
   }
 }
+
+// Interaction voices (playTone, the recognition chirp) set their pitch with
+// frequency.setValueAtTime; the music layer and kiosk hum assign
+// frequency.value. Counting oscillators whose pitch is scheduled that way
+// observes whether a foreground voice was actually created, independent of
+// any state flag the controller publishes.
+const installInteractionVoiceProbe = (page: Page) => page.addInitScript(() => {
+  const w = window as unknown as { __interactionVoices: number };
+  w.__interactionVoices = 0;
+  const Ctx = window.AudioContext;
+  if (!Ctx) return;
+  const create = Ctx.prototype.createOscillator;
+  Ctx.prototype.createOscillator = function (this: AudioContext) {
+    const osc = create.call(this);
+    const setAt = osc.frequency.setValueAtTime.bind(osc.frequency);
+    osc.frequency.setValueAtTime = (value: number, time: number) => {
+      w.__interactionVoices += 1;
+      return setAt(value, time);
+    };
+    return osc;
+  };
+});
+const interactionVoices = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __interactionVoices?: number }).__interactionVoices ?? 0);
 
 const audio = (page: Page) => page.evaluate(() => ({ ...(window.__game?._runtime?.audio ?? {}) }));
 
@@ -106,6 +131,7 @@ test.describe("AFTERSIGN served audio", () => {
     await tapVisible(resetAfterReload);
     await tapVisible(resetAfterReload);
     await expect(resetAfterReload).toHaveText("Start fresh");
+    await expect.poll(async () => (await audio(page)).interactionMuted, { timeout: STEP_WAIT_MS }).toBe(true);
     await tapVisible(page.locator("#packetButton"));
     await tapVisible(page.locator("#deliverButton"));
     await expect.poll(async () => (await audio(page)).musicStarted, { timeout: STEP_WAIT_MS }).toBe(true);
@@ -142,6 +168,8 @@ test.describe("AFTERSIGN served audio", () => {
     await firstPage.reload({ waitUntil: "load" });
     await tapVisible(firstPage.locator("button[data-offered-job-id]").first());
     await expect.poll(async () => (await audio(firstPage)).musicMuted, { timeout: STEP_WAIT_MS }).toBe(true);
+    // The persisted mute reaches the runtime flag without a fresh toggle.
+    await expect.poll(async () => (await audio(firstPage)).interactionMuted, { timeout: STEP_WAIT_MS }).toBe(true);
     await expect(firstPage.locator("#soundButton")).toHaveText("Unmute music");
     await expect(firstPage.locator("#soundButton")).toHaveAttribute("aria-label", "Unmute music");
     await tapVisible(firstPage.getByRole("button", { name: "Unmute music" }));
@@ -163,6 +191,7 @@ test.describe("AFTERSIGN served audio", () => {
 
   test("visible job and music controls unlock, mute, and unmute synthesized music", async ({ page }) => {
     test.setTimeout(150_000);
+    await installInteractionVoiceProbe(page);
 
     await test.step("boot to a visible job offer", async () => {
       await page.goto(`/aftersign/index.html?slot=audio-runtime-${Date.now()}`, { waitUntil: "load" });
@@ -181,17 +210,30 @@ test.describe("AFTERSIGN served audio", () => {
       await expect(page.locator("#soundButton")).toHaveText("Mute music", { timeout: STEP_WAIT_MS });
       await expect(page.getByRole("button", { name: "Mute music" })).toBeVisible({ timeout: STEP_WAIT_MS });
       await expect(page.locator("#musicButton")).toBeHidden();
+      // Positive control: the unmuted job-offer tap schedules its confirm voice,
+      // so the probe below is live, not vacuously zero.
+      await expect.poll(() => interactionVoices(page), { timeout: STEP_WAIT_MS }).toBeGreaterThan(0);
     });
 
     await test.step("tap Mute music", async () => {
       await tapVisible(page.locator("#soundButton").and(page.getByRole("button", { name: "Mute music" })));
       await expect.poll(async () => (await audio(page)).musicMuted, { timeout: STEP_WAIT_MS }).toBe(true);
+      await expect.poll(async () => (await audio(page)).interactionMuted, { timeout: STEP_WAIT_MS }).toBe(true);
       await expect.poll(async () => (await audio(page)).lastCue, { timeout: STEP_WAIT_MS }).toBe("music-muted");
+      // The visible packet and delivery controls request the packet cue. While
+      // muted the cue is still stamped, but no interaction oscillator is made.
+      const voicesBeforeDelivery = await interactionVoices(page);
+      await tapVisible(page.locator("#packetButton"));
+      await tapVisible(page.locator("#deliverButton"));
+      await expect.poll(async () => (await audio(page)).lastCue, { timeout: STEP_WAIT_MS }).toBe("packet-confirmed");
+      expect((await audio(page)).unlocked).toBe(true);
+      expect(await interactionVoices(page)).toBe(voicesBeforeDelivery);
     });
 
     await test.step("tap Unmute music", async () => {
       await tapVisible(page.locator("#soundButton").and(page.getByRole("button", { name: "Unmute music" })));
       await expect.poll(async () => (await audio(page)).musicMuted, { timeout: STEP_WAIT_MS }).toBe(false);
+      await expect.poll(async () => (await audio(page)).interactionMuted, { timeout: STEP_WAIT_MS }).toBe(false);
       await expect.poll(async () => (await audio(page)).lastCue, { timeout: STEP_WAIT_MS }).toBe("music-unmuted");
       await expect(page.locator("#soundButton")).toHaveText("Mute music");
       await expect(page.getByRole("button", { name: "Mute music" })).toBeVisible();
