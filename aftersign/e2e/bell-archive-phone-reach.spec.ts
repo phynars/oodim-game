@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { returnToIoAfterDelivery } from "./helpers/returnToIo";
-import { playRoute, playSteps } from "./helpers/route";
+import { playRoute } from "./helpers/route";
 import { bellArchiveOffer, redTagBeginEpisodeTwo, redTagReturn } from "./helpers/routes";
 import { recordSaveRequests, waitForLandedClear } from "./helpers/saveRequests";
 
@@ -22,32 +21,6 @@ async function tapChoice(page: Page, id: string) {
   await tap(page, `button[data-choice-id="${id}"]:not([disabled])`);
 }
 
-async function reachArchive(page: Page, returnReason: "blunt" | "kind" = "blunt") {
-  await beat(page, "packet-offered");
-  await tap(page, '#offeredJobs button[data-offered-job-id="job-safe-delivery"]');
-  await tap(page, "#packetButton");
-  await beat(page, "packet-choice");
-  await tapChoice(page, "acknowledge-kiosk");
-  await tapChoice(page, "deliver-packet");
-  await returnToIoAfterDelivery(page);
-  await beat(page, "io-return-recognition");
-  await tap(page, `button[data-return-reason="${returnReason}"]:not([disabled])`);
-  await beat(page, "return-tone-choice");
-  await tapChoice(page, "ask-for-next-job");
-  await beat(page, "io-next-job");
-  await tapChoice(page, "accept-second-packet");
-  await tapChoice(page, "deliver-packet");
-  await beat(page, "packet-offered");
-  await tap(page, '#offeredJobs button[data-offered-job-id="job-night-transfer"]');
-  const deliver = page.getByRole("button", { name: "Deliver packet" });
-  await expect(deliver).toBeInViewport({ ratio: 1 });
-  await tap(page, "#packetButton");
-  await beat(page, "packet-choice");
-  await tapChoice(page, "acknowledge-kiosk");
-  await tapChoice(page, "deliver-packet");
-  await returnToIoAfterDelivery(page);
-  await beat(page, "io-return-recognition");
-}
 
 test.describe("Bell Archive phone reachability (#3084)", () => {
   test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
@@ -78,9 +51,8 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
     test.setTimeout(180_000);
     const slot = `bell-reset-${Date.now()}`;
     const saveLog = recordSaveRequests(page);
-    await page.goto(`/aftersign/?slot=${slot}&player=${slot}`, { waitUntil: "load" });
-
-    await reachArchive(page, "kind");
+    const url = `/aftersign/?slot=${slot}&player=${slot}`;
+    await playRoute(page, url, bellArchiveOffer("blunt"));
     await tap(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])');
     await tap(page, 'button[data-maud-name-choice="remembered-name"]');
 
@@ -92,7 +64,7 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
     await reset.tap();
     await waitForLandedClear(page, saveLog, clearsBefore);
 
-    await reachArchive(page, "blunt");
+    await playRoute(page, url, bellArchiveOffer("blunt"));
     await tap(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])');
     const heading = page.getByText("Maud Underbell — Bell Archive", { exact: true });
     // The Io-return `#orraPaybackAction` button stays mounted, disabled and
@@ -121,10 +93,10 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
     const slot = `bell-redtag-episode-two-${Date.now()}`;
     // The live replay's path: red tag -> Carry the name -> Maud -> Unlit Door
     // -> Keep the official record, landing on Begin Episode 2.
-    await playSteps(
+    await playRoute(
       page,
       `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`,
-      redTagBeginEpisodeTwo("kind", "remembered-name", "keep-official-record").steps,
+      redTagBeginEpisodeTwo("kind", "remembered-name", "keep-official-record"),
     );
     // Episode 1's return line is on screen at the door; it is what leaked.
     await expect(page.locator("#ioReturnLine")).toContainText("So did the blue seal");
@@ -156,7 +128,7 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
     const slot = `bell-redtag-${Date.now()}`;
     // #3334 plays the reported acknowledgement and route-risk choice. The
     // route stops before Carry the name so this test drives the visible tap.
-    await playSteps(page, `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`, redTagReturn("kind").steps);
+    await playRoute(page, `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`, redTagReturn("kind"));
 
     await tap(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])');
     const heading = page.getByText("Maud Underbell — Bell Archive", { exact: true });
