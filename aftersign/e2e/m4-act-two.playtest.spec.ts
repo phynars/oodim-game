@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { enabledControlKeys, expectRevealedControlsInView, playRoute } from "./helpers/route";
 import { nextJob } from "./helpers/routes";
+import { performPacketGesture } from "./helpers/packetGesture";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 import { isVigilChoice, openVigilTray } from "./helpers/vigil";
 
@@ -130,6 +131,32 @@ const CASES = [
 
 test.describe("M4 phone Act II playtest (#2705)", () => {
   test.use({ viewport: PHONE_VIEWPORT, hasTouch: true, isMobile: true });
+
+  test("reported red-tag return: leaving the name visibly ends Episode 1", async ({ page }) => {
+    test.setTimeout(180_000);
+    const playerId = `issue-3442-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    await playRoute(page, slotUrl(`issue-3442-${playerId}`, playerId), nextJob("kind"));
+
+    await tapChoice(page, "accept-second-packet");
+    await openVigilTray(page, WAIT_MS);
+    await tapChoice(page, "meet-orra");
+    await tapVisible(page, '#deliverButton:not([disabled])');
+    await performPacketGesture(page, "opened", WAIT_MS);
+    await tapChoice(page, "acknowledge-kiosk");
+    await tapVisible(page, '[data-aftersign-tap-choice="take-the-long-way"]');
+    await tapChoice(page, "deliver-packet");
+    await tapChoice(page, "return-to-io");
+
+    const leaveName = page.locator('button[data-orra-payback-action="leave-name-with-orra"]');
+    await expect(leaveName).toBeVisible({ timeout: WAIT_MS });
+    await expect(leaveName).toBeEnabled();
+    await expect(leaveName).toHaveText("Leave the name with Saint Orra");
+    await tapRevealed(page, leaveName);
+
+    await expect(leaveName).toBeDisabled({ timeout: WAIT_MS });
+    await expect(leaveName).toHaveAttribute("data-ending", "");
+    await expect(leaveName).toHaveText("Name left with Saint Orra — End of Episode 1");
+  });
 
   // #2804 directed variant: second delivery WITHOUT "Take the second
   // packet". No red tag taken → no Orra need line and no name-carrying
