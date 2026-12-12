@@ -3816,6 +3816,13 @@ const renderText = () => {
         if (offerCopy.id === "aftersign.jobOffer.bluntReturn" && bluntBriefHost?.parentNode) {
           const bluntBrief = document.createElement("p");
           bluntBrief.setAttribute("data-aftersign-job-offer-brief", "blunt-return");
+          // #3349 / reveal-controls-in-view: a stable id keeps this brief one
+          // element across re-renders. Without it, the job-accepted receipt
+          // stamped on the offer tap is inserted as an earlier sibling, the
+          // brief's positional identity shifts (P[4] -> P[5]), and the brief
+          // the player already read reads as "newly revealed" below the fold
+          // once the tap scrolls to #deliverButton.
+          bluntBrief.id = "aftersignJobOfferBrief";
           bluntBrief.textContent = [
             `${offerCopy.title}`,
             `${offerCopy.actionLabel}:`,

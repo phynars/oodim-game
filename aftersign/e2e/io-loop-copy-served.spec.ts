@@ -42,11 +42,20 @@ async function playToLoopAffordance(
   page: Page,
   outcome: Outcome,
   returnReason: "kind" | "blunt" = "kind",
+  tapLitStair = false,
 ): Promise<void> {
   await page.goto(`/aftersign/?slot=io-loop-copy-${outcome}-${Date.now()}`, { waitUntil: "load" });
   await waitForBeat(page, "packet-offered");
   await choosePacketOutcome(page, outcome);
   await waitForBeat(page, "packet-choice");
+  if (tapLitStair) {
+    const tray = page.locator("#routeRiskChoice");
+    await expect(tray).toHaveAttribute("data-visible", "true", { timeout: WAIT_MS });
+    const litStair = tray.locator('button[data-aftersign-tap-choice="take-the-long-way"]:not([disabled])');
+    await expect(litStair).toBeVisible({ timeout: WAIT_MS });
+    await litStair.tap();
+    await expect(tray.locator("[data-aftersign-route-memory-confirmation]")).toContainText("Lit stair", { timeout: WAIT_MS });
+  }
   await tapChoice(page, "acknowledge-kiosk");
   await tapChoice(page, "deliver-packet");
   await returnToIoAfterDelivery(page);
@@ -155,5 +164,34 @@ test.describe("AFTERSIGN Io loop copy is served and player-driven (#2688)", () =
     const line = page.locator("#line");
     await expect(line).toContainText(expected!.done, { timeout: WAIT_MS });
     await expect(line).not.toContainText("Red tag delivered to Saint Orra");
+  });
+
+  // #3349 — a first run on the lit stair must not narrate the second,
+  // fork-less job: Io names the job delivered, never "You chose the lit stair".
+  test("a second job after the lit stair speaks its own delivered line, not the first route (#3349)", async ({ page }) => {
+    await playToLoopAffordance(page, "sealed", "blunt", true);
+    const packet = page.locator("#packetButton");
+    const firstOffer = page.locator("#offeredJobs button[data-offered-job-id]").first();
+    await expect(firstOffer).toBeVisible({ timeout: WAIT_MS });
+    const offerId = await firstOffer.getAttribute("data-offered-job-id");
+    const done = {
+      "job-low-risk-errand": "Done. Ledger delivered",
+      "job-night-transfer": "Done. Night transfer delivered",
+      "job-signed-receipt": "Done. Signed receipt delivered",
+    }[offerId ?? ""];
+    expect(done, `mapped delivery for board offer ${offerId}`).toBeDefined();
+
+    const safeJob = page.locator("#ioLoopAffordance").getByRole("button", { name: "Take another safe job" });
+    await expect(safeJob).toBeVisible({ timeout: WAIT_MS });
+    await safeJob.tap();
+    await expect(firstOffer).toHaveAttribute("aria-pressed", "true");
+
+    await packet.tap();
+    await waitForBeat(page, "packet-choice");
+    await tapChoice(page, "deliver-packet");
+    await waitForBeat(page, "packet-delivered");
+    const line = page.locator("#line");
+    await expect(line).toContainText(done!, { timeout: WAIT_MS });
+    await expect(line).not.toContainText(/lit stair/i);
   });
 });

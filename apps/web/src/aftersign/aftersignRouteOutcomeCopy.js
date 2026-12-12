@@ -42,6 +42,9 @@ const ROUTE_OUTCOME_LINES = Object.freeze({
   failed: "The dark kept its due. You came back. The ledger marks the cost.",
 });
 
+// Deliveries whose run offers a route fork the outcome lines describe.
+const ROUTE_FORK_DELIVERY_IDS = new Set(["blue-packet", "red-tag"]);
+
 /**
  * @param {unknown} routeRisk route class token: "safe" | "fast" | "failed"
  * @param {unknown} [lastAction] the specific action id that recorded the run
@@ -51,6 +54,18 @@ const ROUTE_OUTCOME_LINES = Object.freeze({
  */
 export function aftersignRouteOutcomeLine(routeRisk, lastAction, deliveryId) {
   if (typeof routeRisk !== "string") return null;
+  // #3349: the lit-stair / quick-side / fragile lines narrate the blue
+  // packet's and red tag's own route forks. The offered second jobs
+  // (ledger, night transfer, signed receipt; see main.js's
+  // deliveryByOfferId) have no route fork, so `routeRisk` still holds
+  // the FIRST delivery's route. Speaking it there told a ledger courier
+  // "You chose the lit stair". Return null so the caller falls back to
+  // that delivery's own line (aftersignDeliveryCompleteCopy.js). This
+  // runs before the fragile branch so a fragile first run is not
+  // credited to the second job either.
+  if (typeof deliveryId === "string" && !ROUTE_FORK_DELIVERY_IDS.has(deliveryId)) {
+    return null;
+  }
   // #2179: fragile-packet runs record `routeRisk === "fast"` but a distinct
   // action id — speak the fragile line so Io never credits the player with
   // the shortcut they didn't take.
