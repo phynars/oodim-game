@@ -3,6 +3,14 @@ import { expect, type Browser, type Page } from "@playwright/test";
 export const WAIT = 15_000;
 export const MOBILE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 
+/** Taps a visible control, then requires its declared narrative destination. */
+export async function tapAdvance(page: Page, selector: string, expected: string): Promise<void> {
+  const control = page.locator(selector);
+  await expect(control).toBeVisible({ timeout: WAIT });
+  await control.tap();
+  await expect(page.locator(expected), `tap ${selector} reaches ${expected}`).toBeVisible({ timeout: WAIT });
+}
+
 export async function assertEnding(page: Page, jobName: string, answer: "take" | "refuse"): Promise<void> {
   const ending = page.locator('[data-ending-id="episode-two-act-one"]');
   await expect(ending).toBeVisible({ timeout: WAIT });

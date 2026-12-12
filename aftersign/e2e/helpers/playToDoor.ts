@@ -20,6 +20,11 @@ export async function tap(page: Page, selector: string): Promise<void> {
   await control.tap();
 }
 
+async function tapAdvance(page: Page, selector: string, expected: string): Promise<void> {
+  await tap(page, selector);
+  await expect(page.locator(expected), `tap ${selector} reaches ${expected}`).toBeVisible({ timeout: WAIT });
+}
+
 async function beat(page: Page, id: string): Promise<void> {
   await expect(page.locator(`[data-beat-id="${id}"]`)).toBeVisible({ timeout: WAIT });
 }
@@ -58,7 +63,7 @@ async function deliverOffered(
 
 /** Drives rendered Episode 1 controls to a selected Unlit Door outcome. */
 export async function playToDoor(page: Page, door: string, options: DoorJourneyOptions = {}): Promise<void> {
-  const { route = "direct", advance = tap, deliverAndReturnToIo, assertShortcutEnabled = false } = options;
+  const { route = "direct", advance = tapAdvance, deliverAndReturnToIo, assertShortcutEnabled = false } = options;
   await deliverOffered(page, "job-safe-delivery", route, advance, deliverAndReturnToIo, assertShortcutEnabled);
   await advance(page, 'button[data-return-reason="blunt"]:not([disabled])', '[data-beat-id="return-tone-choice"]');
   await beat(page, "return-tone-choice");

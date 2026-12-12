@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { m6EpisodeTwoJob } from "./helpers/routes";
 import { playRoute, settledState } from "./helpers/route";
-import { MOBILE, WAIT, assertEnding, assertFreshContext } from "./m6-playtest.helpers";
+import { MOBILE, WAIT, assertEnding, assertFreshContext, tapAdvance } from "./m6-playtest.helpers";
 
 // M6 playtest gate (#2929): visible taps only, boot -> Episode 2 Act I end card.
 const CASES = [
@@ -24,14 +24,14 @@ test.describe("M6 phone playtest (#2929)", () => {
       await expect(page.locator(`#episodeTwoJob[data-episode-two-job-id="${jobId}"]`)).toBeVisible({ timeout: WAIT });
       const acceptButton = page.locator("#acceptEpisodeTwoJob:not([disabled])");
       await expect(acceptButton).toBeInViewport({ ratio: 1 });
-      await acceptButton.tap();
+      await tapAdvance(page, "#acceptEpisodeTwoJob:not([disabled])", "#nikoThread");
 
       await expect(page.locator("#nikoThread")).toBeVisible({ timeout: WAIT });
       // The deciding answer is tapped here in the spec, the way the player taps it.
       const answerButton = page.locator(`[data-niko-shortcut-choice="${answer}"]`);
       await expect(answerButton).toBeVisible({ timeout: WAIT });
       await expect(answerButton).toBeInViewport({ ratio: 1 });
-      await answerButton.tap();
+      await tapAdvance(page, `[data-niko-shortcut-choice="${answer}"]`, '[data-ending-id="episode-two-act-one"]');
 
       await assertEnding(page, jobName, answer);
       // The fresh context must read the durable save, so wait for it to land.
