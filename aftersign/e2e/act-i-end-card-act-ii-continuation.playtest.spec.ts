@@ -84,7 +84,11 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await expect(restoredNextBeat).toContainText("end of the currently available Episode 2 story");
       await expect(restoredNextBeat.locator('[data-episode-two-continuation-outcome="entered-first-door"]'))
         .toHaveText("You enter the first door. More Episode 2 story is to be continued.");
-      await expect(restoredNextBeat.getByRole("button", { name: "Replay Act II choices" })).toBeVisible({ timeout: WAIT });
+      const replayActTwo = restoredNextBeat.getByRole("button", { name: "Replay Act II choices (rewinds)" });
+      await expectVisibleInViewport(restoredPage, replayActTwo);
+      await replayActTwo.tap({ timeout: WAIT });
+      await expect(restoredPage.locator(`[data-act-two-opening-id="episode-two-act-two-${answer}-opening"]`))
+        .toBeVisible({ timeout: WAIT });
       await restoredContext.close();
     });
   }
