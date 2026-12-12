@@ -103,6 +103,9 @@ export const createAftersignAudioController = ({
   const resetMusic = () => {
     musicLayer?.stop();
     syncMusicRuntime();
+    // Start fresh keeps the player's mute preference, so the published
+    // interaction-mute flag must keep matching what playTone enforces.
+    syncInteractionMuteRuntime();
     publishState();
   };
   // The visible "Enable music" control is an explicit request for audible
@@ -188,5 +191,8 @@ export const createAftersignAudioController = ({
     if (rainFilter) rainFilter.frequency.value = 1280 + Math.sin(t * 0.7) * 180;
     if (kioskHum) kioskHum.frequency.value = 89 + Math.sin(t * 0.45) * 3;
   };
+  // A persisted mute (reload, Start fresh) is already in musicMutedByPlayer;
+  // publish it as soon as the controller exists, not only after a toggle.
+  syncInteractionMuteRuntime();
   return { enableAudio, enableMusic, toggleMusic, resetMusic, playKioskConfirm, playJobOfferConfirm, triggerRecognitionImpactChirp, playFailureStingAudio, updateAmbient };
 };

@@ -1559,6 +1559,7 @@ const state = {
       musicStarted: false,
       musicMuted: false,
       musicState: "idle",
+      interactionMuted: stored?.player?.musicMuted === true,
       lastCue: null,
       lastCueAt: null,
     },
@@ -5528,6 +5529,9 @@ const reloadFromSave = async ({ clearLocalState = false } = {}) => {
       ...(saved.player?.flags ?? {}),
     },
   };
+  // A restored mute silences interaction voices; publish it before any
+  // gesture creates the (lazy) audio controller.
+  state._runtime.audio.interactionMuted = state.player.musicMuted === true;
   state.packet = { ...state.packet, ...saved.packet };
   state.save.lastSeenBucket = coerceLastSeenBucket(saved.save?.lastSeenBucket);
   state.npcs.io.returnGreeting = selectIoReturnGreeting(state.save.lastSeenBucket);
@@ -6283,6 +6287,9 @@ const resetSliceSave = async ({ coldRecognition = false } = {}) => {
     audioController.resetMusic();
   } else {
     syncMusicButton({ started: false, muted: false });
+    // The lazy audio controller publishes this once it exists; before the
+    // first gesture, Start fresh still carries the player's mute.
+    state._runtime.audio.interactionMuted = musicMutedBeforeReset;
   }
   window.localStorage.removeItem(storageKey);
   await clearAuthoritativeSave({ slot, playerId: state.player.id });
