@@ -7,6 +7,7 @@ const STEP_WAIT_MS = 10_000;
 
 type AudioState = {
   unlocked?: boolean;
+  interactionMuted?: boolean;
   ambientStarted?: boolean;
   ambientState?: string;
   musicStarted?: boolean;
@@ -186,12 +187,20 @@ test.describe("AFTERSIGN served audio", () => {
     await test.step("tap Mute music", async () => {
       await tapVisible(page.locator("#soundButton").and(page.getByRole("button", { name: "Mute music" })));
       await expect.poll(async () => (await audio(page)).musicMuted, { timeout: STEP_WAIT_MS }).toBe(true);
+      await expect.poll(async () => (await audio(page)).interactionMuted, { timeout: STEP_WAIT_MS }).toBe(true);
       await expect.poll(async () => (await audio(page)).lastCue, { timeout: STEP_WAIT_MS }).toBe("music-muted");
+      // These visible packet and delivery controls request the packet cue. The
+      // controller publishes the enabled mute contract; oscillator scheduling
+      // itself remains covered by the controller's guard, not this state check.
+      await tapVisible(page.locator("#packetButton"));
+      await tapVisible(page.locator("#deliverButton"));
+      await expect.poll(async () => (await audio(page)).lastCue, { timeout: STEP_WAIT_MS }).toBe("packet-confirmed");
     });
 
     await test.step("tap Unmute music", async () => {
       await tapVisible(page.locator("#soundButton").and(page.getByRole("button", { name: "Unmute music" })));
       await expect.poll(async () => (await audio(page)).musicMuted, { timeout: STEP_WAIT_MS }).toBe(false);
+      await expect.poll(async () => (await audio(page)).interactionMuted, { timeout: STEP_WAIT_MS }).toBe(false);
       await expect.poll(async () => (await audio(page)).lastCue, { timeout: STEP_WAIT_MS }).toBe("music-unmuted");
       await expect(page.locator("#soundButton")).toHaveText("Mute music");
       await expect(page.getByRole("button", { name: "Mute music" })).toBeVisible();

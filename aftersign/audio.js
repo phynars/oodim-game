@@ -112,6 +112,7 @@ export const createAftersignAudioController = ({
     musicMutedByPlayer = muted;
     if (muted) state.player.musicMuted = true;
     else delete state.player.musicMuted;
+    syncInteractionMuteRuntime();
     markStateDirty();
     publishState();
     void onMusicPreferenceChange(muted);
@@ -132,8 +133,15 @@ export const createAftersignAudioController = ({
     onMusicStateChange({ started: musicLayer.started, muted: musicLayer.muted });
     return musicLayer.muted;
   };
+  // The existing visible music mute is the player's session audio preference.
+  // Keep ambient/music state intact, but never schedule foreground interaction
+  // voices while that preference is muted.
+  const interactionAudioMuted = () => musicMutedByPlayer;
+  const syncInteractionMuteRuntime = () => {
+    state._runtime.audio.interactionMuted = interactionAudioMuted();
+  };
   const playTone = (frequencyHz, durationMs, peakGain, waveform = "triangle", attackMs = 18) => {
-    if (!audioContext) return;
+    if (!audioContext || interactionAudioMuted()) return;
     const now = audioContext.currentTime;
     const gain = audioContext.createGain();
     gain.gain.setValueAtTime(0.0001, now);
@@ -157,7 +165,7 @@ export const createAftersignAudioController = ({
   };
   const triggerRecognitionImpactChirp = async ({ frequencyHz, durationMs }) => {
     stamp("recognition-impact-chirp");
-    if (!(await enableAudio()) || !audioContext) return;
+    if (!(await enableAudio()) || !audioContext || interactionAudioMuted()) return;
     const now = audioContext.currentTime;
     impactBurstChirpGain ??= audioContext.createGain();
     impactBurstChirpGain.connect(audioContext.destination);
