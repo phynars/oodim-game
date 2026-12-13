@@ -3845,7 +3845,30 @@ const renderText = () => {
             // #deliverButton; pinning the button alone left the brief
             // under the 844px fold. Pin the brief so both show.
             const shownBrief = document.querySelector("[data-aftersign-job-offer-brief]");
-            scrollDialogueToNewestSection(shownBrief?.isConnected ? shownBrief : deliverButton);
+            const shownIoOfferLine = offeredJobs.querySelector("[data-aftersign-job-offer-io-line]");
+            const revealTarget = shownBrief?.isConnected
+              ? shownBrief
+              : shownIoOfferLine?.isConnected
+                ? shownIoOfferLine
+                : deliverButton;
+            // #3446: the job-take receipt mounts right under Io's #line and
+            // pushes it up; pinning the target alone then left #line half
+            // cut at the top edge. When the receipt and the target fit on
+            // one screen, start the view at the receipt so Io's earlier
+            // line sits wholly above the fold instead of sliced by it.
+            const ackTop = acceptedNode?.isConnected
+              ? acceptedNode.getBoundingClientRect().top
+              : null;
+            const targetBottom = revealTarget?.getBoundingClientRect?.().bottom;
+            if (
+              ackTop !== null
+              && typeof targetBottom === "number"
+              && targetBottom - ackTop <= window.innerHeight - 16
+            ) {
+              scrollDialogueToNewestSection(acceptedNode, { alignStart: true });
+            } else {
+              scrollDialogueToNewestSection(revealTarget);
+            }
           });
           offeredJobs.appendChild(button);
         }
