@@ -185,6 +185,51 @@ function controlKeysInPage(): string[] {
     });
 }
 
+/** One coherent route-boundary snapshot, so control and leaf baselines share
+ * viewport geometry and one browser crossing. This runs after Playwright
+ * serializes it into the page, so it is deliberately self-contained. */
+function revealBaselineInPage({ includeControls, includeElements }: { includeControls: boolean; includeElements: boolean }) {
+  const controls = !includeControls
+    ? []
+    : Array.from(document.querySelectorAll("button:not([disabled])"))
+        .filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
+        })
+        .map((el) => {
+          const attrs = Array.from(el.attributes)
+            .filter((a) => a.name === "id" || a.name.startsWith("data-"))
+            .filter((a) => !/feel|state|press|armed|confirm|feedback/i.test(a.name))
+            .map((a) => `${a.name}=${a.value}`)
+            .sort()
+            .join("&");
+          const r = el.getBoundingClientRect();
+          return `${attrs}|${(el.textContent || "").trim()}\u0000${r.top}\u0000${r.bottom}`;
+        });
+  const panel = document.querySelector(".hud .panel");
+  const elements = !includeElements || !panel
+    ? []
+    : Array.from(panel.querySelectorAll("*"))
+        .filter((el) => el.tagName !== "BUTTON" && !el.querySelector("button"))
+        .filter((el) => !Array.from(el.children).some((child) => (child.textContent || "").trim()))
+        .filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden" && (el.textContent || "").trim();
+        })
+        .map((el) => {
+          const parts: string[] = [];
+          for (let node: Element | null = el; node && node !== panel; node = node.parentElement) {
+            const siblings = node.parentElement ? Array.from(node.parentElement.children) : [node];
+            const position = siblings.indexOf(node);
+            parts.unshift(node.id ? `${node.tagName}#${node.id}` : `${node.tagName}[${position}]`);
+            if (node.id) break;
+          }
+          const r = el.getBoundingClientRect();
+          return `${parts.join("/")}|${(el.textContent || "").trim().slice(0, 80)}\u0000${r.top}\u0000${r.bottom}`;
+        });
+  return { height: window.innerHeight, controls, elements };
+}
+
 /** Keys of every enabled, rendered button on the page now. */
 export async function enabledControlKeys(page: Page): Promise<string[]> {
   return (await page.evaluate(controlKeysInPage)).map((k) => k.split("\u0000")[0]);
@@ -224,26 +269,34 @@ async function runSteps(page: Page, steps: RouteStep[], options: PlayOptions = {
     if ("tap" in s) {
       const control = page.locator(s.tap);
       await expect(control, `route step tap ${s.tap}`).toBeVisible({ timeout: WAIT_MS });
-      if (options.revealedInView) {
-        if (seenControls) await expectRevealedControlsInView(page, seenControls, ` (before route step tap ${s.tap})`);
-        // A persistent control such as reset may have rendered below the fold
-        // before the route starts; ignore it only after it has remained off
-        // screen across this tap boundary.
-        const current = await enabledControlKeys(page);
-        const visible = new Set(await visibleControlKeys(page));
-        seenControls = new Set(current.filter((key) => seenControls?.has(key) || visible.has(key)));
-      }
-      if (options.revealedElementsInView) {
-        if (seenElements) await expectRevealedElementsInView(page, seenElements, ` (before route step tap ${s.tap})`);
-        const height = await page.evaluate(() => window.innerHeight);
-        const current = (await page.evaluate(revealedElementKeysInPage)).map((key) => key.split("\u0000"));
-        // Seed the baseline from leaves visible at this boundary, then retain
-        // that prior baseline across later boundaries.
-        seenElements = new Set(
-          current
-            .filter(([key, top, bottom]) => seenElements?.has(key) || (Number(top) >= -1 && Number(bottom) <= height + 1))
-            .map(([key]) => key),
-        );
+      if (options.revealedInView && seenControls) await expectRevealedControlsInView(page, seenControls, ` (before route step tap ${s.tap})`);
+      if (options.revealedElementsInView && seenElements) await expectRevealedElementsInView(page, seenElements, ` (before route step tap ${s.tap})`);
+      if (options.revealedInView || options.revealedElementsInView) {
+        const { height, controls, elements } = await page.evaluate(revealBaselineInPage, {
+          includeControls: Boolean(options.revealedInView),
+          includeElements: Boolean(options.revealedElementsInView),
+        });
+        if (options.revealedInView) {
+          // A persistent control such as reset may have rendered below the fold
+          // before the route starts; ignore it only after it has remained off
+          // screen across this tap boundary.
+          const current = controls.map((entry) => entry.split("\u0000"));
+          seenControls = new Set(
+            current
+              .filter(([key, top, bottom]) => seenControls?.has(key) || (Number(top) >= -1 && Number(bottom) <= height + 1))
+              .map(([key]) => key),
+          );
+        }
+        if (options.revealedElementsInView) {
+          const current = elements.map((entry) => entry.split("\u0000"));
+          // Seed the baseline from leaves visible at this boundary, then retain
+          // that prior baseline across later boundaries.
+          seenElements = new Set(
+            current
+              .filter(([key, top, bottom]) => seenElements?.has(key) || (Number(top) >= -1 && Number(bottom) <= height + 1))
+              .map(([key]) => key),
+          );
+        }
       }
       if (options.inViewport) await expect(control, `route step tap ${s.tap} is wholly in view`).toBeInViewport({ ratio: 1 });
       await control.tap();
