@@ -139,9 +139,9 @@ test.describe("AFTERSIGN Io loop copy is served and player-driven (#2688)", () =
     await expect(firstOffer).toBeVisible({ timeout: WAIT_MS });
     const offerId = await firstOffer.getAttribute("data-offered-job-id");
     const expected = {
-      "job-low-risk-errand": { job: "ledger", label: "Ledger", done: "Done. Ledger delivered" },
-      "job-night-transfer": { job: "night-transfer", label: "Night transfer", done: "Done. Night transfer delivered" },
-      "job-signed-receipt": { job: "signed-receipt", label: "Signed receipt", done: "Done. Signed receipt delivered" },
+      "job-low-risk-errand": { job: "ledger", label: "Ledger", action: "Deliver ledger", done: "Done. Ledger delivered" },
+      "job-night-transfer": { job: "night-transfer", label: "Night transfer", action: "Deliver night transfer", done: "Done. Night transfer delivered" },
+      "job-signed-receipt": { job: "signed-receipt", label: "Signed receipt", action: "Deliver signed receipt", done: "Done. Signed receipt delivered" },
     }[offerId ?? ""];
     expect(expected, `mapped delivery for board offer ${offerId}`).toBeDefined();
 
@@ -156,9 +156,11 @@ test.describe("AFTERSIGN Io loop copy is served and player-driven (#2688)", () =
     await expect(
       affordance.getByText("You kept the seal. I have another quiet route for you.", { exact: true }),
     ).toBeVisible({ timeout: WAIT_MS });
+    await expect(page.locator("#offeredJobs")).not.toContainText("Red tag — Saint Orra");
 
     await packet.tap();
     await waitForBeat(page, "packet-choice");
+    await expect(page.locator("#deliverButton")).toHaveText(expected!.action);
     await tapChoice(page, "deliver-packet");
     await waitForBeat(page, "packet-delivered");
     const line = page.locator("#line");
