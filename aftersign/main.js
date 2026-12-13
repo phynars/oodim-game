@@ -3845,7 +3845,14 @@ const renderText = () => {
             // #deliverButton; pinning the button alone left the brief
             // under the 844px fold. Pin the brief so both show.
             const shownBrief = document.querySelector("[data-aftersign-job-offer-brief]");
-            scrollDialogueToNewestSection(shownBrief?.isConnected ? shownBrief : deliverButton);
+            const shownIoOfferLine = offeredJobs.querySelector("[data-aftersign-job-offer-io-line]");
+            scrollDialogueToNewestSection(
+              shownBrief?.isConnected
+                ? shownBrief
+                : shownIoOfferLine?.isConnected
+                  ? shownIoOfferLine
+                  : deliverButton,
+            );
           });
           offeredJobs.appendChild(button);
         }

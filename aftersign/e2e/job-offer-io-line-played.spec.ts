@@ -116,6 +116,22 @@ test.describe("AFTERSIGN job-offer Io line — played, sealed packet (#2544)", (
     ).toHaveText(TRUSTED_IO_LINE, { timeout: WAIT_MS });
     await expect(ioLine, "exactly one Io offer line in the tray").toHaveCount(1);
 
+    // #3446: after the player taps the visible next-job control, the
+    // memory-specific line must remain fully readable rather than landing
+    // above the phone viewport. Check now and after the scroll settles.
+    for (const phase of ["immediately", "after layout settles"]) {
+      if (phase === "after layout settles") await page.waitForTimeout(250);
+      const rect = await ioLine.evaluate((element) => {
+        const { top, bottom, height } = element.getBoundingClientRect();
+        return { top, bottom, height };
+      });
+      expect(rect.height, `Io line has height ${phase}`).toBeGreaterThan(0);
+      expect(rect.top, `Io line top stays on-screen ${phase}`).toBeGreaterThanOrEqual(0);
+      expect(rect.bottom, `Io line bottom stays on-screen ${phase}`).toBeLessThanOrEqual(
+        PHONE_VIEWPORT.height,
+      );
+    }
+
     // Phone-fit (#2545 F1): the long trusted line must wrap inside the
     // phone viewport, and must not widen the tray's other rows.
     for (const selector of [
