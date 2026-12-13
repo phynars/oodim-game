@@ -55,6 +55,7 @@ test.describe("AFTERSIGN red-tag handoff", () => {
     // delivery's visible controls.
     const returnToneControls = page.locator("button[data-return-reason]");
     await expect(returnToneControls).toHaveCount(0);
+    await expect(page.locator("#packetButton")).toBeHidden();
     await expect(page.locator("#orraPaybackAction:not([disabled])")).toBeVisible();
   });
 });

@@ -3974,6 +3974,18 @@ const renderText = () => {
     packetButton.disabled = true;
   }
 
+  // #3461: the delivered red-tag job is spent too. On Io's return surface
+  // its old packet control would reopen route/tone choices, so keep it off
+  // those beats only; every other beat renders through the chain below.
+  if (
+    state.delivery.id === "red-tag" &&
+    aftersignVerticalSlice.redTagDeliveredToThirdNpc === true &&
+    (isReturnRecognitionBeat || isReturnToneChoiceBeat)
+  ) {
+    packetButton.hidden = true;
+    packetButton.disabled = true;
+  }
+
   if (maudOwnsRouteControls) {
     // Route controls handled above.
   } else if (state.story.endingId) {
