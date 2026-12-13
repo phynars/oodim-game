@@ -3534,7 +3534,7 @@ const renderText = () => {
       // The round-one handoff is a concrete job, not just transitional
       // dialogue. Keep its destination on the round-two board after the
       // player visibly accepts the second packet.
-      const secondPacketHandoffLine = state.player.secondPacketHandoffAccepted
+      const secondPacketHandoffLine = state.player.redTagAccepted === true
         ? "Red tag — Saint Orra"
         : null;
       // The rendered offer tray carries its durable selection posture so
@@ -4038,11 +4038,16 @@ const renderText = () => {
         : "I ran early",
     );
     const isThirdNpcRedTagDelivery = state.delivery.id === "red-tag";
+    const deliveryButtonLabel = {
+      ledger: "Deliver ledger",
+      "night-transfer": "Deliver night transfer",
+      "signed-receipt": "Deliver signed receipt",
+    }[state.delivery.id];
     setTextContentIfChanged(
       deliverButton,
       isThirdNpcRedTagDelivery
         ? "Deliver red tag to Saint Orra"
-        : "Deliver packet",
+        : deliveryButtonLabel ?? "Deliver packet",
     );
     if (isThirdNpcRedTagDelivery) {
       deliverButton.dataset.redTagDeliveryTarget = "third-npc";
