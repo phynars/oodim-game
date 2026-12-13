@@ -80,6 +80,34 @@ async function reachNextJobFromBoot(page: Page): Promise<void> {
 test.describe("AFTERSIGN third remembering NPC — acknowledgment after served reload (#2448)", () => {
   test.use({ viewport: PHONE_VIEWPORT, hasTouch: true, isMobile: true });
 
+  test("accepting the second packet persists before delivery across page.reload() (#3454)", async ({ page }) => {
+    test.setTimeout(120_000);
+    const slot = `red-tag-acceptance-reload-${Date.now()}`;
+    await page.goto(`/aftersign/?slot=${slot}`, { waitUntil: "load" });
+    await waitForReady(page);
+    await reachNextJobFromBoot(page);
+
+    // Drive acceptance through the visible phone control, then reload before delivery.
+    await tapChoice(page, "accept-second-packet");
+    await expect(page.locator("#packetButton")).toHaveAttribute(
+      "data-packet-job",
+      "red-tag",
+    );
+
+    await page.reload({ waitUntil: "load" });
+    await waitForReady(page);
+    await waitForBeat(page, "io-next-job");
+
+    // The durable ending fact and restored control agree on the accepted flow.
+    await expect.poll(() => page.evaluate(() => window.__game?.player.redTagAccepted))
+      .toBe(true);
+    await expect(page.locator("#packetButton")).toHaveAttribute(
+      "data-packet-job",
+      "red-tag",
+    );
+    await expect(page.locator("#packetButton")).toHaveText("Keep the seal");
+  });
+
   test("red-tag delivery persists across page.reload() and the recipient still recognizes the player", async ({
     page,
   }) => {

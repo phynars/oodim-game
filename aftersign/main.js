@@ -5077,6 +5077,12 @@ const choose = async (choiceId) => {
       state.npcs.io.lastLine = selectedChoice.response;
       state.npcs.io.lastLineMemoryRefs = [];
       markStateDirty();
+      // #3454: accepting the visible red-tag choice mints the only ending
+      // acceptance fact. Persist it before the player can reload or take a
+      // later action; the alternate question remains presentation-only.
+      if (choiceId === "accept-second-packet") {
+        await forceSave();
+      }
       renderText();
       publishState();
     }
