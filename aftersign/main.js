@@ -3976,6 +3976,15 @@ const renderText = () => {
 
   if (maudOwnsRouteControls) {
     // Route controls handled above.
+  } else if (
+    !isPacketDeliveredBeat &&
+    state.delivery.id === "red-tag" &&
+    aftersignVerticalSlice.redTagDeliveredToThirdNpc === true
+  ) {
+    // The delivered red-tag job is spent. Keep its old packet control out of
+    // the return surface so it cannot reopen its route/tone choices.
+    packetButton.hidden = true;
+    packetButton.disabled = true;
   } else if (state.story.endingId) {
     // Ending owns the controls; receipt already cleared above.
   } else if (isPacketDeliveredBeat) {
@@ -4038,16 +4047,11 @@ const renderText = () => {
         : "I ran early",
     );
     const isThirdNpcRedTagDelivery = state.delivery.id === "red-tag";
-    const deliveryButtonLabel = {
-      ledger: "Deliver ledger",
-      "night-transfer": "Deliver night transfer",
-      "signed-receipt": "Deliver signed receipt",
-    }[state.delivery.id];
     setTextContentIfChanged(
       deliverButton,
       isThirdNpcRedTagDelivery
         ? "Deliver red tag to Saint Orra"
-        : deliveryButtonLabel ?? "Deliver packet",
+        : "Deliver packet",
     );
     if (isThirdNpcRedTagDelivery) {
       deliverButton.dataset.redTagDeliveryTarget = "third-npc";
@@ -6162,6 +6166,7 @@ const deliverPacket = (source = "hud-button") => {
     state.delivery.id === "red-tag" &&
     state.player.redTagAccepted === true
   ) {
+    state.player.redTagDeliveredToSaintOrra = true;
     aftersignVerticalSlice = recordAftersignThirdNpcRedTagDelivery(
       aftersignVerticalSlice,
     );
