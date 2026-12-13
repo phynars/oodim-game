@@ -195,11 +195,13 @@ test.describe("AFTERSIGN job-offer Io line — played, sealed packet (#2544)", (
   // in #line above the tray. Tapping "Take another safe job" mounts the
   // job-take receipt under it; the reveal scroll then sliced #line at the
   // top edge. Io's line must stay wholly readable or wholly scrolled off.
+  // playRoute() drives the route with `.tap()`, which needs a touch context.
+  test.describe("phone touch lane", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   test("taking another safe job after a blunt return never slices Io's blue-seal line at the top (#3446)", async ({
     page,
   }) => {
     test.setTimeout(90_000);
-    await page.setViewportSize({ width: 390, height: 844 });
     const id = `io-line-3446-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     await playRoute(page, `/aftersign/?slot=${id}&player=${id}`, nextJob("blunt"));
     await waitForBeat(page, "io-next-job");
@@ -249,5 +251,6 @@ test.describe("AFTERSIGN job-offer Io line — played, sealed packet (#2544)", (
       page.locator('[data-aftersign-job-offer-brief="blunt-return"]'),
       "the blunt-return brief stays in the phone viewport (#3424)",
     ).toBeInViewport({ ratio: 0.99 });
+  });
   });
 });
