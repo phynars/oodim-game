@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { playSteps } from "./helpers/route";
+import { nextJob } from "./helpers/routes";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // AFTERSIGN third remembering NPC — acknowledgment survives a real
@@ -59,39 +61,68 @@ async function tapChoice(page: Page, choiceId: string): Promise<void> {
   await choice.tap();
 }
 
-// Round one (blue packet) through the next-job handoff. This mirrors
-// `aftersign-red-tag-recipient-served.spec.ts`.
-async function reachNextJobFromBoot(page: Page): Promise<void> {
-  await waitForBeat(page, "packet-offered");
-  await page.locator("#packetButton").tap();
-  await waitForBeat(page, "packet-choice");
-  await tapChoice(page, "acknowledge-kiosk");
-  await tapChoice(page, "deliver-packet");
-  await returnToIoAfterDelivery(page);
-  await waitForBeat(page, "io-return-recognition");
-  await page
-    .locator('button[data-return-reason="blunt"]:not([disabled])')
-    .tap();
-  await waitForBeat(page, "return-tone-choice");
-  await tapChoice(page, "ask-for-next-job");
-  await waitForBeat(page, "io-next-job");
-}
-
 test.describe("AFTERSIGN third remembering NPC — acknowledgment after served reload (#2448)", () => {
   test.use({ viewport: PHONE_VIEWPORT, hasTouch: true, isMobile: true });
+
+  test("accepting the second packet persists before delivery across page.reload() (#3454)", async ({ page }) => {
+    test.setTimeout(120_000);
+    const slot = `red-tag-acceptance-reload-${Date.now()}`;
+    await playSteps(page, `/aftersign/?slot=${slot}`, nextJob("blunt").steps);
+    await waitForReady(page);
+
+    // Drive acceptance through the visible phone control. main.js stamps
+    // data-packet-job="red-tag" synchronously, BEFORE its awaited
+    // forceSave() starts, so that attribute proves nothing about the save.
+    // Wait for the server to answer the PUT that carries the acceptance
+    // fact, then for the receipt that renders only after forceSave resolves.
+    const acceptanceSaved = page.waitForResponse(
+      (response) => {
+        const request = response.request();
+        if (request.method() !== "PUT" || !response.ok()) return false;
+        if (!new URL(request.url()).pathname.startsWith("/aftersign/save/")) return false;
+        try {
+          const body = request.postDataJSON() as {
+            payload?: { player?: { redTagAccepted?: unknown } };
+          } | null;
+          return body?.payload?.player?.redTagAccepted === true;
+        } catch {
+          return false;
+        }
+      },
+      { timeout: 60_000 },
+    );
+    await tapChoice(page, "accept-second-packet");
+    await acceptanceSaved;
+    await expect(page.locator("#ioSecondPacketPointer")).toHaveText(
+      "Accepted. Second packet is yours. Deliver it to Saint Orra.",
+      { timeout: WAIT_MS },
+    );
+
+    await page.reload({ waitUntil: "load" });
+    await waitForReady(page);
+    await waitForBeat(page, "io-next-job");
+
+    // The durable ending fact and restored control agree on the accepted flow.
+    await expect.poll(() => page.evaluate(() => window.__game?.player.redTagAccepted))
+      .toBe(true);
+    await expect(page.locator("#packetButton")).toHaveAttribute(
+      "data-packet-job",
+      "red-tag",
+    );
+    await expect(page.locator("#packetButton")).toHaveText("Keep the seal");
+  });
 
   test("red-tag delivery persists across page.reload() and the recipient still recognizes the player", async ({
     page,
   }) => {
     test.setTimeout(120_000);
     const slot = `red-tag-recipient-reload-${Date.now()}`;
-    await page.goto(`/aftersign/?slot=${slot}`, { waitUntil: "load" });
-    await waitForReady(page);
 
     // (1) First visit, no flag set. The served page renders no
     // recipient line at all, and there is no recognizes-player
     // disposition anywhere in the DOM.
-    await reachNextJobFromBoot(page);
+    await playSteps(page, `/aftersign/?slot=${slot}`, nextJob("blunt").steps);
+    await waitForReady(page);
     await expect(page.locator(RECIPIENT_LINE)).toHaveCount(0);
     await expect(
       page.locator(`[${DISPOSITION_ATTR}="recognizes-player"]`),
