@@ -3974,17 +3974,20 @@ const renderText = () => {
     packetButton.disabled = true;
   }
 
-  if (maudOwnsRouteControls) {
-    // Route controls handled above.
-  } else if (
-    !isPacketDeliveredBeat &&
+  // #3461: the delivered red-tag job is spent too. On Io's return surface
+  // its old packet control would reopen route/tone choices, so keep it off
+  // those beats only; every other beat renders through the chain below.
+  if (
     state.delivery.id === "red-tag" &&
-    aftersignVerticalSlice.redTagDeliveredToThirdNpc === true
+    aftersignVerticalSlice.redTagDeliveredToThirdNpc === true &&
+    (isReturnRecognitionBeat || isReturnToneChoiceBeat)
   ) {
-    // The delivered red-tag job is spent. Keep its old packet control out of
-    // the return surface so it cannot reopen its route/tone choices.
     packetButton.hidden = true;
     packetButton.disabled = true;
+  }
+
+  if (maudOwnsRouteControls) {
+    // Route controls handled above.
   } else if (state.story.endingId) {
     // Ending owns the controls; receipt already cleared above.
   } else if (isPacketDeliveredBeat) {
@@ -4047,11 +4050,16 @@ const renderText = () => {
         : "I ran early",
     );
     const isThirdNpcRedTagDelivery = state.delivery.id === "red-tag";
+    const deliveryButtonLabel = {
+      ledger: "Deliver ledger",
+      "night-transfer": "Deliver night transfer",
+      "signed-receipt": "Deliver signed receipt",
+    }[state.delivery.id];
     setTextContentIfChanged(
       deliverButton,
       isThirdNpcRedTagDelivery
         ? "Deliver red tag to Saint Orra"
-        : "Deliver packet",
+        : deliveryButtonLabel ?? "Deliver packet",
     );
     if (isThirdNpcRedTagDelivery) {
       deliverButton.dataset.redTagDeliveryTarget = "third-npc";
@@ -6166,7 +6174,6 @@ const deliverPacket = (source = "hud-button") => {
     state.delivery.id === "red-tag" &&
     state.player.redTagAccepted === true
   ) {
-    state.player.redTagDeliveredToSaintOrra = true;
     aftersignVerticalSlice = recordAftersignThirdNpcRedTagDelivery(
       aftersignVerticalSlice,
     );
