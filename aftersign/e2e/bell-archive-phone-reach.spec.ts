@@ -98,16 +98,17 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
       `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`,
       redTagBeginEpisodeTwo("kind", "remembered-name", "keep-official-record"),
     );
-    // Episode 1's return line is on screen at the door; it is what leaked.
-    await expect(page.locator("#ioReturnLine")).toContainText("So did the blue seal");
+    // The route lands on the current Episode 2 handoff, not the retired
+    // Episode 1 return-line DOM. Its visible control establishes that premise.
+    await expect(page.locator("#beginEpisodeTwo")).toBeVisible({ timeout: WAIT });
 
-    // Io's sealed-return line lived in the #ioReturnLine sibling of #line and
-    // stayed visible above every Episode 2 screen on main.
     const noBlueSeal = async () => {
       await expect(page.locator("#ioReturnLine")).toHaveCount(0);
       await expect(page.locator("body")).not.toContainText("So did the blue seal");
     };
 
+    // The sealed-return copy must already be gone at the Episode 2 handoff.
+    await noBlueSeal();
     await tap(page, "#beginEpisodeTwo");
     await expect(page.locator("#acceptEpisodeTwoJob:not([disabled])")).toBeVisible({ timeout: WAIT });
     await noBlueSeal();
