@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
+import { redTagLeaveName } from "./helpers/routes";
+import { playRoute } from "./helpers/route";
 
 // M3-E1 (#2260) — Saint Orra's red-tag payback. The player's red-tag
 // outcome must change which action id is enabled when they come back
@@ -141,6 +143,64 @@ test.describe("Saint Orra payback — red-tag outcome gates the next action", ()
     hasTouch: true,
     isMobile: true,
     actionTimeout: WAIT_MS,
+  });
+
+  test("leaving the name with Saint Orra shows an enabled replay control", async ({ page }) => {
+    test.setTimeout(180_000);
+    const id = Date.now();
+    await playRoute(
+      page,
+      `/aftersign/?slot=orra-leave-name-${id}&player=e2e-${id}`,
+      redTagLeaveName("kind"),
+      { inViewport: true },
+    );
+
+    const packetButton = page.locator("#packetButton");
+    const box = await packetButton.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+    const cdp = await page.context().newCDPSession(page);
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] });
+    await page.waitForFunction(
+      () => (window as unknown as { __game?: { interaction?: { packetIntent?: { active?: boolean } } } }).__game?.interaction?.packetIntent?.active === true,
+      undefined,
+      { timeout: WAIT_MS },
+    );
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + 12, y, id: 1 }] });
+    // allowed: packet hold-to-open gate is a physical 450ms threshold (HOLD_TO_OPEN_MS)
+    await page.waitForTimeout(500);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await waitForBeat(page, "packet-choice");
+    await tapChoice(page, "acknowledge-kiosk");
+    await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
+    await waitForBeat(page, "io-return-recognition");
+
+    const leaveName = page.locator('button[data-orra-payback-action="leave-name-with-orra"]:not([disabled])');
+    await expect(leaveName).toBeVisible({ timeout: WAIT_MS });
+    await leaveName.tap({ timeout: WAIT_MS });
+
+    const ending = page.locator("#episodeOneEnding [data-ending-id]");
+    await expect(ending).toBeVisible({ timeout: WAIT_MS });
+    const replay = ending.locator("#replayEpisodeOne");
+    await expect(replay).toBeVisible({ timeout: WAIT_MS });
+    await expect(replay).toBeEnabled();
+
+    // PR #3467 F2: tapping Replay must actually restart Episode 1, not
+    // just render an enabled button that does nothing.
+    await replay.tap({ timeout: WAIT_MS });
+    await waitForBeat(page, "packet-offered");
+    await page.waitForFunction(
+      () =>
+        (window as unknown as { __game?: { story?: { endingId?: string | null } } })
+          .__game?.story?.endingId == null,
+      undefined,
+      { timeout: WAIT_MS },
+    );
+    await expect(page.locator("#episodeOneEnding [data-ending-id]")).toHaveCount(0, { timeout: WAIT_MS });
+    await expect(page.locator("#packetButton")).toBeVisible({ timeout: WAIT_MS });
   });
 
   // Criteria A + C: at round-two `io-return-recognition` with the
