@@ -49,6 +49,7 @@ sequenceDiagram
 | AC | Test file | Test name | Fails on main because |
 |---|---|---|---|
 | AC-1 | `aftersign/e2e/shortcut-answer-act-ii-continuation-served.spec.ts` | `take shortcut answer continues through the visible Act II control` | The future regression test must tap the rendered control and assert the persisted `take` opening beat; no story-specific test exists yet. |
+| AC-1 | `aftersign/e2e/shortcut-answer-act-ii-continuation-served.spec.ts` | `Act II opening does not render until its beat is persisted` | On main `advanceToActTwoOpening` assigns the opening beat before the save resolves, so a refused authoritative save (503) still renders the opening and the test's `toHaveCount(0)` is red; #3488 renders it only after the save lands. |
 | AC-2 | `aftersign/e2e/shortcut-answer-act-ii-continuation-served.spec.ts` | `refuse shortcut answer restores its Act II opening after reload` | The future regression test must establish the answer with visible taps, reload, and assert the rendered opening; no story-specific test exists yet. |
 | AC-3 | `aftersign/e2e/shortcut-answer-act-ii-continuation-served.spec.ts` | `Act II opening retains the answer that selected it` | The future regression test must assert the durable answer only after driving visible controls; no story-specific test exists yet. |
 
