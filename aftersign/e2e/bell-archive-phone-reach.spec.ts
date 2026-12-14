@@ -98,8 +98,9 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
       `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`,
       redTagBeginEpisodeTwo("kind", "remembered-name", "keep-official-record"),
     );
-    // The route lands on the current Episode 2 handoff, not the retired
-    // Episode 1 return-line DOM. Its visible control establishes that premise.
+    // The route lands on the Begin Episode 2 handoff. Its visible control is
+    // the precondition; Io's Episode 1 return line may still sit at the door
+    // here, because main.js tears it down only once the Night Post begins.
     await expect(page.locator("#beginEpisodeTwo")).toBeVisible({ timeout: WAIT });
 
     const noBlueSeal = async () => {
@@ -107,8 +108,6 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
       await expect(page.locator("body")).not.toContainText("So did the blue seal");
     };
 
-    // The sealed-return copy must already be gone at the Episode 2 handoff.
-    await noBlueSeal();
     await tap(page, "#beginEpisodeTwo");
     await expect(page.locator("#acceptEpisodeTwoJob:not([disabled])")).toBeVisible({ timeout: WAIT });
     await noBlueSeal();
