@@ -4024,7 +4024,6 @@ const renderText = () => {
   // those beats only; every other beat renders through the chain below.
   if (
     state.delivery.id === "red-tag" &&
-    aftersignVerticalSlice.redTagDeliveredToThirdNpc === true &&
     (isReturnRecognitionBeat || isReturnToneChoiceBeat)
   ) {
     packetButton.hidden = true;

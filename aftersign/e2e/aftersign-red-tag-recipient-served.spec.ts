@@ -161,6 +161,12 @@ test.describe("AFTERSIGN third remembering NPC — red-tag acknowledgment on the
     await expect(page.locator("#line")).toContainText("Night transfer reached Saint Orra");
     await expect(page.locator("#line")).not.toContainText("two reasons to trust you");
 
+    // A red-tag delivery is spent even when this route did not set the
+    // remembering-recipient flag. The old packet control must not reopen
+    // packet-choice from Io's return surface.
+    await expect(packetButton).toBeHidden();
+    await expect(packetButton).toBeDisabled();
+
     // #2811 review: the job-keyed line must survive a durable reload at
     // this beat (selectedJobOfferId is hydrated from the save).
     await page.reload({ waitUntil: "load" });
@@ -221,5 +227,36 @@ test.describe("AFTERSIGN third remembering NPC — red-tag acknowledgment on the
       "data-aftersign-red-tag-recipient-count",
       "1",
     );
+  });
+
+  test("a delivered unaccepted red tag cannot reopen packet choice from Io's return (#3474)", async ({ page }) => {
+    test.setTimeout(120_000);
+    const slot = `red-tag-unaccepted-return-${Date.now()}`;
+    await page.goto(`/aftersign/?slot=${slot}`, { waitUntil: "load" });
+    await waitForReady(page);
+    await reachNextJobFromBoot(page);
+
+    // Replay the report's visible red-tag path without accepting the
+    // second-packet handoff, leaving redTagAccepted false at delivery.
+    await tapChoice(page, "deliver-packet");
+    await waitForBeat(page, "packet-offered");
+    const packetButton = page.locator("#packetButton");
+    await packetButton.tap();
+    await waitForBeat(page, "packet-choice");
+    await tapChoice(page, "skip-kiosk-acknowledge");
+
+    const routeChoices = page.locator("#routeRiskChoice");
+    await routeChoices
+      .locator('button[data-aftersign-tap-choice="take-the-long-way"]:not([disabled])')
+      .tap();
+    await routeChoices
+      .locator('button[data-aftersign-tap-choice="carry-a-fragile-packet"]:not([disabled])')
+      .tap();
+    await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
+    await waitForBeat(page, "io-return-recognition");
+
+    await expect(packetButton).toBeHidden();
+    await expect(packetButton).toBeDisabled();
   });
 });
