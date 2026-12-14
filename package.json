@@ -27,7 +27,7 @@
     "dev:agar": "vite --config agar/vite.config.ts",
     "build:agar": "tsc --noEmit -p agar/tsconfig.json && vite build --config agar/vite.config.ts",
     "preview:agar": "vite preview --config agar/vite.config.ts",
-    "typecheck:agar": "tsc --noEmit -p agar/tsconfig.json",
+    "typecheck:agar": "tsc --noEmit -p agar/tsconfig.json && npm run typecheck:agar-server",
     "test:e2e:agar": "playwright test --config agar/playwright.config.ts",
     "test:e2e:agar:broken": "playwright test --config agar/playwright.broken.config.ts",
     "test:e2e:agar:persistence": "playwright test --config agar/playwright.config.ts e2e/persistence-harness.spec.ts",
@@ -63,7 +63,7 @@
     "test:e2e:landing": "playwright test --config landing/playwright.config.ts",
     "check:architecture-readme": "node docs/plan/architecture/check-readme-consistency.mjs",
     "build": "npm run build:pacman && npm run build:galaga && npm run build:doom && npm run build:agar && npm run build:aftersign",
-    "typecheck": "npm run check:architecture-readme && npm run typecheck:pacman && npm run typecheck:galaga && npm run typecheck:doom && npm run typecheck:agar && npm run typecheck:agar-server && npm run typecheck:aftersign",
+    "typecheck": "npm run check:architecture-readme && npm run typecheck:pacman && npm run typecheck:galaga && npm run typecheck:doom && npm run typecheck:agar && npm run typecheck:aftersign",
     "test:e2e": "npm run test:e2e:pacman && npm run test:e2e:galaga && npm run test:e2e:doom && npm run test:e2e:agar && npm run test:e2e:aftersign && npm run test:e2e:landing",
     "test:harness": "playwright test --config e2e-shared/multiplayer/playwright.harness.config.ts",
     "test:smoke": "playwright test --config e2e-shared/prod-smoke/playwright.config.ts"
