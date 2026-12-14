@@ -78,7 +78,7 @@ export const resolveEpisodeOneEnding = ({
 };
 
 /** Render the chosen ending card into the served page. */
-export const renderEpisodeOneEnding = (doc, ending, { onBeginEpisodeTwo } = {}) => {
+export const renderEpisodeOneEnding = (doc, ending, { onBeginEpisodeTwo, onReplayEpisodeOne } = {}) => {
   if (!doc || typeof doc.getElementById !== "function" || !ending) {
     return null;
   }
@@ -134,6 +134,14 @@ export const renderEpisodeOneEnding = (doc, ending, { onBeginEpisodeTwo } = {}) 
     beginEpisodeTwo.textContent = "Begin Episode 2";
     beginEpisodeTwo.addEventListener("click", onBeginEpisodeTwo);
     card.appendChild(beginEpisodeTwo);
+  }
+  if (typeof onReplayEpisodeOne === "function") {
+    const replayEpisodeOne = doc.createElement("button");
+    replayEpisodeOne.type = "button";
+    replayEpisodeOne.id = "replayEpisodeOne";
+    replayEpisodeOne.textContent = "Replay Episode 1";
+    replayEpisodeOne.addEventListener("click", onReplayEpisodeOne);
+    card.appendChild(replayEpisodeOne);
   }
   host.appendChild(card);
 
