@@ -119,11 +119,11 @@ test.describe("AFTERSIGN job-offer Io line — played, sealed packet (#2544)", (
     await expect(ioLine, "exactly one Io offer line in the tray").toHaveCount(1);
 
     // #3446: after the player taps the visible next-job control ("Take
-    // another safe job"), the memory-specific line must remain fully
+    // the harder job", #3475), the memory-specific line must remain fully
     // readable rather than landing above the phone viewport. Check right
     // after the tap and again once the post-tap scroll has settled.
     const nextJob = page
-      .locator("#offeredJobs button", { hasText: "Take another safe job" })
+      .locator("#offeredJobs button", { hasText: "Take the harder job" })
       .first();
     await expect(nextJob, "the next safe job is visible and tappable").toBeVisible({
       timeout: WAIT_MS,
@@ -192,7 +192,7 @@ test.describe("AFTERSIGN job-offer Io line — played, sealed packet (#2544)", (
 
   // #3446 (reported at 390×844): after a blunt return and a sealed
   // re-delivery, Io's "You brought my blue seal back unbroken…" line sits
-  // in #line above the tray. Tapping "Take another safe job" mounts the
+  // in #line above the tray. Tapping "Take the harder job" mounts the
   // job-take receipt under it; the reveal scroll then sliced #line at the
   // top edge. Io's line must stay wholly readable or wholly scrolled off.
   // playRoute() drives the route with `.tap()`, which needs a touch context.
@@ -212,7 +212,7 @@ test.describe("AFTERSIGN job-offer Io line — played, sealed packet (#2544)", (
       timeout: WAIT_MS,
     });
     const nextJobButton = page
-      .locator("#offeredJobs button", { hasText: "Take another safe job" })
+      .locator("#offeredJobs button", { hasText: "Take the harder job" })
       .first();
     await expect(nextJobButton).toBeVisible({ timeout: WAIT_MS });
     await nextJobButton.click();
