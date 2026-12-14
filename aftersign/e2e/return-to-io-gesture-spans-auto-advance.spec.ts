@@ -43,9 +43,36 @@ const HOLD_PAST_SETTLE_MS = 400;
 async function snapshot(page: Page): Promise<Snap> {
   await page.waitForFunction(() => window.__game?.version === 1, undefined, { timeout: WAIT_MS });
   await page.evaluate(async () => {
-    await window.__game?.input?.waitForStoryIdle?.();
+    const waitForStoryIdle = window.__game?.input?.waitForStoryIdle;
+    if (typeof waitForStoryIdle !== "function") throw new Error("window.__game.input.waitForStoryIdle is unavailable");
+    await waitForStoryIdle();
   });
   return page.evaluate(() => window.__game!.getSnapshot!());
+}
+
+async function waitForStableBox(page: Page, selector: string, label: string): Promise<void> {
+  await page.waitForFunction(
+    async (target) => {
+      const element = document.querySelector(target);
+      if (!(element instanceof HTMLElement)) return false;
+      const rect = () => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return { x, y, width, height };
+      };
+      const first = rect();
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const second = rect();
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const third = rect();
+      return [second, third].every(
+        (candidate) =>
+          first.x === candidate.x && first.y === candidate.y && first.width === candidate.width && first.height === candidate.height,
+      );
+    },
+    selector,
+    { timeout: WAIT_MS },
+  );
+  await expect(page.locator(selector), `${label}: stable target remains visible`).toBeVisible({ timeout: WAIT_MS });
 }
 
 async function waitForBeat(page: Page, beatId: string): Promise<void> {
@@ -63,9 +90,12 @@ async function tapChoice(page: Page, choiceId: string): Promise<void> {
 async function holdReturnToIoThroughAutoAdvance(page: Page, label: string): Promise<void> {
   const returnToIo = page.locator('#deliverButton[data-choice-id="return-to-io"]');
   await expect(returnToIo, `${label}: "Return to Io" is offered at packet-delivered`).toBeVisible({ timeout: WAIT_MS });
+  await waitForStableBox(page, '#deliverButton[data-choice-id="return-to-io"]', label);
   const box = await returnToIo.boundingBox();
   expect(box, `${label}: "Return to Io" has a box`).not.toBeNull();
-  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  // Locator hover resolves the current hit target after the box sample, so a
+  // final packet-delivered reflow cannot put mouse.down on a neighboring control.
+  await returnToIo.hover({ timeout: WAIT_MS });
   await page.mouse.down();
   // #3147: there is no timer re-label any more; the beat only moves on the
   // release. Hold past the settle gate, then lift: the one gesture must
