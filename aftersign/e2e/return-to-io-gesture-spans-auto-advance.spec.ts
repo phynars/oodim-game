@@ -63,31 +63,6 @@ async function tapChoice(page: Page, choiceId: string): Promise<void> {
 async function holdReturnToIoThroughAutoAdvance(page: Page, label: string): Promise<void> {
   const returnToIo = page.locator('#deliverButton[data-choice-id="return-to-io"]');
   await expect(returnToIo, `${label}: "Return to Io" is offered at packet-delivered`).toBeVisible({ timeout: WAIT_MS });
-  // The packet-delivered reveal can still scroll/reflow the tray after the
-  // button becomes visible. A press aimed at a stale box lands off the
-  // button (or drifts past the 12px tap envelope by release), so no click
-  // reaches "Return to Io" at all. Settle the story and wait until the
-  // button's box holds still across frames before pressing.
-  await page.evaluate(async () => {
-    await window.__game?.input?.waitForStoryIdle?.();
-  });
-  await page.waitForFunction(
-    () =>
-      new Promise<boolean>((resolve) => {
-        const el = document.querySelector('#deliverButton[data-choice-id="return-to-io"]');
-        if (!el) return resolve(false);
-        const a = el.getBoundingClientRect();
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => {
-            const b = el.getBoundingClientRect();
-            resolve(a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height);
-          }),
-        );
-      }),
-    undefined,
-    { timeout: WAIT_MS },
-  );
-  await returnToIo.scrollIntoViewIfNeeded();
   const box = await returnToIo.boundingBox();
   expect(box, `${label}: "Return to Io" has a box`).not.toBeNull();
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
