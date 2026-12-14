@@ -1875,7 +1875,10 @@ const lineForBeat = () => {
       vigilAction: latestOrraRecognitionMemory(state.npcs.orra.memory)?.action,
     });
     if (typeof document !== "undefined" && !orraEndingCardIsCurrent(document)) {
-      renderEpisodeOneEnding(document, resolvedEnding, { onReplayEpisodeOne: reset });
+      // PR #3467 F1: `reset` is the snapshot-restore harness fn; as a click
+      // handler it receives a MouseEvent and takes the restore path, so
+      // Replay must call resetSliceSave() directly.
+      renderEpisodeOneEnding(document, resolvedEnding, { onReplayEpisodeOne: () => resetSliceSave() });
       scrollDialogueToNewestSection(document.getElementById("episodeOneEnding"));
     }
     publishEpisodeOneEndingToWindowGame(typeof window !== "undefined" ? window : undefined, resolvedEnding);
@@ -5239,7 +5242,7 @@ const choose = async (choiceId) => {
         redTagCarried: state.player.redTagAccepted === true,
         vigilAction: latestOrraRecognitionMemory(state.npcs.orra.memory)?.action,
       });
-      renderEpisodeOneEnding(document, resolvedEnding, { onReplayEpisodeOne: reset });
+      renderEpisodeOneEnding(document, resolvedEnding, { onReplayEpisodeOne: () => resetSliceSave() });
       scrollDialogueToNewestSection(document.getElementById("episodeOneEnding"));
     }
     // The Orra choice remains terminal on this beat. Bell Archive instead

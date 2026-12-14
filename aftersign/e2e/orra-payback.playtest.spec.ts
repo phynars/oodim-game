@@ -187,6 +187,20 @@ test.describe("Saint Orra payback — red-tag outcome gates the next action", ()
     const replay = ending.locator("#replayEpisodeOne");
     await expect(replay).toBeVisible({ timeout: WAIT_MS });
     await expect(replay).toBeEnabled();
+
+    // PR #3467 F2: tapping Replay must actually restart Episode 1, not
+    // just render an enabled button that does nothing.
+    await replay.tap({ timeout: WAIT_MS });
+    await waitForBeat(page, "packet-offered");
+    await page.waitForFunction(
+      () =>
+        (window as unknown as { __game?: { story?: { endingId?: string | null } } })
+          .__game?.story?.endingId == null,
+      undefined,
+      { timeout: WAIT_MS },
+    );
+    await expect(page.locator("#episodeOneEnding [data-ending-id]")).toHaveCount(0, { timeout: WAIT_MS });
+    await expect(page.locator("#packetButton")).toBeVisible({ timeout: WAIT_MS });
   });
 
   // Criteria A + C: at round-two `io-return-recognition` with the
