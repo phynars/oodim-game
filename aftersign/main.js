@@ -1778,8 +1778,8 @@ const maudEndingCardIsCurrent = (doc) => {
 };
 
 const orraEndingCardIsCurrent = (doc) => {
-  const host = doc.getElementById("episodeOneEnding");
-  return Boolean(host?.querySelector('[data-ending-id="ending-orra-keeps-name"] #replayEpisodeOne'));
+  const replay = doc.getElementById("replayEpisodeOne");
+  return Boolean(replay && doc.getElementById("episodeOneEnding")?.contains(replay));
 };
 
 const advanceToActTwoOpening = async () => {

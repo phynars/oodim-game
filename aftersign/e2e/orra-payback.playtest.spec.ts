@@ -169,6 +169,7 @@ test.describe("Saint Orra payback — red-tag outcome gates the next action", ()
       { timeout: WAIT_MS },
     );
     await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + 12, y, id: 1 }] });
+    // allowed: packet hold-to-open gate is a physical 450ms threshold (HOLD_TO_OPEN_MS)
     await page.waitForTimeout(500);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await waitForBeat(page, "packet-choice");
