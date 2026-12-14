@@ -100,7 +100,7 @@ test.describe("AFTERSIGN Io loop copy is served and player-driven (#2688)", () =
     [
       "sealed",
       "You kept the seal. Take the harder work.",
-      "Take another safe job",
+      "Take the harder job",
       "You kept the seal. I have another quiet route for you.",
     ],
     [
@@ -146,7 +146,7 @@ test.describe("AFTERSIGN Io loop copy is served and player-driven (#2688)", () =
     expect(expected, `mapped delivery for board offer ${offerId}`).toBeDefined();
 
     const affordance = page.locator("#ioLoopAffordance");
-    const safeJob = affordance.getByRole("button", { name: "Take another safe job" });
+    const safeJob = affordance.getByRole("button", { name: "Take the harder job" });
     await expect(safeJob).toBeVisible({ timeout: WAIT_MS });
     await safeJob.tap();
 
@@ -183,7 +183,7 @@ test.describe("AFTERSIGN Io loop copy is served and player-driven (#2688)", () =
     }[offerId ?? ""];
     expect(done, `mapped delivery for board offer ${offerId}`).toBeDefined();
 
-    const safeJob = page.locator("#ioLoopAffordance").getByRole("button", { name: "Take another safe job" });
+    const safeJob = page.locator("#ioLoopAffordance").getByRole("button", { name: "Take the harder job" });
     await expect(safeJob).toBeVisible({ timeout: WAIT_MS });
     await safeJob.tap();
     await expect(firstOffer).toHaveAttribute("aria-pressed", "true");
