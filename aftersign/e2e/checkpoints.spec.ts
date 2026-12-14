@@ -33,6 +33,17 @@ function firstDifference(a: string, b: string): string {
   return "none";
 }
 
+// #3480: the completed Episode 2 Act II route must stay under the checkpoint
+// contract for both stored Niko answers, so neither fixture may go missing
+// (a missing fixture would only skip its contract test below).
+test("completed Act II routes for take and refuse have committed fixtures", () => {
+  for (const niko of ["take", "refuse"] as const) {
+    const name = `e2-act-two-end--blunt--archive-decoy--keep-official-record--${niko}`;
+    expect(USED_ROUTES.some((r) => r.name === name), `USED_ROUTES lists ${name}`).toBe(true);
+    expect(readFixture(name), `aftersign/e2e/checkpoints/${name}.json is committed`).not.toBeNull();
+  }
+});
+
 for (const route of USED_ROUTES) {
   const { name } = route;
   test(`route fixture "${name}" is what its route saves`, async ({ browser }) => {
