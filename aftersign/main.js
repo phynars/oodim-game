@@ -5439,7 +5439,7 @@ const setLoadFailureNotice = (failed) => {
     notice.setAttribute("role", "alert");
     notice.setAttribute("aria-live", "assertive");
     const message = document.createElement("p");
-    message.textContent = "Unable to load saved progress. Your current progress is still here.";
+    message.textContent = "Unable to load saved progress. The displayed session may be incomplete.";
     const retry = document.createElement("button");
     retry.type = "button";
     retry.id = "retryLoadSave";

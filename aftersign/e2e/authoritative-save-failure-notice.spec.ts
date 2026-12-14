@@ -74,6 +74,8 @@ test.describe("AFTERSIGN authoritative save failure notice", () => {
     expect(bootFailureReports[0]).toContain("booting with empty state");
     await expect(notice).toHaveAttribute("role", "alert");
     await expect(notice).toContainText("Unable to load saved progress");
+    await expect(notice).toContainText("The displayed session may be incomplete.");
+    await expect(notice).not.toContainText("Your current progress is still here.");
     await expect(page.locator("#retryLoadSave")).toHaveText("Retry loading save");
 
     failReads = false;
