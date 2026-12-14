@@ -197,6 +197,16 @@ export const redTagReturn = (reason: ReturnReason): Route => ({
   steps: toRedTagReturn(reason),
 });
 
+/** Episode 1, the red tag is accepted and its visible packet is ready for the opening gesture. */
+export const redTagLeaveName = (reason: ReturnReason): Route => ({
+  name: `e1-red-tag-leave-name--${reason}`,
+  steps: [
+    ...firstDelivery(reason),
+    choice("accept-second-packet"),
+    see('#packetButton[data-packet-job="red-tag"]'),
+  ],
+});
+
 /** Episode 1 ended through the red tag, Bell Archive and Unlit Door: Begin
  *  Episode 2 is on screen. Built on redTagReturn, so it has no checkpoint
  *  fixture for the same save race; specs tap it with playSteps(route.steps). */

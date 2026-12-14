@@ -1777,6 +1777,11 @@ const maudEndingCardIsCurrent = (doc) => {
   return Boolean(card.querySelector("#beginEpisodeTwo")) === wantsBegin;
 };
 
+const orraEndingCardIsCurrent = (doc) => {
+  const host = doc.getElementById("episodeOneEnding");
+  return Boolean(host?.querySelector('[data-ending-id="ending-orra-keeps-name"] #replayEpisodeOne'));
+};
+
 const advanceToActTwoOpening = async () => {
   const nextBeat = ACT_TWO_OPENING_BEATS[state.story.nikoShortcutAnswer];
   if (!nextBeat) return;
@@ -1863,6 +1868,20 @@ const lineForBeat = () => {
     scrollDialogueToNewestSection,
   });
   if (nightPostLine !== null) return nightPostLine;
+  if (state.player.orraPaybackAction === "leave-name-with-orra") {
+    const resolvedEnding = resolveEpisodeOneEnding({
+      packetSealed: firstPacketSealedForIoFinal() ?? state.packet.sealed,
+      redTagCarried: state.player.redTagAccepted === true,
+      vigilAction: latestOrraRecognitionMemory(state.npcs.orra.memory)?.action,
+    });
+    if (typeof document !== "undefined" && !orraEndingCardIsCurrent(document)) {
+      renderEpisodeOneEnding(document, resolvedEnding, { onReplayEpisodeOne: reset });
+      scrollDialogueToNewestSection(document.getElementById("episodeOneEnding"));
+    }
+    publishEpisodeOneEndingToWindowGame(typeof window !== "undefined" ? window : undefined, resolvedEnding);
+    state.npcs.io.lastLine = "";
+    return "";
+  }
   // Ending cards remain DOM-owned composition concerns.
   if (dialogueBranch.kind === "maud-ending") {
     if (
@@ -5213,6 +5232,15 @@ const choose = async (choiceId) => {
       // at the top of the visible phone surface rather than only revealing
       // the final choice row at the bottom.
       scrollDialogueToNewestSection(document.getElementById("episodeOneEnding"), { alignStart: true });
+    }
+    if (choiceId === "leave-name-with-orra") {
+      const resolvedEnding = resolveEpisodeOneEnding({
+        packetSealed: firstPacketSealedForIoFinal() ?? state.packet.sealed,
+        redTagCarried: state.player.redTagAccepted === true,
+        vigilAction: latestOrraRecognitionMemory(state.npcs.orra.memory)?.action,
+      });
+      renderEpisodeOneEnding(document, resolvedEnding, { onReplayEpisodeOne: reset });
+      scrollDialogueToNewestSection(document.getElementById("episodeOneEnding"));
     }
     // The Orra choice remains terminal on this beat. Bell Archive instead
     // replaces the surface with Maud's name selection; the chosen Act II
