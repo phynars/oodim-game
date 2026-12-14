@@ -1785,9 +1785,21 @@ const orraEndingCardIsCurrent = (doc) => {
 const advanceToActTwoOpening = async () => {
   const nextBeat = ACT_TWO_OPENING_BEATS[state.story.nikoShortcutAnswer];
   if (!nextBeat) return;
+  // #3488 AC-1 — the opening renders only after its beat is persisted.
+  // persistAuthoritative builds its payload synchronously before its first
+  // await, so the opening beat is set just long enough to be captured in that
+  // payload. While the write is in flight (and if it fails, when the failure
+  // notice re-renders) the page stays on the Act I ending card, so the player
+  // can retry instead of seeing an opening a reload would take away.
+  const previousBeat = state.scene.beat;
   state.scene.beat = nextBeat;
-  markStateDirty();
-  await persistAuthoritative({ dirty: true });
+  const pendingSave = persistAuthoritative({ dirty: true });
+  state.scene.beat = previousBeat;
+  const persisted = await pendingSave;
+  if (persisted && state.scene.beat === previousBeat) {
+    state.scene.beat = nextBeat;
+    markStateDirty();
+  }
   renderText();
   publishState();
 };
