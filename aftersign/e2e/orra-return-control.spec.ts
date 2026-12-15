@@ -2,6 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import { performPacketGesture } from "./helpers/packetGesture";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 import { isVigilChoice, openVigilTray } from "./helpers/vigil";
+import { playRoute } from "./helpers/route";
+import { nextJob } from "./helpers/routes";
 
 // Served-only funnel, mirroring episode-one-ending-served.spec.ts:
 // the boot beat is `packet-offered` (#packetButton), NOT a
@@ -59,39 +61,49 @@ async function playToVigil(page: Page): Promise<void> {
 // card plus Start fresh and the sound controls. The "Return to Saint
 // Orra" control used to stay live here, and playtesters read it as
 // unfinished work, so the restored ending must NOT offer it.
-test("opens the Saint Orra vigil below the header at 390x844", async ({ page }) => {
+// #3500: after "Ask for next job" on the evasive return, tapping "Go to
+// Saint Orra's vigil" scrolled the page so Io's sealed-packet line sat
+// partly under the fixed top controls (release notes / sound). Each text
+// row on screen must be either scrolled fully off or start below them.
+test("opening Saint Orra's vigil leaves no Io text under the top controls at 390x844", async ({ page }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`/aftersign/?slot=orra-vigil-header-${Date.now()}`, { waitUntil: "load" });
-  await waitForVersion(page);
-  await waitForBeat(page, "packet-offered");
-  await performPacketGesture(page, "sealed");
-  await waitForBeat(page, "packet-choice");
-  await tapChoice(page, "acknowledge-kiosk");
-  await tapChoice(page, "deliver-packet");
-  await waitForBeat(page, "packet-delivered");
-  await returnToIoAfterDelivery(page);
-  await waitForBeat(page, "io-return-recognition");
-  const kind = page.locator('button[data-return-reason="kind"]:not([disabled])').first();
-  await expect(kind).toBeVisible({ timeout: WAIT_MS });
-  await kind.click();
-  await tapChoice(page, "ask-for-next-job");
-  await waitForBeat(page, "io-next-job");
+  const id = Date.now();
+  await playRoute(page, `/aftersign/?player=orra-vigil-top-${id}&slot=orra-vigil-top-${id}`, nextJob("evasive"));
+  await expect(page.locator("#line")).toContainText("You kept the blue packet sealed", { timeout: WAIT_MS });
 
   const opener = page.locator("#openVigilChoiceButton");
   await expect(opener).toBeVisible({ timeout: WAIT_MS });
   await opener.click();
   const vigil = page.locator("#vigilChoice");
-  await expect(vigil).toBeVisible({ timeout: WAIT_MS });
+  await expect(page.locator("#lightVigilButton")).toBeVisible({ timeout: WAIT_MS });
   await expect(vigil).toBeInViewport({ ratio: 1 });
-  const geometry = await page.evaluate(() => {
-    const panel = document.querySelector(".hud .panel")?.getBoundingClientRect();
-    const vigil = document.querySelector("#vigilChoice")?.getBoundingClientRect();
-    return { panelTop: panel?.top, vigilTop: vigil?.top };
+  // Let the post-tap pins (rAF + scroll cue) settle before measuring.
+  await page.waitForTimeout(500);
+
+  const report = await page.evaluate(() => {
+    let chromeBottom = 0;
+    for (const el of document.querySelectorAll("#releaseNotesButton, .sound-control-corner")) {
+      const r = el.getBoundingClientRect();
+      if (r.height > 0 && getComputedStyle(el).display !== "none") chromeBottom = Math.max(chromeBottom, r.bottom);
+    }
+    const hidden: string[] = [];
+    for (const sel of ["#speaker", "#line", "#ioLedgerLine", "#vigilChoice .route-choice-label"]) {
+      const el = document.querySelector(sel);
+      if (!el) continue;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      for (const r of range.getClientRects()) {
+        if (r.height <= 0) continue;
+        // On screen (bottom below the viewport top) but starting above the
+        // controls' bottom edge = drawn under or cut by them.
+        if (r.bottom > 0 && r.top < chromeBottom) hidden.push(`${sel} ${Math.round(r.top)}-${Math.round(r.bottom)}`);
+      }
+    }
+    return { chromeBottom, hidden };
   });
-  expect(geometry.panelTop).toBeDefined();
-  expect(geometry.vigilTop).toBeDefined();
-  expect(geometry.vigilTop!).toBeGreaterThanOrEqual(geometry.panelTop!);
+  expect(report.chromeBottom, "fixed top controls are rendered").toBeGreaterThan(0);
+  expect(report.hidden, `text rows under the top controls (bottom ${report.chromeBottom}px)`).toEqual([]);
 });
 
 test("served vigil ending persists across reload with no return-to-Orra control", async ({ page }) => {
