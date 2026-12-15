@@ -155,6 +155,12 @@ test.describe("Saint Orra payback — red-tag outcome gates the next action", ()
       { inViewport: true },
     );
 
+    // #3491: the player turns music on by tapping it; Replay must keep it on.
+    const enableMusic = page.getByRole("button", { name: "Enable music" });
+    await expect(enableMusic).toBeVisible({ timeout: WAIT_MS });
+    await enableMusic.tap({ timeout: WAIT_MS });
+    await expect(page.getByRole("button", { name: "Mute music" })).toBeVisible({ timeout: WAIT_MS });
+
     const packetButton = page.locator("#packetButton");
     const box = await packetButton.boundingBox();
     expect(box).not.toBeNull();
@@ -201,6 +207,19 @@ test.describe("Saint Orra payback — red-tag outcome gates the next action", ()
     );
     await expect(page.locator("#episodeOneEnding [data-ending-id]")).toHaveCount(0, { timeout: WAIT_MS });
     await expect(page.locator("#packetButton")).toBeVisible({ timeout: WAIT_MS });
+    // #3491: Replay Episode 1 keeps the music the player turned on.
+    await expect(page.locator("#soundButton")).toHaveText("Mute music", { timeout: WAIT_MS });
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () =>
+              (window as unknown as { __game?: { _runtime?: { audio?: { musicStarted?: boolean; musicMuted?: boolean } } } })
+                .__game?._runtime?.audio ?? {},
+          ),
+        { timeout: WAIT_MS },
+      )
+      .toMatchObject({ musicStarted: true, musicMuted: false });
   });
 
   // Criteria A + C: at round-two `io-return-recognition` with the

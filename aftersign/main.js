@@ -1889,8 +1889,9 @@ const lineForBeat = () => {
     if (typeof document !== "undefined" && !orraEndingCardIsCurrent(document)) {
       // PR #3467 F1: `reset` is the snapshot-restore harness fn; as a click
       // handler it receives a MouseEvent and takes the restore path, so
-      // Replay must call resetSliceSave() directly.
-      renderEpisodeOneEnding(document, resolvedEnding, { onReplayEpisodeOne: () => resetSliceSave() });
+      // Replay must call resetSliceSave() directly. #3491: Replay keeps the
+      // player's music choice.
+      renderEpisodeOneEnding(document, resolvedEnding, { onReplayEpisodeOne: () => resetSliceSave({ keepMusic: true }) });
       scrollDialogueToNewestSection(document.getElementById("episodeOneEnding"));
     }
     publishEpisodeOneEndingToWindowGame(typeof window !== "undefined" ? window : undefined, resolvedEnding);
@@ -5253,7 +5254,7 @@ const choose = async (choiceId) => {
         redTagCarried: state.player.redTagAccepted === true,
         vigilAction: latestOrraRecognitionMemory(state.npcs.orra.memory)?.action,
       });
-      renderEpisodeOneEnding(document, resolvedEnding, { onReplayEpisodeOne: () => resetSliceSave() });
+      renderEpisodeOneEnding(document, resolvedEnding, { onReplayEpisodeOne: () => resetSliceSave({ keepMusic: true }) });
       scrollDialogueToNewestSection(document.getElementById("episodeOneEnding"));
     }
     // The Orra choice remains terminal on this beat. Bell Archive instead
@@ -6371,14 +6372,18 @@ const clearVisibleRouteSelections = () => {
 // (#3099). The harness reset (`__game.resetSliceSave`) is a setup step that
 // places a returning player before the memory-citing dialogue, so it must not
 // suppress recognition of facts minted after it.
-const resetSliceSave = async ({ coldRecognition = false } = {}) => {
+const resetSliceSave = async ({ coldRecognition = false, keepMusic = false } = {}) => {
   resetConfirmationPending = false;
   resetButton.textContent = "Start fresh";
   resetButton.removeAttribute("data-reset-confirmation");
   const musicMutedBeforeReset = state.player.musicMuted === true;
   // Start fresh returns music to its cold-boot state: the audio runtime is
   // stopped and cleared (not just relabelled), so "Enable music" is true.
-  if (audioController) {
+  // Replay Episode 1 (#3491) restarts the story, not the player's sound
+  // choice, so it keeps music playing/muted exactly as the player left it.
+  if (keepMusic) {
+    // Leave the audio runtime and the sound button untouched.
+  } else if (audioController) {
     audioController.resetMusic();
   } else {
     syncMusicButton({ started: false, muted: false });
