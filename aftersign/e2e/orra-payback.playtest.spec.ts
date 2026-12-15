@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
-import { redTagLeaveName } from "./helpers/routes";
+import { bellArchiveOffer, redTagLeaveName } from "./helpers/routes";
 import { playRoute } from "./helpers/route";
 
 // M3-E1 (#2260) — Saint Orra's red-tag payback. The player's red-tag
@@ -66,60 +66,16 @@ async function tapChoice(page: Page, choiceId: string): Promise<void> {
 // the round-two walk mirrors `red-tag-second-packet-round-2.spec.ts`
 // (accept the red-tag packet at `io-next-job`, deliver, play the
 // round through acknowledge → deliver → recognition).
-async function reachRedTagIoReturnRecognition(page: Page): Promise<void> {
-  await waitForReady(page);
-
-  // Round 1 — fresh slot. The sole offered row is job-safe-delivery
-  // (durable memory is "fresh"); taking it carries us through the
-  // blue-packet route to the first io-return-recognition.
-  await waitForBeat(page, "packet-offered");
-  const firstRoundOffer = page
-    .locator("#offeredJobs")
-    .locator('button[data-offered-job-id="job-safe-delivery"]');
-  await expect(firstRoundOffer).toBeVisible({ timeout: WAIT_MS });
-  await firstRoundOffer.tap();
-  await page.locator("#packetButton").tap();
-  await waitForBeat(page, "packet-choice");
-  await tapChoice(page, "acknowledge-kiosk");
-  await tapChoice(page, "deliver-packet");
-  await returnToIoAfterDelivery(page);
-  await waitForBeat(page, "io-return-recognition");
-
-  // Pick any return posture to pass through — `blunt` is the same
-  // control the two-round spec uses. The posture does not gate the
-  // payback branch; the next-job hand-off does.
-  const bluntReturn = page.locator(
-    'button[data-return-reason="blunt"]:not([disabled])',
-  );
-  await expect(bluntReturn).toBeVisible({ timeout: WAIT_MS });
-  await bluntReturn.tap();
-  await waitForBeat(page, "return-tone-choice");
-
-  // `ask-for-next-job` arms `state.delivery.id = "red-tag"` and
-  // advances to `io-next-job`. From here, `accept-second-packet`
-  // commits the hand-off and `deliver-packet` re-enters round-two
-  // `packet-offered` with the red-tag identity preserved.
-  await tapChoice(page, "ask-for-next-job");
-  await waitForBeat(page, "io-next-job");
-  await tapChoice(page, "accept-second-packet");
-  await tapChoice(page, "deliver-packet");
-
-  // Round 2 — the red-tag identity is already armed. The offered
-  // tray exposes two red-tag jobs (`job-night-transfer` /
-  // `job-signed-receipt`); the choice doesn't gate the payback —
-  // we drive night-transfer, same as the two-round spec's round-two
-  // walk.
-  await waitForBeat(page, "packet-offered");
-  const secondRoundOffer = page
-    .locator("#offeredJobs")
-    .locator('button[data-offered-job-id="job-night-transfer"]');
-  await expect(secondRoundOffer).toBeVisible({ timeout: WAIT_MS });
-  await secondRoundOffer.tap();
-  await page.locator("#packetButton").tap();
-  await waitForBeat(page, "packet-choice");
-  await tapChoice(page, "acknowledge-kiosk");
-  await tapChoice(page, "deliver-packet");
-  await returnToIoAfterDelivery(page);
+//
+// #3458 (box-test-median #2346): that two-round walk is exactly the
+// recorded `bellArchiveOffer("blunt")` route (helpers/routes.ts:
+// firstDelivery("blunt") → accept-second-packet → deliver-packet →
+// night-transfer → acknowledge → deliver → return-to-io), which ends on
+// an enabled "Carry the name". playRoute seeds it in the box and plays
+// every tap in CI / served mode; the payback tap under test stays played.
+// `url` must carry both ?slot= and ?player= (playRoute's seed keys on both).
+async function reachRedTagIoReturnRecognition(page: Page, url: string): Promise<void> {
+  await playRoute(page, url, bellArchiveOffer("blunt"));
   await waitForBeat(page, "io-return-recognition");
 
   // Guard the invariant the whole spec depends on: this
@@ -250,11 +206,8 @@ test.describe("Saint Orra payback — red-tag outcome gates the next action", ()
     page,
   }) => {
     test.setTimeout(180_000);
-    await page.goto(
-      `/aftersign/?slot=orra-payback-sealed-${Date.now()}`,
-      { waitUntil: "load" },
-    );
-    await reachRedTagIoReturnRecognition(page);
+    const id = Date.now().toString(36);
+    await reachRedTagIoReturnRecognition(page, `/aftersign/?slot=orra-payback-sealed-${id}&player=e2e-${id}`);
 
     const carryName = page.locator(
       'button[data-orra-payback-action="carry-name-to-bell-archive"]',
@@ -324,10 +277,8 @@ test.describe("Saint Orra payback — red-tag outcome gates the next action", ()
     page,
   }) => {
     test.setTimeout(180_000);
-    await page.goto(`/aftersign/?slot=maud-bell-archive-${Date.now()}`, {
-      waitUntil: "load",
-    });
-    await reachRedTagIoReturnRecognition(page);
+    const id = Date.now().toString(36);
+    await reachRedTagIoReturnRecognition(page, `/aftersign/?slot=maud-bell-archive-${id}&player=e2e-${id}`);
 
     const carryName = page.locator(
       'button[data-orra-payback-action="carry-name-to-bell-archive"]',
@@ -396,8 +347,7 @@ test.describe("Saint Orra payback — red-tag outcome gates the next action", ()
     // each browser mints its own id.
     const player = `e2e-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
     const slot = `orra-payback-reload-${Date.now()}`;
-    await page.goto(`/aftersign/?slot=${slot}&player=${player}`, { waitUntil: "load" });
-    await reachRedTagIoReturnRecognition(page);
+    await reachRedTagIoReturnRecognition(page, `/aftersign/?slot=${slot}&player=${player}`);
 
     const carryName = page.locator(
       'button[data-orra-payback-action="carry-name-to-bell-archive"]',
