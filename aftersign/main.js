@@ -855,7 +855,11 @@ const scrollDialogueToNewestSection = (section, { alignStart = false } = {}) => 
       if (alignStart) {
         // Scroll only the page: scrollIntoView would also scroll clipped
         // HUD ancestors and push the card's top above the document top.
-        const top = Math.max(0, window.scrollY + target.getBoundingClientRect().top - 8);
+        // Keep the new section below the fixed panel header. The prior 8px
+        // offset placed its first line beneath that header on phone viewports.
+        const headerBottom = panel.querySelector(".panel-header")?.getBoundingClientRect().bottom
+          ?? panel.getBoundingClientRect().top;
+        const top = Math.max(0, window.scrollY + target.getBoundingClientRect().top - headerBottom - 8);
         // The card is bottom-anchored, so the page may lack scroll room to
         // lift the heading. Add it below the HUD, never inside the panel:
         // growing the 3D-transformed panel pushes its top above the page.
@@ -1026,6 +1030,15 @@ openVigilChoiceButton?.addEventListener("click", () => {
   vigilChoiceCue.hidden = false;
   vigilActionButtons?.forEach((button) => { button.hidden = false; });
   scrollDialogueToNewestSection(vigilChoice);
+  // The expanded tray is taller than its opener. Reserve page-scroll room
+  // before centering it, otherwise its first line can remain under the HUD
+  // header at the end of a phone-sized document.
+  requestAnimationFrame(() => {
+    const body = document.body;
+    const currentPad = parseFloat(body.style.paddingBottom) || 0;
+    body.style.paddingBottom = `${Math.max(currentPad, window.innerHeight)}px`;
+    vigilChoice.scrollIntoView({ block: "center", inline: "nearest" });
+  });
 });
 const deliverButton = document.querySelector("#deliverButton");
 const soundButton = document.querySelector("#soundButton");

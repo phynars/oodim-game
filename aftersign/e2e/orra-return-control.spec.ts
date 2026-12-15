@@ -59,6 +59,41 @@ async function playToVigil(page: Page): Promise<void> {
 // card plus Start fresh and the sound controls. The "Return to Saint
 // Orra" control used to stay live here, and playtesters read it as
 // unfinished work, so the restored ending must NOT offer it.
+test("opens the Saint Orra vigil below the header at 390x844", async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/aftersign/?slot=orra-vigil-header-${Date.now()}`, { waitUntil: "load" });
+  await waitForVersion(page);
+  await waitForBeat(page, "packet-offered");
+  await performPacketGesture(page, "sealed");
+  await waitForBeat(page, "packet-choice");
+  await tapChoice(page, "acknowledge-kiosk");
+  await tapChoice(page, "deliver-packet");
+  await waitForBeat(page, "packet-delivered");
+  await returnToIoAfterDelivery(page);
+  await waitForBeat(page, "io-return-recognition");
+  const kind = page.locator('button[data-return-reason="kind"]:not([disabled])').first();
+  await expect(kind).toBeVisible({ timeout: WAIT_MS });
+  await kind.click();
+  await tapChoice(page, "ask-for-next-job");
+  await waitForBeat(page, "io-next-job");
+
+  const opener = page.locator("#openVigilChoiceButton");
+  await expect(opener).toBeVisible({ timeout: WAIT_MS });
+  await opener.click();
+  const vigil = page.locator("#vigilChoice");
+  await expect(vigil).toBeVisible({ timeout: WAIT_MS });
+  await expect(vigil).toBeInViewport({ ratio: 1 });
+  const geometry = await page.evaluate(() => {
+    const panel = document.querySelector(".hud .panel")?.getBoundingClientRect();
+    const vigil = document.querySelector("#vigilChoice")?.getBoundingClientRect();
+    return { panelTop: panel?.top, vigilTop: vigil?.top };
+  });
+  expect(geometry.panelTop).toBeDefined();
+  expect(geometry.vigilTop).toBeDefined();
+  expect(geometry.vigilTop!).toBeGreaterThanOrEqual(geometry.panelTop!);
+});
+
 test("served vigil ending persists across reload with no return-to-Orra control", async ({ page }) => {
   test.setTimeout(150_000);
   await page.goto(`/aftersign/?slot=orra-return-control-${Date.now()}`, { waitUntil: "load" });
