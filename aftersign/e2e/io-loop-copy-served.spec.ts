@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
+import { playRoute } from "./helpers/route";
+import { nextJob } from "./helpers/routes";
 
 type Outcome = "sealed" | "opened";
 const WAIT_MS = 30_000;
@@ -44,7 +46,23 @@ async function playToLoopAffordance(
   returnReason: "kind" | "blunt" = "kind",
   tapLitStair = false,
 ): Promise<void> {
-  await page.goto(`/aftersign/?slot=io-loop-copy-${outcome}-${Date.now()}`, { waitUntil: "load" });
+  // playRoute seeds the save under ?player= and ?slot=; a short id, as a
+  // real player's is.
+  const id = `il-${outcome}-${Date.now().toString(36)}`;
+  const url = `/aftersign/?slot=${id}&player=${id}`;
+  // #3458 (box-test-median #2346): a sealed packet with no lit-stair tap is
+  // the recorded nextJob(reason) route (safe delivery, packet tapped sealed,
+  // kiosk, deliver, Return to Io, reason, Ask for next job). In the box
+  // playRoute seeds it from e1-next-job--<reason>.json; in CI and served mode
+  // it plays every step. The taps this spec is about (View next jobs, the
+  // loop affordance, the board) stay played below.
+  if (outcome === "sealed" && !tapLitStair) {
+    await playRoute(page, url, nextJob(returnReason));
+    await tapChoice(page, "deliver-packet");
+    await waitForBeat(page, "packet-offered");
+    return;
+  }
+  await page.goto(url, { waitUntil: "load" });
   await waitForBeat(page, "packet-offered");
   await choosePacketOutcome(page, outcome);
   await waitForBeat(page, "packet-choice");
