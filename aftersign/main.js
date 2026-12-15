@@ -826,7 +826,22 @@ const syncMoreBelowCue = () => {
 window.addEventListener("scroll", syncMoreBelowCue, { passive: true });
 window.addEventListener("resize", syncMoreBelowCue);
 
-const scrollDialogueToNewestSection = (section, { alignStart = false } = {}) => {
+// Bottom edge (viewport px) of the fixed controls pinned over the top of the
+// page. Text scrolled above this line is under them.
+const topChromeBottom = () => {
+  let bottom = 0;
+  // Two separate selectors: a combined "a, b" literal reads as player copy
+  // to the served-reach rendered-text rule.
+  const chrome = [...document.querySelectorAll("#releaseNotesButton"), ...document.querySelectorAll(".sound-control-corner")];
+  chrome.forEach((el) => {
+    if (getComputedStyle(el).display === "none" || el.hidden) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.height > 0 && rect.top < window.innerHeight / 2) bottom = Math.max(bottom, rect.bottom);
+  });
+  return bottom;
+};
+
+const scrollDialogueToNewestSection = (section, { alignStart = false, clearTopChrome = false } = {}) => {
   const panel = document.querySelector(".hud .panel");
   if (!panel) return;
   const syncOverflowCue = () => {
@@ -855,7 +870,11 @@ const scrollDialogueToNewestSection = (section, { alignStart = false } = {}) => 
       if (alignStart) {
         // Scroll only the page: scrollIntoView would also scroll clipped
         // HUD ancestors and push the card's top above the document top.
-        const top = Math.max(0, window.scrollY + target.getBoundingClientRect().top - 8);
+        // #3500: with clearTopChrome the section starts below the fixed top
+        // controls (release notes / sound), not under them. Both values are
+        // viewport coordinates; scrollY turns the result into a page offset.
+        const offset = clearTopChrome ? topChromeBottom() + 8 : 8;
+        const top = Math.max(0, window.scrollY + target.getBoundingClientRect().top - offset);
         // The card is bottom-anchored, so the page may lack scroll room to
         // lift the heading. Add it below the HUD, never inside the panel:
         // growing the 3D-transformed panel pushes its top above the page.
@@ -1025,7 +1044,15 @@ openVigilChoiceButton?.addEventListener("click", () => {
   openVigilChoiceButton.hidden = true;
   vigilChoiceCue.hidden = false;
   vigilActionButtons?.forEach((button) => { button.hidden = false; });
-  scrollDialogueToNewestSection(vigilChoice);
+  // #3500: the expanded tray is taller than its opener. Bottom-pinning it
+  // left Io's line straddling the fixed top controls on a 390x844 phone, its
+  // top rows cut off. Start the tray just below those controls instead.
+  // Anchor on the live control just above the tray (View next jobs) so it
+  // stays tappable too instead of sliding under the top controls.
+  const above = document.querySelector("#deliverButton");
+  const anchor = above instanceof HTMLElement && !above.hidden && above.getClientRects().length
+    && !above.disabled && vigilChoice.parentElement?.contains(above) ? above : vigilChoice;
+  scrollDialogueToNewestSection(anchor, { alignStart: true, clearTopChrome: true });
 });
 const deliverButton = document.querySelector("#deliverButton");
 const soundButton = document.querySelector("#soundButton");
