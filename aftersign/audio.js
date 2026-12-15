@@ -51,16 +51,12 @@ export const createAftersignAudioController = ({
     kioskHum.start();
     state._runtime.audio.ambientStarted = true;
     state._runtime.audio.ambientState = "playing";
-    musicLayer = createAftersignMusicLayer({ audioContext, destination: audioContext.destination });
-    musicLayer.start();
-    musicLayer.setMuted(musicMutedByPlayer);
-    state._runtime.audio.musicStarted = musicLayer.started;
-    state._runtime.audio.musicMuted = musicLayer.muted;
-    state._runtime.audio.musicState = musicLayer.started ? (musicLayer.muted ? "muted" : "playing") : "idle";
+    state._runtime.audio.musicStarted = false;
+    state._runtime.audio.musicMuted = musicMutedByPlayer;
+    state._runtime.audio.musicState = "idle";
     markStateDirty();
-    // Any unlocking gesture (kiosk sound, job offer, confirm) reaches here,
-    // so the music control's visibility is synced from the music layer itself.
-    onMusicStateChange({ started: musicLayer.started, muted: musicLayer.muted });
+    // Unlocking an ambient gesture must not change the player's music choice.
+    onMusicStateChange({ started: false, muted: musicMutedByPlayer });
   };
   const enableAudio = async () => {
     try {
@@ -72,13 +68,6 @@ export const createAftersignAudioController = ({
       if (state._runtime.audio.unlocked && !state._runtime.audio.ambientStarted) {
         startAmbientAudio();
         stamp("ambient-rainline");
-      } else if (state._runtime.audio.unlocked && musicLayer && !musicLayer.started) {
-        // Music was stopped by Start fresh: the next unlocking gesture
-        // restarts it exactly as the first one did at boot.
-        musicLayer.start();
-        musicLayer.setMuted(musicMutedByPlayer);
-        syncMusicRuntime();
-        stamp("music-restarted");
       }
       markStateDirty();
       publishState();
@@ -122,7 +111,12 @@ export const createAftersignAudioController = ({
   };
   const enableMusic = async () => {
     setMusicMutedPreference(false);
-    return enableAudio();
+    if (!(await enableAudio())) return false;
+    musicLayer ??= createAftersignMusicLayer({ audioContext, destination: audioContext.destination });
+    if (!musicLayer.started) musicLayer.start();
+    musicLayer.setMuted(false);
+    syncMusicRuntime();
+    return true;
   };
   const toggleMusic = async () => {
     if (!(await enableAudio()) || !musicLayer) return false;
