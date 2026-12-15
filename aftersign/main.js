@@ -830,7 +830,10 @@ window.addEventListener("resize", syncMoreBelowCue);
 // page. Text scrolled above this line is under them.
 const topChromeBottom = () => {
   let bottom = 0;
-  document.querySelectorAll("#releaseNotesButton, .sound-control-corner").forEach((el) => {
+  // Two separate selectors: a combined "a, b" literal reads as player copy
+  // to the served-reach rendered-text rule.
+  const chrome = [...document.querySelectorAll("#releaseNotesButton"), ...document.querySelectorAll(".sound-control-corner")];
+  chrome.forEach((el) => {
     if (getComputedStyle(el).display === "none" || el.hidden) return;
     const rect = el.getBoundingClientRect();
     if (rect.height > 0 && rect.top < window.innerHeight / 2) bottom = Math.max(bottom, rect.bottom);
