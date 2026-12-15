@@ -93,6 +93,62 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
     });
   }
 
+  for (const answer of ["take", "refuse"] as const) {
+    test(`keeps the ${answer} Child answer retryable when its authoritative save rejects`, async ({ page }) => {
+      test.setTimeout(TEST_TIMEOUT);
+      const id = Date.now();
+      const url = `/aftersign/?slot=act-two-retry-${answer}-${id}&player=e2e-${id}`;
+      await playRoute(page, url, actOneEnd("blunt", "archive-decoy", "keep-official-record", answer), { inViewport: true });
+      await tap(page, CONTINUE_TO_ACT_TWO);
+      const opening = page.locator(`[data-act-two-opening-id="episode-two-act-two-${answer}-opening"]`);
+      const selectedAnswer = answer === "take"
+        ? opening.getByRole("button", { name: /I know where to begin/ })
+        : opening.getByRole("button", { name: "I don't know." });
+      const saveRoute = "**/aftersign/save/**";
+      await page.route(saveRoute, async (route) => {
+        if (route.request().method() === "PUT") await route.abort("failed");
+        else await route.continue();
+      });
+      await tapVisible(page, selectedAnswer);
+      await expect(selectedAnswer).toBeVisible({ timeout: WAIT });
+      await expect(opening.locator('[data-act-two-continuation="content-complete"]')).toHaveCount(0);
+      await page.unroute(saveRoute);
+
+      await tapVisible(page, selectedAnswer);
+      await expect(opening.locator('[data-act-two-continuation="content-complete"]')).toHaveText("Episode 2, Act II is complete.");
+      const restoredContext = await page.context().browser()!.newContext({
+        viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
+      });
+      const restoredPage = await restoredContext.newPage();
+      await restoredPage.goto(url, { waitUntil: "load" });
+      await expect(restoredPage.locator('[data-unaddressed-child-response="true"]')).toBeVisible({ timeout: WAIT });
+      await restoredContext.close();
+    });
+  }
+
+  test("keeps Enter the first door retryable when its authoritative save rejects", async ({ page }) => {
+    test.setTimeout(TEST_TIMEOUT);
+    const id = Date.now();
+    const url = `/aftersign/?slot=act-two-continue-retry-${id}&player=e2e-${id}`;
+    await playRoute(page, url, actOneEnd("blunt", "archive-decoy", "keep-official-record", "take"), { inViewport: true });
+    await tap(page, CONTINUE_TO_ACT_TWO);
+    const opening = page.locator('[data-act-two-opening-id="episode-two-act-two-take-opening"]');
+    await tapVisible(page, opening.getByRole("button", { name: /I know where to begin/ }));
+    const continueButton = opening.getByRole("button", { name: "Enter the first door" });
+    const saveRoute = "**/aftersign/save/**";
+    await page.route(saveRoute, async (route) => {
+      if (route.request().method() === "PUT") await route.abort("failed");
+      else await route.continue();
+    });
+    await tapVisible(page, continueButton);
+    await expect(continueButton).toBeVisible({ timeout: WAIT });
+    await expect(page.locator('[data-episode-two-next-beat="true"]')).toHaveCount(0);
+    await page.unroute(saveRoute);
+
+    await tapVisible(page, continueButton);
+    await expect(page.locator('[data-episode-two-next-beat="true"]')).toBeVisible({ timeout: WAIT });
+  });
+
   test("Start fresh after Enter the first door asks the Unaddressed Child again (PR #3412 F1)", async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT * 2);
     const id = Date.now();

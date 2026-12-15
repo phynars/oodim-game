@@ -1827,7 +1827,11 @@ const lineForBeat = () => {
           if (state.story.unaddressedChildAnswer) return;
           state.story.unaddressedChildAnswer = answerId;
           markStateDirty();
-          await persistAuthoritative({ dirty: true });
+          const persisted = await persistAuthoritative({ dirty: true });
+          if (!persisted && state.story.unaddressedChildAnswer === answerId) {
+            state.story.unaddressedChildAnswer = null;
+            markStateDirty();
+          }
           renderText();
           publishState();
         },
@@ -1843,7 +1847,11 @@ const lineForBeat = () => {
           if (state.story.episodeTwoActTwoContinued) return;
           state.story.episodeTwoActTwoContinued = true;
           markStateDirty();
-          await persistAuthoritative({ dirty: true });
+          const persisted = await persistAuthoritative({ dirty: true });
+          if (!persisted && state.story.episodeTwoActTwoContinued) {
+            state.story.episodeTwoActTwoContinued = false;
+            markStateDirty();
+          }
           renderText();
           publishState();
         },
