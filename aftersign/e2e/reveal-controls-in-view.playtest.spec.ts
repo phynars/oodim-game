@@ -14,8 +14,34 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true
 // Keep the slot/player id short, as a real player's is: the page renders it,
 // and a ~70-char id (the route name) wraps and pushes every control ~167 px
 // lower, which reds this check for a reason no player meets.
-USED_ROUTES.forEach((route, n) => {
-  test(`route "${route.name}": every element a tap reveals is in view with no swipe`, async ({ page }) => {
+//
+// #3458 (box-test-median #2346): many routes are strict prefixes of a longer
+// one (packetChoice ⊂ nextJob ⊂ … ⊂ actTwoEnd). runSteps checks reveals
+// before EVERY tap and at the end, with the same seen-set rules, so replaying
+// a prefix route repeats taps and checks its longer route already makes on a
+// fresh slot. Only the longest routes are played; each one's title also
+// names the prefix routes it covers, so `-g <name>` still finds any route.
+const stepsKey = (steps: unknown[]): string[] => steps.map((s) => JSON.stringify(s));
+const isStrictPrefix = (a: string[], b: string[]): boolean => a.length < b.length && a.every((s, i) => s === b[i]);
+const keyed = USED_ROUTES.map((route) => ({ route, key: stepsKey(route.steps) }));
+const PLAYED = keyed
+  .filter(({ key }) => !keyed.some((other) => isStrictPrefix(key, other.key)))
+  .map(({ route, key }) => ({
+    route,
+    covers: keyed.filter((other) => other.route !== route && (isStrictPrefix(other.key, key) || other.key.join() === key.join()))
+      .map((other) => other.route.name),
+  }))
+  // Identical step lists keep one test (the first listed).
+  .filter(({ route }, i, all) => all.findIndex((p) => stepsKey(p.route.steps).join() === stepsKey(route.steps).join()) === i);
+
+test("every USED_ROUTES route is played or covered by a longer played route", () => {
+  const covered = new Set(PLAYED.flatMap(({ route, covers }) => [route.name, ...covers]));
+  expect(USED_ROUTES.map((r) => r.name).filter((name) => !covered.has(name))).toEqual([]);
+});
+
+PLAYED.forEach(({ route, covers }, n) => {
+  const also = covers.length ? ` (also covers ${covers.map((c) => `"${c}"`).join(", ")})` : "";
+  test(`route "${route.name}"${also}: every element a tap reveals is in view with no swipe`, async ({ page }) => {
     test.setTimeout(180_000);
     const id = `rv${n}-${Date.now().toString(36)}`;
     await playSteps(page, `/aftersign/?slot=${id}&player=${id}`, route.steps, { revealedInView: true, revealedElementsInView: true });
