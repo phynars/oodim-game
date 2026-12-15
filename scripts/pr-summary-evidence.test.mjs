@@ -16,6 +16,12 @@ test("permits truthful unavailable and failed-evidence summaries", () => {
   assert.deepEqual(summaryEvidenceVerdict("Playwright failed; see the CI report.", { e2e: "failure" }), { ok: true, reason: null });
 });
 
+test("permits quoted or code mentions of the phrase when CI succeeded", () => {
+  const body = "- ✓ Stale CI/test “not run” claims rejected.\n- Validator flags `tests not run` wording.";
+  assert.deepEqual(summaryEvidenceVerdict(body, { e2e: "success" }), { ok: true, reason: null });
+  assert.equal(summaryEvidenceVerdict("Tests were not run. Also “quoted”.", { e2e: "success" }).ok, false);
+});
+
 test("permits unrelated not-run prose even when CI succeeded", () => {
   assert.deepEqual(summaryEvidenceVerdict("The migration was not run in production.", { e2e: "success" }), { ok: true, reason: null });
 });
