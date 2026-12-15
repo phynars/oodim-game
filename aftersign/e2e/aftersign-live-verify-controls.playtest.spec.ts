@@ -89,7 +89,9 @@ test.describe("AFTERSIGN live-verify control and save path", () => {
     // sound tile below is different: once the offered job unlocks music,
     // it exposes the current action ("Mute music" / "Unmute music"),
     // sits outside the story choice group, and deliberately exposes no
-    // pressed state.
+    // pressed state. Since #3491 the offered-job tap no longer starts
+    // music: the tile still offers "Enable music" here, the first tap
+    // starts it ("Mute music"), and the next tap mutes ("Unmute music").
     const acknowledgementChoice = page.locator("#routeChoice");
     const deliveryRouteChoice = page.locator("#routeRiskChoice");
     await expect(acknowledgementChoice).toHaveAccessibleName(
@@ -114,6 +116,9 @@ test.describe("AFTERSIGN live-verify control and save path", () => {
 
     const sound = page.locator("#soundButton");
     await expect(sound).toBeVisible({ timeout: WAIT_MS });
+    await expect(sound).toHaveText("Enable music");
+    await sound.tap();
+    await expect(sound).toHaveText("Mute music");
     await sound.tap();
     await expect(sound).toHaveAttribute("data-kiosk-sound-selected", "true");
     await expect(sound).not.toHaveAttribute("aria-pressed", "true");
