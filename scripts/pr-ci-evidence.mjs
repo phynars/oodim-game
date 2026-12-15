@@ -9,6 +9,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertSummaryMatchesEvidence } from "./pr-summary-evidence.mjs";
 
 export const START = "<!-- ci-evidence:start -->";
 export const END = "<!-- ci-evidence:end -->";
@@ -93,6 +94,13 @@ async function main() {
   if (!cur.ok) { console.log(`::warning title=pr-ci-evidence::read PR #${pr.number} → ${cur.status}`); return; }
   const live = await cur.json();
   if (live.head?.sha && pr.head?.sha && live.head.sha !== pr.head.sha) { console.log("pr-ci-evidence: PR head moved; the newer run writes its own block."); return; }
+  try {
+    assertSummaryMatchesEvidence(live.body, { e2e: arg(a, "--e2e") });
+  } catch (err) {
+    console.log(`::error title=pr-summary-evidence::${err.message}`);
+    process.exitCode = 1;
+    return;
+  }
   const res = await fetch(url, { method: "PATCH", headers, body: JSON.stringify({ body: upsertEvidence(live.body, block) }) });
   if (!res.ok) console.log(`::warning title=pr-ci-evidence::update PR #${pr.number} → ${res.status}`);
   else console.log(`pr-ci-evidence: wrote the block to PR #${pr.number}.`);
