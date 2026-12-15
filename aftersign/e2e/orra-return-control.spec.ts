@@ -65,21 +65,33 @@ async function playToVigil(page: Page): Promise<void> {
 // Saint Orra's vigil" scrolled the page so Io's sealed-packet line sat
 // partly under the fixed top controls (release notes / sound). Each text
 // row on screen must be either scrolled fully off or start below them.
+test.describe("phone vigil tray", () => {
+// Route steps call locator.tap(), which needs a touch context.
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 test("opening Saint Orra's vigil leaves no Io text under the top controls at 390x844", async ({ page }) => {
   test.setTimeout(150_000);
-  await page.setViewportSize({ width: 390, height: 844 });
   const id = Date.now();
   await playRoute(page, `/aftersign/?player=orra-vigil-top-${id}&slot=orra-vigil-top-${id}`, nextJob("evasive"));
   await expect(page.locator("#line")).toContainText("You kept the blue packet sealed", { timeout: WAIT_MS });
 
   const opener = page.locator("#openVigilChoiceButton");
   await expect(opener).toBeVisible({ timeout: WAIT_MS });
-  await opener.click();
+  await opener.tap();
   const vigil = page.locator("#vigilChoice");
   await expect(page.locator("#lightVigilButton")).toBeVisible({ timeout: WAIT_MS });
   await expect(vigil).toBeInViewport({ ratio: 1 });
-  // Let the post-tap pins (rAF + scroll cue) settle before measuring.
-  await page.waitForTimeout(500);
+  // Let the post-tap pins (rAF + scroll cue) settle: scrollY unchanged
+  // across several consecutive animation frames.
+  await page.waitForFunction(() => new Promise<boolean>((resolve) => {
+    const start = window.scrollY;
+    let frames = 0;
+    const step = () => {
+      if (window.scrollY !== start) return resolve(false);
+      if (++frames >= 10) return resolve(true);
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }), undefined, { timeout: WAIT_MS, polling: 100 });
 
   const report = await page.evaluate(() => {
     let chromeBottom = 0;
@@ -104,6 +116,7 @@ test("opening Saint Orra's vigil leaves no Io text under the top controls at 390
   });
   expect(report.chromeBottom, "fixed top controls are rendered").toBeGreaterThan(0);
   expect(report.hidden, `text rows under the top controls (bottom ${report.chromeBottom}px)`).toEqual([]);
+});
 });
 
 test("served vigil ending persists across reload with no return-to-Orra control", async ({ page }) => {
