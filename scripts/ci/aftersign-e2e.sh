@@ -153,7 +153,7 @@ report() {
     fi
     node scripts/pr-ci-evidence.mjs --e2e "$conclusion" --results "$results" \
       --rendered "$rendered_log" --served-result "${SERVED_RESULT:-}" --served-counts "${SERVED_COUNTS:-}" --served-exempt "${SERVED_EXEMPT:-}" \
-      || echo "::warning::CI evidence block not written (report only)"
+      || { echo "::error::CI evidence publication check failed"; rc=1; }
   fi
 
   if [ "$e2e" -ne 0 ]; then
