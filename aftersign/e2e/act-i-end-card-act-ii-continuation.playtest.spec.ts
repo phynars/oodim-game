@@ -28,6 +28,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
   for (const answer of ["take", "refuse"] as const) {
     test(`opens the ${answer} Act II card from the visible continuation control`, async ({ page }) => {
       test.setTimeout(TEST_TIMEOUT);
+      const pendingSaves = trackPendingSaves(page);
       const id = Date.now();
       await playRoute(page, `/aftersign/?slot=act-two-${answer}-${id}&player=e2e-${id}`, actOneEnd("blunt", "archive-decoy", "keep-official-record", answer), { inViewport: true });
       await tap(page, CONTINUE_TO_ACT_TWO);
@@ -72,6 +73,11 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
         .toHaveText("You enter the first door. More Episode 2 story is to be continued.");
       // A new browser context has no in-memory game state, so this distinguishes
       // slot restoration from reusing the original page's in-memory state.
+      // The fresh context proves restore from the server slot; the first page's
+      // WebGL scene keeps rendering until closed and, on a 2-CPU box, slowed the
+      // restored page's first frame from ~1 s to ~25 s (#3458). Close it once its
+      // save PUTs have been answered, so the restore still reads the landed save.
+      await closeAfterSavesSettle(page, pendingSaves);
       const restoredContext = await page.context().browser()!.newContext({
         viewport: { width: 390, height: 844 },
         hasTouch: true,
@@ -96,6 +102,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
   for (const answer of ["take", "refuse"] as const) {
     test(`keeps the ${answer} Child answer retryable when its authoritative save rejects`, async ({ page }) => {
       test.setTimeout(TEST_TIMEOUT);
+      const pendingSaves = trackPendingSaves(page);
       const id = Date.now();
       const url = `/aftersign/?slot=act-two-retry-${answer}-${id}&player=e2e-${id}`;
       await playRoute(page, url, actOneEnd("blunt", "archive-decoy", "keep-official-record", answer), { inViewport: true });
@@ -116,6 +123,11 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
 
       await tapVisible(page, selectedAnswer);
       await expect(opening.locator('[data-act-two-continuation="content-complete"]')).toHaveText("Episode 2, Act II is complete.");
+      // The fresh context proves restore from the server slot; the first page's
+      // WebGL scene keeps rendering until closed and, on a 2-CPU box, slowed the
+      // restored page's first frame from ~1 s to ~25 s (#3458). Close it once its
+      // save PUTs have been answered, so the restore still reads the landed save.
+      await closeAfterSavesSettle(page, pendingSaves);
       const restoredContext = await page.context().browser()!.newContext({
         viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
       });
@@ -210,3 +222,18 @@ async function tap(page: Page, selector: string): Promise<void> {
   await tapVisible(page, page.locator(selector));
 }
 
+const SAVE_PUT = /\/aftersign\/save\//;
+
+function trackPendingSaves(page: Page): () => number {
+  let pending = 0;
+  const isSavePut = (r: { method(): string; url(): string }) => r.method() === "PUT" && SAVE_PUT.test(r.url());
+  page.on("request", (r) => { if (isSavePut(r)) pending += 1; });
+  page.on("requestfinished", (r) => { if (isSavePut(r)) pending -= 1; });
+  page.on("requestfailed", (r) => { if (isSavePut(r)) pending -= 1; });
+  return () => pending;
+}
+
+async function closeAfterSavesSettle(page: Page, pendingSaves: () => number): Promise<void> {
+  await expect.poll(pendingSaves, { timeout: WAIT, message: "the first page's save PUTs should be answered before it closes" }).toBe(0);
+  await page.close();
+}
