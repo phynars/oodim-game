@@ -97,7 +97,8 @@ test("opening Saint Orra's vigil leaves no Io text under the top controls at 390
     let chromeBottom = 0;
     for (const el of document.querySelectorAll("#releaseNotesButton, .sound-control-corner")) {
       const r = el.getBoundingClientRect();
-      if (r.height > 0 && getComputedStyle(el).display !== "none") chromeBottom = Math.max(chromeBottom, r.bottom);
+      // Same visibility rule as topChromeBottom() in main.js.
+      if (r.height > 0 && !(el as HTMLElement).hidden && getComputedStyle(el).display !== "none") chromeBottom = Math.max(chromeBottom, r.bottom);
     }
     const hidden: string[] = [];
     for (const sel of ["#speaker", "#line", "#ioLedgerLine", "#vigilChoice .route-choice-label"]) {
