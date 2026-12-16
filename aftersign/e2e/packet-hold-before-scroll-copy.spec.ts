@@ -51,6 +51,7 @@ test.describe("AFTERSIGN packet hold-before-scroll clarification (#3506)", () =>
 
     // Replay the report's later upward touch swipe. The commit assertion above
     // precedes this gesture, so this proves the swipe did not cause the lock.
+    // The swipe-only case on a fresh, unlocked packet is covered by the next test.
     const swipeStart = { x, y, id: 2, radiusX: 4, radiusY: 4, force: 1 };
     const swipeEnd = { ...swipeStart, y: y - 100 };
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [swipeStart] });
