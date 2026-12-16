@@ -117,7 +117,7 @@ import {
   IO_RETURN_TONE_OPTIONS,
 } from "../apps/web/src/aftersign/story/ioContinueBeats.ts";
 import { servedIoDialogue } from "./src/ioServedDialogue.js";
-import { stampJobAcceptedLine } from "../apps/web/src/aftersign/aftersignJobAcceptedRender.ts";
+import { renderJobAcceptedAcknowledgement } from "../apps/web/src/aftersign/aftersignJobAcceptedRender.ts";
 import { stampIoSecondPacketPointer } from "../apps/web/src/aftersign/ioSecondPacketPointerRender.ts";
 // PR #1884 re-review (Mara Okonkwo) — Io's job-acceptance line, wired
 // into the served page as a SIBLING paragraph next to `#line` (same
@@ -491,7 +491,6 @@ import {
   resolveIoReturnVoice,
   resolveIoRoundOfferLine,
 } from "./orchestrators/voice-orchestrator.js";
-import { aftersignJobAcceptedLine } from "./src/ioLoopCopy.js";
 import { IO_DEFAULT_OFFER_LINE } from "./src/ioDefaultOfferCopy.js";
 // #1812 (Refs #1812) — Io's return-recognition voice, wired into the
 // served page as a SIBLING paragraph next to `#line`. Same shape as
@@ -3888,11 +3887,10 @@ const renderText = () => {
             button.setAttribute("aria-pressed", "true");
             // A job selection answers on one canonical acknowledgement
             // surface. `#line` remains owned by the beat dialogue table;
-            // `stampJobAcceptedLine` owns the per-jobId authored receipt.
-            const acceptedNode = stampJobAcceptedLine(
+            // the presentation module owns the authored receipt and DOM update.
+            const acceptedNode = renderJobAcceptedAcknowledgement(
               document,
               offer.id,
-              aftersignJobAcceptedLine(offer.id),
             );
             if (acceptedNode) playJobOfferAcknowledgementFeel(acceptedNode);
             // PR #1549 — flip the feel marker to "armed" on the

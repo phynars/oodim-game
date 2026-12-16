@@ -3,8 +3,8 @@
 // `packet-offered` beat.
 //
 // SCOPE — what this module owns:
-//   • It stamps the acceptance copy authored in
-//     `aftersignJobAcceptedCopy.js` into a NEW sibling paragraph
+//   • It resolves acceptance copy through `aftersignJobAcceptedLine` from
+//     `aftersign/src/ioLoopCopy.js`, then stamps it into a NEW sibling paragraph
 //     `<p id="jobTakeAckLine">` that lives RIGHT AFTER the served
 //     page's `#line` paragraph. This preserves the invariant that
 //     `#line` textContent is owned by the beat dialogue table in
@@ -20,6 +20,8 @@
 // a capture-phase click or a test-specific discriminator. `null`
 // clears the transient paragraph when the beat ends or state is
 // reset/restored — same shape as `stampIoSecondPacketPointer`.
+
+import { aftersignJobAcceptedLine } from "../../../../aftersign/src/ioLoopCopy.js";
 
 const ACK_ID = "jobTakeAckLine";
 const ACK_DATA_ATTR = "data-aftersign-job-take-ack";
@@ -49,19 +51,20 @@ interface HTMLElementLike extends NodeLike {
 }
 
 /**
- * Stamp the job-acceptance line into the `#jobTakeAckLine` sibling
- * paragraph, immediately after the `#line` paragraph. Creates the
- * paragraph on first call; updates its text + jobId data attribute
- * on subsequent calls.
+ * Render the canonical acknowledgement for a selected job into the
+ * `#jobTakeAckLine` sibling paragraph immediately after `#line`. Creates the
+ * paragraph on first call and updates it on subsequent calls.
+ *
+ * The copy resolver is deliberately internal: callers provide only the selected
+ * job ID, so this presentation slice cannot bypass `ioLoopCopy.js`.
  *
  * Returns the paragraph element (or null if `#line` is not present,
  * which is only possible in a stripped test fixture — the served
  * `aftersign/index.html` ships `#line`).
  */
-export function stampJobAcceptedLine(
+export function renderJobAcceptedAcknowledgement(
   doc: Document | DocumentLike,
   jobId: string | null,
-  line: string,
 ): HTMLElement | null {
   const d = doc as unknown as Document;
   if (jobId === null) {
@@ -71,6 +74,7 @@ export function stampJobAcceptedLine(
   const lineEl = d.getElementById(LINE_ID);
   if (!lineEl || !lineEl.parentNode) return null;
 
+  const line = aftersignJobAcceptedLine(jobId);
   let ack = d.getElementById(ACK_ID) as HTMLElement | null;
   if (!ack) {
     ack = d.createElement("p") as unknown as HTMLElement;
@@ -83,6 +87,7 @@ export function stampJobAcceptedLine(
   }
   return ack;
 }
+
 
 export const JOB_TAKE_ACK_LINE_ID = ACK_ID;
 export const JOB_TAKE_ACK_LINE_DATA_ATTR = ACK_DATA_ATTR;

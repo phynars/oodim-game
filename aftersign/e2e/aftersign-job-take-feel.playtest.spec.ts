@@ -232,15 +232,22 @@ test.describe("AFTERSIGN aftersign-job-take feel (phone tap)", () => {
     );
     await expect(acknowledgement).toHaveCount(1);
     await expect(acknowledgement).toBeVisible();
+    await expect(acknowledgement).toHaveText(
+      "The lit stair, then. Keep the seal closed. Return with it whole; I will know you chose care.",
+    );
     await expect(page.locator("#ioJobAcceptedLine")).toHaveCount(0);
 
-    // Tapping the visible packet leaves the offer beat, taking the transient
-    // acknowledgement with it rather than leaving stale copy.
+    // Tapping the visible packet advances the story without replacing the
+    // selected-job receipt; the acknowledgement remains the player-visible
+    // record of the earlier offer selection.
     await page
       .getByRole("button", {
         name: "Tap the packet to preserve the seal, or hold to open it",
       })
       .tap();
-    await expect(acknowledgement).toHaveCount(0);
+    await expect(acknowledgement).toHaveCount(1);
+    await expect(acknowledgement).toHaveText(
+      "The lit stair, then. Keep the seal closed. Return with it whole; I will know you chose care.",
+    );
   });
 });
