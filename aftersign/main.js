@@ -4167,6 +4167,13 @@ const renderText = () => {
     stampAftersignChoice(acknowledgeRouteButton, "acknowledge-kiosk");
     stampAftersignChoice(skipRouteButton, "skip-kiosk-acknowledge");
     stampAftersignChoice(deliverButton, "deliver-packet");
+    // #3513: the return beats relabel this shared fork "How do you return
+    // to Io?". A later packet (the red tag) reuses it as the delivery
+    // question, so restore the authored packet-choice heading here.
+    setTextContentIfChanged(
+      routeChoiceLabel,
+      "Before delivery: did you listen to Io?",
+    );
   } else if (isRedTagReturnBeat && orraPaybackAction) {
     // The red-tag return is Saint Orra's handoff, not a second pass through
     // Io's first-delivery tone fork. Keep those spent controls out of the

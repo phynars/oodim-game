@@ -61,12 +61,31 @@ test.describe("AFTERSIGN red-tag handoff", () => {
     await waitForBeat(page, "packet-choice");
     const delivery = page.locator('button[data-choice-id="deliver-packet"]:not([disabled])');
     await expect(delivery).toHaveText("Deliver red tag to Saint Orra");
+    // The fork heading asks the delivery question, not the spent return
+    // question left over from the blue packet's return beat.
+    const forkHeading = page.locator("#routeChoice .route-choice-label");
+    await expect(forkHeading).toBeVisible();
+    await expect(forkHeading).toHaveText("Before delivery: did you listen to Io?");
+    await expect(page.locator("#routeChoice")).not.toContainText("How do you return to Io?");
+    // The route tray offers the red tag's own routes under its own heading,
+    // with no route preselected and none of the blue packet's route labels.
+    const routeTray = page.locator("#routeRiskChoice");
+    await expect(routeTray.locator(".route-choice-label")).toHaveText("Delivery route");
+    await expect(routeTray).toHaveAttribute("data-render-signature", /^red-tag\|/);
+    await expect(routeTray.locator("button").first()).toBeVisible();
+    await expect(routeTray.locator('button[aria-pressed="true"]')).toHaveCount(0);
+    await expect(routeTray.locator("[data-aftersign-route-memory-confirmation]")).toHaveCount(0);
+    await expect(routeTray).not.toContainText("Lit stair");
+    await expect(routeTray).not.toContainText("Cut past the bell rope");
     await delivery.tap();
 
     await waitForBeat(page, "packet-delivered");
     const line = page.locator("#line");
     await expect(line).toContainText("Red tag delivered to Saint Orra");
     await expect(line).not.toContainText("The ledger marks you");
+    // Once delivered, neither the delivery fork nor the route list lingers.
+    await expect(routeTray).toBeHidden();
+    await expect(page.locator("#routeChoice")).not.toContainText("How do you return to Io?");
   });
 
   test("a phone player sees Saint Orra's promised delivery and its resolution", async ({ page }) => {
