@@ -60,4 +60,46 @@ test.describe("AFTERSIGN packet hold-before-scroll clarification (#3506)", () =>
     await expect(packet).toContainText("Seal intact. Your choice is locked");
     expect(await currentBeat(page)).toBe("packet-choice");
   });
+
+  test("a swipe-up alone on a fresh packet, on and off #packetButton, leaves the choice open", async ({ page }) => {
+    await reachPacketOffer(page);
+    const packet = page.locator("#packetButton");
+    await expect(packet).toBeVisible({ timeout: WAIT_MS });
+    await expect(packet).toContainText("Holding still locks it too");
+    const box = await packet.boundingBox();
+    if (!box) throw new Error("Visible packet offer has no layout box");
+
+    const cdp = await page.context().newCDPSession(page);
+    async function swipeUp(x: number, y: number, id: number): Promise<void> {
+      const start = { x, y, id, radiusX: 4, radiusY: 4, force: 1 };
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start] });
+      for (let step = 1; step <= 5; step += 1) {
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ ...start, y: y - step * 20 }],
+        });
+      }
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    }
+
+    // Swipe-up starting on the packet itself.
+    const onX = Math.round(box.x + box.width / 2);
+    const onY = Math.round(box.y + box.height / 2);
+    await swipeUp(onX, onY, 11);
+
+    // Swipe-up starting outside the packet's box (below it if room, else above).
+    const offX = onX;
+    const below = box.y + box.height + 40;
+    const offY = Math.round(below < PHONE_VIEWPORT.height - 10 ? below : Math.max(10, box.y - 140));
+    expect(offY < box.y || offY > box.y + box.height).toBe(true);
+    await swipeUp(offX, offY, 12);
+
+    // Give any deferred hold/commit timer longer than a stationary hold to fire.
+    // allowed: must outlast the stationary-hold commit window to prove no lock (#3506)
+    await page.waitForTimeout(2000);
+
+    await expect(packet).not.toContainText("Seal intact");
+    await expect(packet).not.toContainText("Seal broken");
+    expect(await currentBeat(page)).not.toBe("packet-choice");
+  });
 });
