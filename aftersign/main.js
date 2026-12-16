@@ -3988,7 +3988,7 @@ const renderText = () => {
     } else if (offeredJobs.firstChild) {
       // The acceptance receipt is anchored beside #line, not in the tray;
       // clear it with the offer beat so it cannot survive on a later beat.
-      stampJobAcceptedLine(document, null, "");
+      renderJobAcceptedAcknowledgement(document, null);
       document
         .querySelectorAll("[data-aftersign-job-offer-brief]")
         .forEach((node) => node.remove());
