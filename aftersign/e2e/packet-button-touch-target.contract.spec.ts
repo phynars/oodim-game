@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 const PHONE_VIEWPORT = { width: 390, height: 844 } as const;
 const WAIT_MS = 60_000;
 const IDLE_TEXT =
-  "Blue packet — Tap or hold still to keep the seal. Hold and nudge it sideways to break it.";
+  "Blue packet — Tap to keep the seal. Holding still locks it too; hold and nudge sideways to break it.";
 
 declare global {
   interface Window {

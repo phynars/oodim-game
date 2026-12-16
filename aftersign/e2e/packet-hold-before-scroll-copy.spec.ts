@@ -42,6 +42,7 @@ test.describe("AFTERSIGN packet hold-before-scroll clarification (#3506)", () =>
     const cdp = await page.context().newCDPSession(page);
     const point = { x, y, id: 1, radiusX: 4, radiusY: 4, force: 1 };
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+    // allowed: the 1.5 s stationary hold duration is the gesture under test (#3506)
     await page.waitForTimeout(1500);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 
