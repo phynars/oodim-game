@@ -11,7 +11,7 @@
 
 export const AFTERSIGN_PACKET_BUTTON_COPY = Object.freeze({
   idleLabel: "Blue packet",
-  idleHint: "Tap or hold still to keep the seal. Hold and nudge it sideways to break it.",
+  idleHint: "Tap to keep the seal. Holding still locks it too; hold and nudge sideways to break it.",
   sealedResult: "Seal intact. Your choice is locked; Io will remember you kept it that way.",
   openedResult: "Seal broken. Io will remember the wax on your hands.",
 });

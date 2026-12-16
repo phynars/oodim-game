@@ -92,13 +92,15 @@ describe("#packetButton served-surface copy contract (drives real aftersign/inde
     expect(span).not.toBeNull();
   });
 
-  it("writes the idle label + hint into the visible <span> at boot", () => {
-    // main.js calls `applyPacketButtonCopy(packetButton, "idle")` right
-    // after the button is queried; this pins that seam.
+  it("warns visibly that holding still also locks the seal", () => {
+    // The served replay holds the first packet for 1.5s at (195, 370), which
+    // is inside this button. That intentional hold commits SEALED before any
+    // later scroll, so the player-facing idle copy must say so explicitly.
     applyPacketButtonCopy(packetButton, "idle");
 
     const span = packetButton.querySelector("span");
     expect(span?.textContent).toBe(idleText());
+    expect(span?.textContent).toContain("Holding still locks it too");
     expect(packetButton.getAttribute("data-packet-button-copy-state")).toBe(
       "idle",
     );
