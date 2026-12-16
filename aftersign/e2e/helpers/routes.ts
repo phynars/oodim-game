@@ -97,12 +97,19 @@ const toActOneEnd = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice, n
   see('[data-ending-id="episode-two-act-one"]'),
 ];
 
-const m6Job = (journey: M6Journey, door: DoorChoice): Route => {
+const m6ActOneEndRoute = (journey: M6Journey, door: DoorChoice, jobId: string, niko: NikoAnswer): Route => {
   const reason = journey === "safe" ? "kind" : "blunt";
   const maud = journey === "safe" ? "remembered-name" : "archive-decoy";
   return {
-    name: `m6-job--${journey}--${door}`,
-    steps: [...toBeginEpisodeTwo(reason, maud, door, journey), tap("#beginEpisodeTwo"), see("#acceptEpisodeTwoJob:not([disabled])")],
+    name: `m6-act-one-end--${journey}--${door}--${niko}`,
+    steps: [
+      ...toBeginEpisodeTwo(reason, maud, door, journey),
+      tap("#beginEpisodeTwo"),
+      see(`#episodeTwoJob[data-episode-two-job-id="${jobId}"]`),
+      tap("#acceptEpisodeTwoJob:not([disabled])"),
+      tap(`button[data-niko-shortcut-choice="${niko}"]`),
+      see('[data-ending-id="episode-two-act-one"]'),
+    ],
   };
 };
 
@@ -244,8 +251,8 @@ export const episodeTwoJob = (reason: ReturnReason, maud: MaudChoice, door: Door
   steps: toEpisodeTwoJob(reason, maud, door),
 });
 
-/** M6's authored journeys land after the Episode 2 job accept, at Niko's visible answer controls. */
-export const m6EpisodeTwoJob = (journey: M6Journey, door: DoorChoice): Route => m6Job(journey, door);
+/** M6's authored journeys land on the Episode 2 Act I ending after visible job and Niko-answer taps. */
+export const m6ActOneEnd = (journey: M6Journey, door: DoorChoice, jobId: string, niko: NikoAnswer): Route => m6ActOneEndRoute(journey, door, jobId, niko);
 
 /** Episode 2 Act I is over with Niko answered: its ending card is on screen. */
 export const actOneEnd = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice, niko: NikoAnswer): Route => ({
