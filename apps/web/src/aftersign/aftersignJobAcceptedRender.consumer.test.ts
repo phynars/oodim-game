@@ -20,7 +20,7 @@ import { describe, expect, it, beforeEach } from "vitest";
 import {
   JOB_TAKE_ACK_LINE_DATA_ATTR,
   JOB_TAKE_ACK_LINE_ID,
-  stampJobAcceptedLine,
+  renderJobAcceptedAcknowledgement,
 } from "./aftersignJobAcceptedRender.ts";
 import {
   AFTERSIGN_JOB_ACCEPTED_COPY,
@@ -72,7 +72,7 @@ describe("aftersignJobAcceptedRender served consumer", () => {
 
   it("inserts a sibling paragraph directly after #line with the safe-delivery ack copy", () => {
     const line = aftersignJobAcceptedLine("job-safe-delivery");
-    const el = stampJobAcceptedLine(document, "job-safe-delivery", line);
+    const el = renderJobAcceptedAcknowledgement(document, "job-safe-delivery");
 
     expect(el).not.toBeNull();
     const ack = document.getElementById(JOB_TAKE_ACK_LINE_ID);
@@ -86,9 +86,9 @@ describe("aftersignJobAcceptedRender served consumer", () => {
     expect(lineEl!.nextElementSibling).toBe(ack);
   });
 
-  it("stamps the night-transfer ack copy on a subsequent jobId", () => {
+  it("resolves and stamps the night-transfer ack copy from the selected jobId", () => {
     const line = aftersignJobAcceptedLine("job-night-transfer");
-    stampJobAcceptedLine(document, "job-night-transfer", line);
+    renderJobAcceptedAcknowledgement(document, "job-night-transfer");
     const ack = document.getElementById(JOB_TAKE_ACK_LINE_ID);
     expect(ack!.textContent).toBe(line);
     // Substring pin proves the night-transfer branch (not the default
@@ -114,7 +114,7 @@ describe("aftersignJobAcceptedRender served consumer", () => {
   it("does NOT overwrite #line textContent (the beat dialogue table owns that)", () => {
     const beatLine = document.getElementById("line")!.textContent;
     const ackLine = aftersignJobAcceptedLine("job-safe-delivery");
-    stampJobAcceptedLine(document, "job-safe-delivery", ackLine);
+    renderJobAcceptedAcknowledgement(document, "job-safe-delivery");
     // #line text is unchanged — the ack is a NEW paragraph, not an
     // overwrite. This preserves the contract-pinned invariant on
     // `state.npcs.io.lastLine` / `#line` textContent.
@@ -125,16 +125,8 @@ describe("aftersignJobAcceptedRender served consumer", () => {
   });
 
   it("reuses the same paragraph on a subsequent stamp (no duplicate elements)", () => {
-    stampJobAcceptedLine(
-      document,
-      "job-safe-delivery",
-      aftersignJobAcceptedLine("job-safe-delivery"),
-    );
-    stampJobAcceptedLine(
-      document,
-      "job-sealed-return",
-      aftersignJobAcceptedLine("job-sealed-return"),
-    );
+    renderJobAcceptedAcknowledgement(document, "job-safe-delivery");
+    renderJobAcceptedAcknowledgement(document, "job-sealed-return");
     const acks = document.querySelectorAll(`#${JOB_TAKE_ACK_LINE_ID}`);
     expect(acks.length).toBe(1);
     expect(acks[0]!.getAttribute(JOB_TAKE_ACK_LINE_DATA_ATTR)).toBe(
@@ -147,36 +139,31 @@ describe("aftersignJobAcceptedRender served consumer", () => {
 
   it("clears the transient ack without changing the primary dialogue", () => {
     const originalLine = document.getElementById("line")!.textContent;
-    stampJobAcceptedLine(
-      document,
-      "job-safe-delivery",
-      aftersignJobAcceptedLine("job-safe-delivery"),
-    );
-    expect(stampJobAcceptedLine(document, null, "")).toBeNull();
+    renderJobAcceptedAcknowledgement(document, "job-safe-delivery");
+    expect(renderJobAcceptedAcknowledgement(document, null)).toBeNull();
     expect(document.getElementById(JOB_TAKE_ACK_LINE_ID)).toBeNull();
     expect(document.getElementById("line")!.textContent).toBe(originalLine);
     // A second clear on already-cleared state is a no-op.
-    expect(stampJobAcceptedLine(document, null, "")).toBeNull();
+    expect(renderJobAcceptedAcknowledgement(document, null)).toBeNull();
   });
 
   it("falls back to the default line for an unknown jobId without leaking template tokens", () => {
     const line = aftersignJobAcceptedLine("job-not-authored");
-    stampJobAcceptedLine(document, "job-not-authored", line);
+    renderJobAcceptedAcknowledgement(document, "job-not-authored");
     const ack = document.getElementById(JOB_TAKE_ACK_LINE_ID);
     expect(ack!.textContent).toBe(line);
     expect(ack!.textContent).not.toMatch(/\{|\}|undefined|null/);
   });
 
   it("does not mutate the DOM on an unchanged render frame", () => {
-    const line = aftersignJobAcceptedLine("job-safe-delivery");
-    stampJobAcceptedLine(document, "job-safe-delivery", line);
+    renderJobAcceptedAcknowledgement(document, "job-safe-delivery");
     const observer = new MutationObserver(() => {});
     observer.observe(document.body, {
       subtree: true,
       childList: true,
       attributes: true,
     });
-    stampJobAcceptedLine(document, "job-safe-delivery", line);
+    renderJobAcceptedAcknowledgement(document, "job-safe-delivery");
     expect(observer.takeRecords()).toEqual([]);
     observer.disconnect();
   });
@@ -194,21 +181,21 @@ describe("aftersignJobAcceptedRender served consumer", () => {
   it("persists the ack across simulated beat-advance frames (writer is beat-agnostic)", () => {
     const line = aftersignJobAcceptedLine("job-safe-delivery");
     // Frame 1: publish state after the tap — beat is still packet-offered.
-    stampJobAcceptedLine(document, "job-safe-delivery", line);
+    renderJobAcceptedAcknowledgement(document, "job-safe-delivery");
     expect(
       document.getElementById(JOB_TAKE_ACK_LINE_ID)!.textContent,
     ).toBe(line);
     // Frame 2: beat has advanced (e.g. `packet-choice`), lastAction is
     // still the same `mloop-*:job-safe-delivery` — caller should still
     // pass jobId; the ack MUST NOT vanish.
-    stampJobAcceptedLine(document, "job-safe-delivery", line);
+    renderJobAcceptedAcknowledgement(document, "job-safe-delivery");
     expect(document.getElementById(JOB_TAKE_ACK_LINE_ID)).not.toBeNull();
     expect(
       document.getElementById(JOB_TAKE_ACK_LINE_ID)!.textContent,
     ).toBe(line);
     // Frame 3: player commits a non-job-take action (e.g. a return-
     // tone choice) — caller passes null, ack tears down cleanly.
-    stampJobAcceptedLine(document, null, "");
+    renderJobAcceptedAcknowledgement(document, null);
     expect(document.getElementById(JOB_TAKE_ACK_LINE_ID)).toBeNull();
   });
 });

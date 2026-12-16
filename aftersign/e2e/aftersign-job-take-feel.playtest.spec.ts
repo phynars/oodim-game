@@ -232,6 +232,9 @@ test.describe("AFTERSIGN aftersign-job-take feel (phone tap)", () => {
     );
     await expect(acknowledgement).toHaveCount(1);
     await expect(acknowledgement).toBeVisible();
+    await expect(acknowledgement).toHaveText(
+      "The lit stair, then. Keep the seal closed. Return with it whole; I will know you chose care.",
+    );
     await expect(page.locator("#ioJobAcceptedLine")).toHaveCount(0);
 
     // Tapping the visible packet leaves the offer beat, taking the transient
