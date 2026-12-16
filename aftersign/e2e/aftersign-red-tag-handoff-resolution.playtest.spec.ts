@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
+import { playRoute } from "./helpers/route";
+import { nextJob } from "./helpers/routes";
 
 const PHONE_VIEWPORT = { width: 390, height: 844 } as const;
 const WAIT_MS = 15_000;
@@ -12,20 +14,6 @@ async function tapChoice(page: Page, choice: string): Promise<void> {
   const button = page.locator(`button[data-choice-id="${choice}"]:not([disabled])`);
   await expect(button).toBeVisible({ timeout: WAIT_MS });
   await button.tap();
-}
-
-async function reachRedTagHandoff(page: Page): Promise<void> {
-  await waitForBeat(page, "packet-offered");
-  await page.locator("#packetButton").tap();
-  await waitForBeat(page, "packet-choice");
-  await tapChoice(page, "acknowledge-kiosk");
-  await tapChoice(page, "deliver-packet");
-  await returnToIoAfterDelivery(page);
-  await waitForBeat(page, "io-return-recognition");
-  await page.locator('button[data-return-reason="blunt"]:not([disabled])').tap();
-  await waitForBeat(page, "return-tone-choice");
-  await tapChoice(page, "ask-for-next-job");
-  await waitForBeat(page, "io-next-job");
 }
 
 test.describe("AFTERSIGN red-tag handoff", () => {
@@ -90,8 +78,12 @@ test.describe("AFTERSIGN red-tag handoff", () => {
 
   test("a phone player sees Saint Orra's promised delivery and its resolution", async ({ page }) => {
     test.setTimeout(120_000);
-    await page.goto(`/aftersign/?slot=red-tag-handoff-${Date.now()}`, { waitUntil: "load" });
-    await reachRedTagHandoff(page);
+    // box-test-median #2346: the first delivery (blunt return) is setup, not
+    // the claim, so it starts from the recorded e1-next-job--blunt route. The
+    // red-tag acceptance, delivery and return below stay played.
+    const id = `red-tag-handoff-${Date.now()}`;
+    await playRoute(page, `/aftersign/?slot=${id}&player=${id}`, nextJob("blunt"));
+    await waitForBeat(page, "io-next-job");
     // #2790: Io may only recall the red tag as delivered after the visible
     // acceptance tap; without it the line would be a false memory.
     await tapChoice(page, "accept-second-packet");
