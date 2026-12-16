@@ -9,8 +9,8 @@ const FIRST_RUN = Object.freeze({
 });
 
 const TRUSTED_RUN = Object.freeze({
-  heading: "You kept the seal. Take the harder work.",
-  safeJobLabel: "Take the harder job",
+  heading: "You kept the seal. Take the next job.",
+  safeJobLabel: "Take the next job",
   returnLine: "You kept the seal. I have another quiet route for you.",
 });
 

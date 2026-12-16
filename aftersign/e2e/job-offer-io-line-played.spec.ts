@@ -123,7 +123,7 @@ test.describe("AFTERSIGN job-offer Io line — played, sealed packet (#2544)", (
     // readable rather than landing above the phone viewport. Check right
     // after the tap and again once the post-tap scroll has settled.
     const nextJob = page
-      .locator("#offeredJobs button", { hasText: "Take the harder job" })
+      .locator("#offeredJobs button", { hasText: "Take the next job" })
       .first();
     await expect(nextJob, "the next safe job is visible and tappable").toBeVisible({
       timeout: WAIT_MS,
@@ -212,7 +212,7 @@ test.describe("AFTERSIGN job-offer Io line — played, sealed packet (#2544)", (
       timeout: WAIT_MS,
     });
     const nextJobButton = page
-      .locator("#offeredJobs button", { hasText: "Take the harder job" })
+      .locator("#offeredJobs button", { hasText: "Take the next job" })
       .first();
     await expect(nextJobButton).toBeVisible({ timeout: WAIT_MS });
     await nextJobButton.click();
