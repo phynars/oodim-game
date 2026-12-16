@@ -31,26 +31,42 @@ async function reachRedTagHandoff(page: Page): Promise<void> {
 test.describe("AFTERSIGN red-tag handoff", () => {
   test.use({ viewport: PHONE_VIEWPORT, hasTouch: true, isMobile: true });
 
-  test("cannot deliver the red tag without visibly accepting it", async ({ page }) => {
+  test("a routeless red-tag delivery is not credited with the blue packet's route (#3513)", async ({ page }) => {
     test.setTimeout(120_000);
-    await page.goto(`/aftersign/?slot=red-tag-unaccepted-${Date.now()}`, { waitUntil: "load" });
-    await reachRedTagHandoff(page);
+    await page.goto(`/aftersign/?slot=red-tag-routeless-${Date.now()}`, { waitUntil: "load" });
+    await waitForBeat(page, "packet-offered");
+    await page.locator("#job-offer-job-safe-delivery").tap();
+    await page.locator("#packetButton").tap();
+    await waitForBeat(page, "packet-choice");
+    // The blue packet runs a route; the red tag below runs none.
+    const shortcut = page.locator(
+      '#routeRiskChoice button[data-aftersign-tap-choice="take-the-long-way"]:not([disabled])',
+    ).first();
+    await expect(shortcut).toBeVisible({ timeout: WAIT_MS });
+    await shortcut.tap();
+    await expect(shortcut).toBeHidden({ timeout: WAIT_MS });
+    await tapChoice(page, "acknowledge-kiosk");
+    await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
+    await waitForBeat(page, "io-return-recognition");
+    await page.locator('button[data-return-reason="evasive"]:not([disabled])').tap();
+    await waitForBeat(page, "return-tone-choice");
+    await tapChoice(page, "ask-for-next-job");
+    await waitForBeat(page, "io-next-job");
 
+    // Keep the seal, then deliver without picking a listen option or route.
     const packet = page.locator("#packetButton:not([disabled])");
     await expect(packet).toHaveText("Keep the seal");
     await packet.tap();
     await waitForBeat(page, "packet-choice");
-
     const delivery = page.locator('button[data-choice-id="deliver-packet"]:not([disabled])');
     await expect(delivery).toHaveText("Deliver red tag to Saint Orra");
     await delivery.tap();
 
-    // `ask-for-next-job` arms the job identity but does not accept it. The
-    // delivery tap must leave the player at the route question rather than
-    // advancing to the return screen with an unchosen route.
-    await waitForBeat(page, "packet-choice");
-    await expect(page.locator('button[data-choice-id="acknowledge-kiosk"]:not([disabled])')).toBeVisible();
-    await expect(page.locator("button[data-return-reason]")).toHaveCount(0);
+    await waitForBeat(page, "packet-delivered");
+    const line = page.locator("#line");
+    await expect(line).toContainText("Red tag delivered to Saint Orra");
+    await expect(line).not.toContainText("The ledger marks you");
   });
 
   test("a phone player sees Saint Orra's promised delivery and its resolution", async ({ page }) => {

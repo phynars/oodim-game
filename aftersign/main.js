@@ -1993,8 +1993,14 @@ const lineForBeat = () => {
     secondPacketResponseLine: ioSecondPacketResponseLine,
     breakMode,
     defaultOfferLine: IO_DEFAULT_OFFER_LINE,
+    // #3513: the red tag is a new job. A route run on the blue packet
+    // must not be narrated as the red tag's route; with no route tapped on
+    // this job, fall back to the red tag's own delivery-complete line.
     routeOutcomeLine: (routeRisk, lastAction) =>
-      aftersignRouteOutcomeLine(routeRisk, lastAction, state.delivery.id),
+      state.delivery.id === "red-tag"
+      && state.player.routeRiskDeliveryId !== "red-tag"
+        ? null
+        : aftersignRouteOutcomeLine(routeRisk, lastAction, state.delivery.id),
     deliveryCompleteLine: aftersignDeliveryCompleteLine,
     continueBeats: buildIoContinueBeats,
     memoryResponseLines: ioMemoryResponseLinesFor,
@@ -4840,15 +4846,6 @@ const choose = async (choiceId) => {
       // aftersign/e2e/aftersign-round-two-packet-offered-worker-restore.spec.ts.
       await forceSave();
       publishState();
-      return;
-    }
-    if (
-      state.delivery.id === "red-tag"
-      && state.player.redTagAccepted !== true
-    ) {
-      // `ask-for-next-job` identifies the red-tag job, but only the visible
-      // "Take the second packet" choice accepts it. A route-screen delivery
-      // tap must not silently skip that commitment or inherit old routes.
       return;
     }
     deliverPacket("contract-input");
