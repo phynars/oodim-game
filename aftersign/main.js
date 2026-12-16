@@ -4842,6 +4842,15 @@ const choose = async (choiceId) => {
       publishState();
       return;
     }
+    if (
+      state.delivery.id === "red-tag"
+      && state.player.redTagAccepted !== true
+    ) {
+      // `ask-for-next-job` identifies the red-tag job, but only the visible
+      // "Take the second packet" choice accepts it. A route-screen delivery
+      // tap must not silently skip that commitment or inherit old routes.
+      return;
+    }
     deliverPacket("contract-input");
     return;
   }
