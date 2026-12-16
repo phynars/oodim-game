@@ -347,6 +347,7 @@ test.describe("Saint Orra payback — red-tag outcome gates the next action", ()
     // each browser mints its own id.
     const player = `e2e-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
     const slot = `orra-payback-reload-${Date.now()}`;
+    const pendingSaves = trackPendingSaves(page);
     await reachRedTagIoReturnRecognition(page, `/aftersign/?slot=${slot}&player=${player}`);
 
     const carryName = page.locator(
@@ -363,6 +364,12 @@ test.describe("Saint Orra payback — red-tag outcome gates the next action", ()
 
     await page.reload({ waitUntil: "load" });
     await expectCommittedPaybackRestored(page);
+
+    // #3458 (box-test-median #2346), same cause as PR #3502: a still-open
+    // first page keeps its WebGL scene rendering and starves the restored
+    // page's first render in the 2-CPU box. Close it once its save PUTs
+    // are answered, so the fresh context still reads the landed save.
+    await closeAfterSavesSettle(page, pendingSaves);
 
     const fresh = await browser.newContext({
       baseURL: test.info().project.use.baseURL,
@@ -384,6 +391,24 @@ test.describe("Saint Orra payback — red-tag outcome gates the next action", ()
     }
   });
 });
+
+const SAVE_PUT = /\/aftersign\/save\//;
+
+function trackPendingSaves(page: Page): () => number {
+  let pending = 0;
+  const isSavePut = (r: { method(): string; url(): string }) => r.method() === "PUT" && SAVE_PUT.test(r.url());
+  page.on("request", (r) => { if (isSavePut(r)) pending += 1; });
+  page.on("requestfinished", (r) => { if (isSavePut(r)) pending -= 1; });
+  page.on("requestfailed", (r) => { if (isSavePut(r)) pending -= 1; });
+  return () => pending;
+}
+
+async function closeAfterSavesSettle(page: Page, pendingSaves: () => number): Promise<void> {
+  await expect
+    .poll(pendingSaves, { timeout: WAIT_MS, message: "the first page's save PUTs should be answered before it closes" })
+    .toBe(0);
+  await page.close();
+}
 
 // Boot a page on a slot whose payback was already committed and assert
 // the committed state came back: red-tag identity, the recognition beat
