@@ -1992,8 +1992,14 @@ const lineForBeat = () => {
     secondPacketResponseLine: ioSecondPacketResponseLine,
     breakMode,
     defaultOfferLine: IO_DEFAULT_OFFER_LINE,
+    // #3513: the red tag is a new job. A route run on the blue packet
+    // must not be narrated as the red tag's route; with no route tapped on
+    // this job, fall back to the red tag's own delivery-complete line.
     routeOutcomeLine: (routeRisk, lastAction) =>
-      aftersignRouteOutcomeLine(routeRisk, lastAction, state.delivery.id),
+      state.delivery.id === "red-tag"
+      && state.player.routeRiskDeliveryId !== "red-tag"
+        ? null
+        : aftersignRouteOutcomeLine(routeRisk, lastAction, state.delivery.id),
     deliveryCompleteLine: aftersignDeliveryCompleteLine,
     continueBeats: buildIoContinueBeats,
     memoryResponseLines: ioMemoryResponseLinesFor,
@@ -4159,6 +4165,13 @@ const renderText = () => {
     stampAftersignChoice(acknowledgeRouteButton, "acknowledge-kiosk");
     stampAftersignChoice(skipRouteButton, "skip-kiosk-acknowledge");
     stampAftersignChoice(deliverButton, "deliver-packet");
+    // #3513: the return beats relabel this shared fork "How do you return
+    // to Io?". A later packet (the red tag) reuses it as the delivery
+    // question, so restore the authored packet-choice heading here.
+    setTextContentIfChanged(
+      routeChoiceLabel,
+      "Before delivery: did you listen to Io?",
+    );
   } else if (isRedTagReturnBeat && orraPaybackAction) {
     // The red-tag return is Saint Orra's handoff, not a second pass through
     // Io's first-delivery tone fork. Keep those spent controls out of the
