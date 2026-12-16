@@ -9,6 +9,9 @@ function overlaps(a: Box, b: Box): boolean {
 async function openAndCloseReleaseNotes(page: Page, trigger: Locator, close: "escape" | "button") {
   // A real tap: Playwright's actionability check fails if another layer
   // (e.g. #startScreen) covers the trigger's hit point.
+  const soundControl = page.locator(".sound-control-corner");
+  const priorSoundAriaHidden = await soundControl.getAttribute("aria-hidden");
+  const priorSoundInert = await soundControl.evaluate((element) => element.inert);
   await trigger.click();
 
   const dialog = page.getByRole("dialog", { name: "Release notes" });
@@ -16,11 +19,13 @@ async function openAndCloseReleaseNotes(page: Page, trigger: Locator, close: "es
   await expect(dialog).toContainText("November 24, 2026");
   await expect(dialog).toContainText("Blind AI-stranger playtest #10 — M6 closed.");
   await expect(dialog).toContainText("Signed by: Mara Okonkwo");
+  await expect(dialog.locator("strong")).toHaveText("Signed by: Mara Okonkwo");
+  await expect(page.getByRole("button", { name: "Enable music" })).toHaveCount(0);
   await expect(dialog.getByRole("link", { name: "Read the public AFTERSIGN devlog" })).toHaveAttribute(
     "href",
     "https://github.com/phynars/oodim-game/blob/main/docs/flagship/devlog.md",
   );
-  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#releaseNotesButton")).toHaveAttribute("aria-expanded", "true");
   const closeButton = page.getByRole("button", { name: "Close release notes" });
   await expect(closeButton).toBeFocused();
 
@@ -28,7 +33,9 @@ async function openAndCloseReleaseNotes(page: Page, trigger: Locator, close: "es
   else await closeButton.click();
 
   await expect(dialog).toBeHidden();
-  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  expect(await soundControl.getAttribute("aria-hidden")).toBe(priorSoundAriaHidden);
+  expect(await soundControl.evaluate((element) => element.inert)).toBe(priorSoundInert);
+  await expect(page.locator("#releaseNotesButton")).toHaveAttribute("aria-expanded", "false");
   await expect(trigger).toBeFocused();
 }
 

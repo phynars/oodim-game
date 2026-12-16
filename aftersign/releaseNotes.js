@@ -12,7 +12,7 @@ function renderReleaseNotes() {
       <article class="release-notes-entry">
         <p><time datetime="2026-11-24">${date}</time></p>
         <p>${change}</p>
-        <p><strong>Signed by:</strong> ${avatar}</p>
+        <p><strong>Signed by: ${avatar}</strong></p>
       </article>`,
   ).join("");
 }
@@ -26,6 +26,24 @@ if (releaseNotesFeed) releaseNotesFeed.innerHTML = renderReleaseNotes();
 
 function setReleaseNotesOpen(open) {
   if (!releaseNotesButton || !releaseNotesPanel) return;
+
+  for (const child of document.body.children) {
+    if (child === releaseNotesPanel || child.tagName === "SCRIPT") continue;
+    if (open) {
+      child.dataset.releaseNotesAriaHidden = child.getAttribute("aria-hidden") ?? "";
+      child.dataset.releaseNotesInert = String(child.inert);
+      child.setAttribute("aria-hidden", "true");
+      child.inert = true;
+    } else {
+      const previousAriaHidden = child.dataset.releaseNotesAriaHidden;
+      if (previousAriaHidden === "") child.removeAttribute("aria-hidden");
+      else if (previousAriaHidden !== undefined) child.setAttribute("aria-hidden", previousAriaHidden);
+      if (child.dataset.releaseNotesInert !== undefined) child.inert = child.dataset.releaseNotesInert === "true";
+      delete child.dataset.releaseNotesAriaHidden;
+      delete child.dataset.releaseNotesInert;
+    }
+  }
+
   releaseNotesPanel.hidden = !open;
   releaseNotesButton.setAttribute("aria-expanded", String(open));
   if (open && closeReleaseNotesButton) closeReleaseNotesButton.focus();
