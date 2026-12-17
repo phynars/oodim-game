@@ -181,8 +181,10 @@ test.describe("AFTERSIGN release notes (#3399)", () => {
 
   test("after the shift starts, the trigger stays reachable, clear of the HUD tray, and leaves the beat untouched", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`/aftersign/index.html?start=1&slot=release-notes-played-${Date.now()}`, { waitUntil: "load" });
-    await page.getByRole("button", { name: "Start the shift" }).click();
+    // The shipped browser-test boot skips the title card unless `start=1`.
+    // This covers the same already-playing state as production verification;
+    // forcing the test-only card made the served replay depend on that opt-in.
+    await page.goto(`/aftersign/index.html?slot=release-notes-played-${Date.now()}`, { waitUntil: "load" });
     await expect(page.locator("#startScreen")).toBeHidden();
 
     const readout = page.locator("#stateReadout");
