@@ -4,12 +4,13 @@
 // player-visible Io roles have one served owner. This adapter owns the
 // accepted-job receipt; its prompt and acknowledgement delegate to their
 // existing authored modules.
+import { aftersignJobAcceptedLine } from "./ioLoopCopy.js";
 import { ioNextJobLine } from "./ioNextJobDialogue.js";
 import { selectIoSecondPacketCopyForReturnReason } from "./ioSecondPacketCopy.ts";
 
-/** The receipt shown after a player accepts an offered job. */
-export const jobAcceptedReceipt = (label) =>
-  `Marked: ${label}. Take the route you chose — I will keep the return open.`;
+/** The acknowledgement shown after a player accepts an offered job. */
+export const jobAcceptedAcknowledgement = (jobId) =>
+  aftersignJobAcceptedLine(jobId);
 
 /** The post-return prompt shown when Io offers the next job. */
 export const nextJobPrompt = () => ioNextJobLine();
@@ -28,7 +29,7 @@ export const secondPacketAcknowledgement = (input = {}) =>
   selectIoSecondPacketCopyForReturnReason(input);
 
 export const servedIoDialogue = Object.freeze({
-  jobAcceptedReceipt,
+  jobAcceptedAcknowledgement,
   nextJobPrompt,
   redTagReturnAcknowledgement,
   secondPacketAcknowledgement,

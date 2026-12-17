@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { servedIoDialogue } from "../src/ioServedDialogue.js";
 import { aftersignJobAcceptedLine } from "../src/ioLoopCopy.js";
 import {
   selectIoJobOffers,
@@ -85,7 +84,6 @@ test.describe("AFTERSIGN Io job-accepted sibling paragraph (played)", () => {
         "selectIoJobOffers(undefined) must include the safe-default offer",
       );
     }
-    const safeLabel = freshOffer.label;
     await safeOffer.click();
 
     const acceptedLine = page.locator("#jobTakeAckLine");
@@ -101,17 +99,10 @@ test.describe("AFTERSIGN Io job-accepted sibling paragraph (played)", () => {
     const expectedFirstRunText = aftersignJobAcceptedLine("job-safe-delivery");
     await expect(acceptedLine).toHaveText(expectedFirstRunText);
 
-    // The retired inline receipt must not reappear as a second,
-    // overlapping acknowledgement (#2834).
+    // A second acknowledgement would make the player-visible acceptance beat ambiguous.
     await expect(
       page.locator("#ioJobAcceptedLine"),
-      "the legacy #ioJobAcceptedLine receipt must not be stamped alongside the canonical one",
-    ).toHaveCount(0);
-    await expect(
-      page.getByText(servedIoDialogue.jobAcceptedReceipt(safeLabel), {
-        exact: true,
-      }),
-      "the legacy label-templated receipt copy must not render",
+      "a second legacy acknowledgement must not be stamped beside the canonical one",
     ).toHaveCount(0);
 
     const postTapLineText = await readLineTextContent(page);
@@ -148,7 +139,6 @@ test.describe("AFTERSIGN Io job-accepted sibling paragraph (played)", () => {
         "selectIoJobOffers(completed) must include the night-transfer offer",
       );
     }
-    const nightTransferLabel = loopedOffer.label;
     await nightTransferOffer.click();
 
     await expect(acceptedLine).toHaveCount(1);
@@ -156,7 +146,6 @@ test.describe("AFTERSIGN Io job-accepted sibling paragraph (played)", () => {
       "data-aftersign-job-take-ack",
       "job-night-transfer",
     );
-    expect(nightTransferLabel).toBeTruthy();
     const expectedLoopedText = aftersignJobAcceptedLine("job-night-transfer");
     await expect(acceptedLine).toHaveText(expectedLoopedText);
 
