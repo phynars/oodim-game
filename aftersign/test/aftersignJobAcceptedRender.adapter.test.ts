@@ -6,7 +6,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../../../aftersign/src/ioServedDialogue.js", () => {
+vi.mock("../src/ioServedDialogue.js", () => {
   const jobAcceptedAcknowledgement = (jobId: unknown) =>
     `adapter-sentinel:${String(jobId)}`;
   return {
@@ -19,8 +19,8 @@ import {
   JOB_TAKE_ACK_LINE_DATA_ATTR,
   JOB_TAKE_ACK_LINE_ID,
   renderJobAcceptedAcknowledgement,
-} from "./aftersignJobAcceptedRender.ts";
-import { AFTERSIGN_JOB_ACCEPTED_JOB_IDS } from "../../../../aftersign/src/ioLoopCopy.js";
+} from "../../apps/web/src/aftersign/aftersignJobAcceptedRender.ts";
+import { AFTERSIGN_JOB_ACCEPTED_JOB_IDS } from "../src/ioLoopCopy.js";
 
 describe("aftersignJobAcceptedRender resolves copy through servedIoDialogue", () => {
   beforeEach(() => {
