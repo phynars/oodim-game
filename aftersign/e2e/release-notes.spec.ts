@@ -6,6 +6,23 @@ function overlaps(a: Box, b: Box): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
 
+async function meanBrightness(page: Page, screenshot: Buffer): Promise<number> {
+  return page.evaluate(async (base64) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${base64}`;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const data = context.getImageData(0, 0, image.width, image.height).data;
+    let total = 0;
+    for (let index = 0; index < data.length; index += 4) total += Math.max(data[index], data[index + 1], data[index + 2]);
+    return total / (data.length / 4);
+  }, screenshot.toString("base64"));
+}
+
 async function openAndCloseReleaseNotes(page: Page, trigger: Locator, close: "escape" | "button") {
   // A real tap: Playwright's actionability check fails if another layer
   // (e.g. #startScreen) covers the trigger's hit point.
@@ -51,6 +68,14 @@ test.describe("AFTERSIGN release notes (#3399)", () => {
     await expect(startButton).toBeVisible();
     await expect(trigger).toBeVisible();
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+    const uncoveredStartScreen = { x: 0, y: 100, width: 390, height: 80 };
+    const before = await meanBrightness(page, await page.screenshot({ clip: uncoveredStartScreen }));
+
+    await trigger.click();
+    const after = await meanBrightness(page, await page.screenshot({ clip: uncoveredStartScreen }));
+    expect(after, "the release-notes backdrop must hide the first-screen content outside its card").toBeLessThan(before * 0.25);
+    await page.getByRole("button", { name: "Close release notes" }).click();
 
     await openAndCloseReleaseNotes(page, trigger, "button");
     await expect(startScreen).toBeVisible();

@@ -1335,7 +1335,8 @@
         display: grid;
         place-items: center;
         padding: 24px;
-        background: rgba(0, 0, 0, 0.72);
+        /* Keep the game screen from reading through the modal at phone size. */
+        background: rgba(0, 0, 0, 0.96);
       }
 
       .release-notes-panel[hidden] { display: none; }
