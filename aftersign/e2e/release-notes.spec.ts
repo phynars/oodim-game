@@ -198,6 +198,9 @@ test.describe("AFTERSIGN release notes (#3399)", () => {
       if (other) expect(overlaps(triggerBox as Box, other), `release-notes trigger overlaps ${selector}`).toBe(false);
     }
 
+    // The served build fills this readout after the trigger becomes visible.
+    // Capture the settled beat so this checks that the dialog does not mutate it.
+    await expect(readout).toContainText("packet sealed");
     const initialBeat = await readout.textContent();
     await openAndCloseReleaseNotes(page, trigger, "escape");
     await expect(readout).toHaveText(initialBeat ?? "");
