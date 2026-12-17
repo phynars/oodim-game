@@ -3,8 +3,8 @@
 // `packet-offered` beat.
 //
 // SCOPE — what this module owns:
-//   • It resolves acceptance copy through `aftersignJobAcceptedLine` from
-//     `aftersign/src/ioLoopCopy.js`, then stamps it into a NEW sibling paragraph
+//   • It resolves acceptance copy through `servedIoDialogue` from
+//     `aftersign/src/ioServedDialogue.js`, then stamps it into a NEW sibling paragraph
 //     `<p id="jobTakeAckLine">` that lives RIGHT AFTER the served
 //     page's `#line` paragraph. This preserves the invariant that
 //     `#line` textContent is owned by the beat dialogue table in
@@ -21,7 +21,7 @@
 // clears the transient paragraph when the beat ends or state is
 // reset/restored — same shape as `stampIoSecondPacketPointer`.
 
-import { aftersignJobAcceptedLine } from "../../../../aftersign/src/ioLoopCopy.js";
+import { servedIoDialogue } from "../../../../aftersign/src/ioServedDialogue.js";
 
 const ACK_ID = "jobTakeAckLine";
 const ACK_DATA_ATTR = "data-aftersign-job-take-ack";
@@ -56,7 +56,7 @@ interface HTMLElementLike extends NodeLike {
  * paragraph on first call and updates it on subsequent calls.
  *
  * The copy resolver is deliberately internal: callers provide only the selected
- * job ID, so this presentation slice cannot bypass `ioLoopCopy.js`.
+ * job ID, so this presentation slice cannot bypass `ioServedDialogue.js`.
  *
  * Returns the paragraph element (or null if `#line` is not present,
  * which is only possible in a stripped test fixture — the served
@@ -74,7 +74,7 @@ export function renderJobAcceptedAcknowledgement(
   const lineEl = d.getElementById(LINE_ID);
   if (!lineEl || !lineEl.parentNode) return null;
 
-  const line = aftersignJobAcceptedLine(jobId);
+  const line = servedIoDialogue.jobAcceptedAcknowledgement(jobId);
   let ack = d.getElementById(ACK_ID) as HTMLElement | null;
   if (!ack) {
     ack = d.createElement("p") as unknown as HTMLElement;

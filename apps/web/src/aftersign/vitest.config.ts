@@ -69,6 +69,8 @@ export default defineConfig({
       "aftersign/src/runtime/returnSurfaceSwipeGuard.test.js",
       // #2910 — runs tsc over aftersign/tsconfig.apps-web.json inside vitest
       "aftersign/test/appsWebTypecheck.test.ts",
+      // #3524 — accepted-job ack renders through the servedIoDialogue adapter
+      "aftersign/test/aftersignJobAcceptedRender.adapter.test.ts",
     ],
   },
 });
