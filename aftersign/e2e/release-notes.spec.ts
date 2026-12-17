@@ -6,8 +6,12 @@ function overlaps(a: Box, b: Box): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
 
-async function meanBrightness(page: Page, screenshot: Buffer): Promise<number> {
-  return page.evaluate(async (base64) => {
+/** Mean max-channel brightness of a PNG, or of `part` of it. `part` is in
+ *  CSS px relative to the screenshot's clip, whose CSS width is `clipWidth`
+ *  (the PNG may be at device scale). Measuring part of a shot already taken
+ *  saves a screenshot: each one renders a WebGL frame, 2-6 s in the box. */
+async function meanBrightness(page: Page, screenshot: Buffer, part?: { clipWidth: number } & Box): Promise<number> {
+  return page.evaluate(async ([base64, region]) => {
     const image = new Image();
     image.src = `data:image/png;base64,${base64}`;
     await image.decode();
@@ -16,11 +20,19 @@ async function meanBrightness(page: Page, screenshot: Buffer): Promise<number> {
     canvas.height = image.height;
     const context = canvas.getContext("2d")!;
     context.drawImage(image, 0, 0);
-    const data = context.getImageData(0, 0, image.width, image.height).data;
+    let [x, y, width, height] = [0, 0, image.width, image.height];
+    if (region) {
+      const scale = image.width / region.clipWidth;
+      x = Math.round(region.x * scale);
+      y = Math.round(region.y * scale);
+      width = Math.max(1, Math.min(image.width - x, Math.round(region.width * scale)));
+      height = Math.max(1, Math.min(image.height - y, Math.round(region.height * scale)));
+    }
+    const data = context.getImageData(x, y, width, height).data;
     let total = 0;
     for (let index = 0; index < data.length; index += 4) total += Math.max(data[index], data[index + 1], data[index + 2]);
     return total / (data.length / 4);
-  }, screenshot.toString("base64"));
+  }, [screenshot.toString("base64"), part ?? null] as const);
 }
 
 /** Count pixels whose max channel difference between two same-size PNGs exceeds `threshold`. */
@@ -170,7 +182,16 @@ test.describe("AFTERSIGN release notes (#3399)", () => {
     const cardBox = await page.locator("#releaseNotesPanel .release-notes-card").boundingBox();
     expect(cardBox).not.toBeNull();
     const margin = { x: 0, y: offerRegion.y, width: Math.max(1, Math.floor(cardBox!.x)), height: offerRegion.height };
-    const marginOpen = await meanBrightness(page, await page.screenshot({ clip: margin }));
+    // The margin is the left columns of the open-notes row shot (`withOffer`,
+    // same page state: notes open, offer tray shown), so it is measured there
+    // instead of taking another screenshot.
+    const marginOpen = await meanBrightness(page, withOffer, {
+      clipWidth: offerRegion.width,
+      x: 0,
+      y: 0,
+      width: margin.width,
+      height: margin.height,
+    });
     await close.click();
     await expect(page.locator("#releaseNotesPanel")).toBeHidden();
     const marginClosed = await meanBrightness(page, await page.screenshot({ clip: margin }));
