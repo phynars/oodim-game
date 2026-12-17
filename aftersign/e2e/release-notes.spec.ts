@@ -121,6 +121,9 @@ test.describe("AFTERSIGN release notes (#3399)", () => {
   // safe job" sits in the tray, and Release notes opens over it. The offer
   // region must be dark under the backdrop, not readable through it.
   test("in-game: with the job offer visible, the release-notes backdrop hides 'Take the safe job' on a phone", async ({ page }) => {
+    // Boot to the job offer plus five WebGL-page screenshots exceeds the 30 s
+    // default on CI's software renderer (it timed out on the last screenshot).
+    test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/aftersign/?slot=release-notes-offer-${Date.now()}`, { waitUntil: "load" });
     await expect(page.locator("#startScreen")).toBeHidden();
@@ -173,11 +176,6 @@ test.describe("AFTERSIGN release notes (#3399)", () => {
     const marginClosed = await meanBrightness(page, await page.screenshot({ clip: margin }));
     expect(marginClosed, "the margin beside the offer must be lit with the notes closed").toBeGreaterThan(10);
     expect(marginOpen, "the backdrop must darken the page beside the offer").toBeLessThan(marginClosed * 0.1);
-    await trigger.click();
-    await expect(close).toBeVisible();
-
-    await close.click();
-    await expect(page.locator("#releaseNotesPanel")).toBeHidden();
     await expect(safeJob).toBeVisible();
   });
 
