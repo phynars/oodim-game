@@ -79,4 +79,40 @@ test.describe("job-step progress hierarchy", () => {
     await expect(page.locator('[data-beat-id="packet-offered"]')).toBeVisible();
     await expect(page.locator("#offeredJobs")).toBeVisible();
   });
+
+  test("resets the page before the second delivery's Io return question (#3526)", async ({ page }) => {
+    const slot = `issue-3526-${Date.now()}`;
+    await page.goto(`/aftersign/?slot=${slot}`, { waitUntil: "load" });
+    const tap = (selector: string) => tapVisible(page, selector);
+
+    await tap('#job-offer-job-safe-delivery');
+    await tap("#packetButton");
+    await tap('button[data-aftersign-tap-choice="take-the-long-way"]');
+    await tap("#acknowledgeRouteButton");
+    await tap("#deliverButton");
+    await returnToIoAfterDelivery(page);
+    await tap("#acknowledgeRouteButton");
+    await tap("#deliverButton");
+    await expect(page.locator('[data-beat-id="io-next-job"]')).toBeVisible();
+
+    // Saint Orra's visible opener scrolls the phone page. Keep that offset
+    // while choosing the next job; the following return must be a new screen.
+    await tap("#openVigilChoiceButton");
+    await tap("#meetOrraButton");
+    await page.mouse.wheel(0, 600);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+
+    await tap("#deliverButton");
+    await expect(page.locator('[data-beat-id="packet-offered"]')).toBeVisible();
+    await tap('#offeredJobs button[data-offered-job-id="job-night-transfer"]');
+    await tap("#packetButton");
+    await tap("#acknowledgeRouteButton");
+    await tap("#deliverButton");
+    await returnToIoAfterDelivery(page);
+
+    const returnQuestion = page.locator("#routeChoice");
+    await expect(returnQuestion).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expect(returnQuestion).toBeInViewport({ ratio: 1 });
+  });
 });
