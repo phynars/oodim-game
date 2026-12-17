@@ -2770,7 +2770,15 @@ const { renderMaudBellArchiveEntry, renderSaintOrraEndingRecall, renderTerminalE
     setOfferTrayVisibility,
   });
 
+let lastRenderedBeat = null;
+
 const renderText = () => {
+  const enteringIoReturn = state.scene.beat === "io-return-recognition" && lastRenderedBeat !== state.scene.beat;
+  lastRenderedBeat = state.scene.beat;
+  // A delivery can begin below the fold after the player reads the job board.
+  // Returning to Io is a new screen, so do not retain that board's page offset
+  // and hide the return question beneath the fixed release-notes and music controls.
+  if (enteringIoReturn) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   dialogueController.render({
     beat: state.scene.beat,
     speakerName: orraHasDialogueFloor ? "Saint Orra" : "Io",
