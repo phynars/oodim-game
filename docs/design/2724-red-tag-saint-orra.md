@@ -52,13 +52,13 @@ Every test taps the served page at a 390×844 viewport. No test sets `state` dir
 | AC-2 | Took-at-once line. Shipped, passing on main | same as AC-1 |
 | AC-3 | Asked-first line. Shipped, passing on main | same as AC-1 |
 | AC-4 | Reload keeps the tap. Shipped, passing on main (fresh-context reload) | `episode-one-ending-served.spec.ts:322-364` |
-| AC-5 | Neutral fallback. **Gap.** The code branch exists (`main.js:2519`), but the cited specs assert only the two tapped branches. | New case in `episode-one-ending-served.spec.ts`. Reach the ending without a first tap, through the existing visible reset path. Carry the tag. Assert "You brought the red tag to my door. I remember the courier." Assert that the recall contains neither "at once" nor "asked what changed". |
+| AC-5 | Neutral fallback. Shipped, passing on main (merged #2780) | `episode-one-ending-served.spec.ts:604-622` ("speaks the neutral courier line when the player never made a first tap"). It skips both first taps (`runToEnding(page, "sealed", false)`), carries the tag, asserts the neutral line, and excludes "at once" / "asked what changed". |
 
-No row claims that a test fails on main. AC-1 to AC-4 already pass. AC-5 is a new coverage check on code that has already shipped, so it should pass on main as soon as it is written. Its value is regression protection.
+No row claims that a test fails on main. AC-1 to AC-5 all pass on main. The AC-5 case is regression protection for code that had already shipped.
 
-## Open question
+## Open question (resolved)
 
-- Can the player reach Saint Orra on the served page with `redTagFirstTap === null`? If the first-tap choice is mandatory before the ending, the neutral branch can only be hit through a legacy slot that lacks the field (hydrate keeps it `null`, `main.js:1230-1233`). In that case AC-5 must be driven by loading such a slot through the visible slot UI, not by setting `state`.
+- Can the player reach Saint Orra on the served page with `redTagFirstTap === null`? Yes. The first-tap choice is optional: a player who skips both first-tap buttons still sees the carry control on the ending card. That is how the AC-5 case above reaches the neutral branch with visible taps only, with no legacy slot needed.
 
 ## Risks
 
