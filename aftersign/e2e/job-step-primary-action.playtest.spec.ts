@@ -108,7 +108,21 @@ test.describe("job-step progress hierarchy", () => {
     await tap("#packetButton");
     await tap("#acknowledgeRouteButton");
     await tap("#deliverButton");
-    await returnToIoAfterDelivery(page);
+    await expect(page.locator('[data-beat-id="packet-delivered"]')).toBeVisible();
+    // The player swipes down to reach Return to Io, so the return always
+    // starts from a page offset (left to timing, the base run was flaky).
+    const returnToIo = page
+      .locator('button[data-choice-id="return-to-io"]:not([disabled])')
+      .filter({ hasText: "Return to Io" });
+    await expect(returnToIo).toBeVisible();
+    // The card can still be settling when the first swipe lands; swipe again
+    // until the page has actually moved.
+    await expect(async () => {
+      await page.mouse.wheel(0, 2000);
+      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    }).toPass({ timeout: 15_000 });
+    await returnToIo.tap();
+    await expect(page.locator('[data-beat-id="io-return-recognition"]')).toBeVisible();
 
     const returnQuestion = page.locator("#routeChoice");
     await expect(returnQuestion).toBeVisible();
