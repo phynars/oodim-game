@@ -30,6 +30,11 @@
  *  @property {string} label
  */
 
+import {
+  AFTERSIGN_JOB_IDS,
+  hasExactAftersignJobKeys,
+} from "./src/jobRegistry.js";
+
 // The visible offer still comes from `IoJobOffer`. These short labels are
 // exposed to assistive technology, where the choice needs its own stake.
 const MLOOP_JOB_COPY_BY_ID = Object.freeze({
@@ -60,6 +65,10 @@ const MLOOP_JOB_COPY_BY_ID = Object.freeze({
   "job-redemption-route": Object.freeze({
     id: "job-redemption-route",
     label: "Pay it back",
+  }),
+  "job-wax-debt-repair": Object.freeze({
+    id: "job-wax-debt-repair",
+    label: "Mend the wax debt",
   }),
 });
 
@@ -111,6 +120,12 @@ const MLOOP_ACTION_TABLE_BY_ID = Object.freeze({
     returning: { id: "mloop-redemption-route-take-again", label: "Pay it back again" },
     "deep-recall": { id: "mloop-redemption-route-take-again", label: "Pay it back again" },
   }),
+  "job-wax-debt-repair": Object.freeze({
+    default: { id: "mloop-wax-debt-repair-take", label: "Mend the wax debt" },
+    fresh: { id: "mloop-wax-debt-repair-take", label: "Mend the wax debt" },
+    returning: { id: "mloop-wax-debt-repair-take-again", label: "Mend the wax debt" },
+    "deep-recall": { id: "mloop-wax-debt-repair-take-again", label: "Mend the wax debt" },
+  }),
 });
 
 const DEFAULT_ACTION = Object.freeze({
@@ -160,4 +175,11 @@ export function getMloopAvailableAction(jobId, mloopMemory) {
   return { id: row.id, memoryGate: gate, label: row.label };
 }
 
-export const MLOOP_JOB_COPY_IDS = Object.freeze(Object.keys(MLOOP_JOB_COPY_BY_ID));
+export const MLOOP_JOB_COPY_IDS = AFTERSIGN_JOB_IDS;
+
+export const mloopJobCopyIsComplete =
+  hasExactAftersignJobKeys(MLOOP_JOB_COPY_BY_ID) &&
+  hasExactAftersignJobKeys(MLOOP_ACTION_TABLE_BY_ID) &&
+  AFTERSIGN_JOB_IDS.every((jobId) =>
+    MLOOP_JOB_COPY_BY_ID[jobId] && MLOOP_ACTION_TABLE_BY_ID[jobId],
+  );

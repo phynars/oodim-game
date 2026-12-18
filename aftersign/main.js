@@ -648,6 +648,7 @@ import { selectIoJobOffers } from "../packages/aftersign/src/computeOfferedJobs"
 // `offeredJobsMemoryFromIoMemory(` — the ONE call site the
 // consumer test also drives).
 import { offeredJobsMemoryFromIoMemory } from "./src/offeredJobsMemoryFromIoMemory.js";
+import { deliveryForAftersignJob } from "./src/jobRegistry.js";
 import { servedMloopDivergenceKey } from "./mloop-served-divergence.js";
 // #1568 — element-level M-LOOP fingerprint stamped on the offer button
 // the player actually taps. `fingerprintJobOfferAction` is the same
@@ -3890,12 +3891,7 @@ const renderText = () => {
             // chosen errand replaces it, so the packet and its delivery
             // line name the job the player actually took.
             if (state.delivery?.id === "red-tag" && state.player.redTagAccepted !== true) {
-              const deliveryByOfferId = {
-                "job-low-risk-errand": { id: "ledger", label: "Ledger" },
-                "job-night-transfer": { id: "night-transfer", label: "Night transfer" },
-                "job-signed-receipt": { id: "signed-receipt", label: "Signed receipt" },
-              };
-              const selectedDelivery = deliveryByOfferId[offer.id] ?? {
+              const selectedDelivery = deliveryForAftersignJob(offer.id) ?? {
                 id: "blue-packet",
                 label: "Blue packet",
               };
