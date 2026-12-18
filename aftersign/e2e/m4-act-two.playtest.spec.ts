@@ -163,6 +163,15 @@ test.describe("M4 phone Act II playtest (#2705)", () => {
     await expect(ending).toContainText("The Bell Archive path is closed on this run.");
     await expect(ending).toContainText("Replay Episode 1 to carry the name there.");
     await expect(page.locator("#saintOrraReturnNeed")).toHaveCount(0);
+    // #3534: terminal status is part of the rendered card's identity, so the
+    // tapped terminal card is one card stamped terminal, not a reused
+    // non-terminal vigil card.
+    const card = ending.locator(".episode-one-ending");
+    await expect(card).toHaveCount(1);
+    await expect(card).toHaveAttribute("data-ending-terminal", "true");
+    await expect(card.locator(".episode-one-ending__terminal")).toHaveText(
+      "The Bell Archive path is closed on this run. Replay Episode 1 to carry the name there.",
+    );
   });
 
   // #2804 directed variant: second delivery WITHOUT "Take the second
