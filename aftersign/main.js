@@ -1044,15 +1044,11 @@ openVigilChoiceButton?.addEventListener("click", () => {
   openVigilChoiceButton.hidden = true;
   vigilChoiceCue.hidden = false;
   vigilActionButtons?.forEach((button) => { button.hidden = false; });
-  // #3500: the expanded tray is taller than its opener. Bottom-pinning it
-  // left Io's line straddling the fixed top controls on a 390x844 phone, its
-  // top rows cut off. Start the tray just below those controls instead.
-  // Anchor on the live control just above the tray (View next jobs) so it
-  // stays tappable too instead of sliding under the top controls.
-  const above = document.querySelector("#deliverButton");
-  const anchor = above instanceof HTMLElement && !above.hidden && above.getClientRects().length
-    && !above.disabled && vigilChoice.parentElement?.contains(above) ? above : vigilChoice;
-  scrollDialogueToNewestSection(anchor, { alignStart: true, clearTopChrome: true });
+  // The tray supersedes the old Io dialogue on this player-selected ending
+  // path. Starting it at the top prevents that dialogue from sharing the
+  // phone viewport with the vigil choices.
+  window.scrollTo({ top: 0, left: window.scrollX });
+  scrollDialogueToNewestSection(vigilChoice, { alignStart: true, clearTopChrome: true });
 });
 const deliverButton = document.querySelector("#deliverButton");
 const soundButton = document.querySelector("#soundButton");
