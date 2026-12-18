@@ -104,6 +104,11 @@ test.describe("job-step progress hierarchy", () => {
 
     // What the player sees next must match the label: the intermediate vigil
     // card, no terminal "End of Episode 1", and the next step on the road.
+    // main.js light-vigil calls renderEpisodeOneEnding() with no `terminal`,
+    // so src/episodeOneEnding.js stamps data-ending-terminal="false" and the
+    // "Saint Orra's vigil" title; terminalEndingRenderer.js then offers
+    // "Carry the red tag to Saint Orra". If light-vigil ever becomes a real
+    // terminal ending, this test fails and the label must change back.
     const card = page.locator("#episodeOneEnding .episode-one-ending");
     await expect(card).toBeVisible();
     await expect(card).toHaveAttribute("data-ending-terminal", "false");
