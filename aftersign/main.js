@@ -1062,6 +1062,17 @@ const cancelResetButton = document.querySelector("#cancelResetButton");
 const movePad = document.querySelector("#movePad");
 const movePadKnob = document.querySelector("#movePadKnob");
 const impactBurstOverlay = document.querySelector("#recognitionImpactBurst");
+// #2986: created before boot awaits /player-memory so the orchestrator's
+// early #soundButton listener buffers a tap landing in that window.
+// Getters are only called after wireSoundButton(), once boot has finished.
+const presentationOrchestrator = createPresentationOrchestrator({
+  document,
+  window,
+  impactBurstOverlay,
+  soundButton,
+  getAudioController: () => getAudioController(),
+  getMusicState: () => state._runtime.audio,
+});
 // Target-loss FEEL wire (#1723): single DOM-write funnel driven by the
 // packet-intent active edge. On active→inactive the aim reticle snaps
 // to its neutral transform in the SAME frame (no residue) and the
@@ -1738,16 +1749,6 @@ const setTextContentIfChanged = (node, value) => {
 };
 
 let audioController;
-let presentationOrchestrator;
-presentationOrchestrator = createPresentationOrchestrator({
-  document,
-  window,
-  impactBurstOverlay,
-  soundButton,
-  getAudioController: () => getAudioController(),
-  getMusicState: () => state._runtime.audio,
-});
-
 const getAudioController = () => {
   audioController ??= createAftersignAudioController({
     state,
