@@ -343,6 +343,15 @@ async function runToEnding(
     ).toBeVisible({ timeout: WAIT_MS });
   }
 
+  // Record where the player saw the next-job control before the vigil tray
+  // opened: opening it (#3537) scrolls that control up under the fixed top
+  // controls, where a tap would hit Release notes instead.
+  const oldNextJobBox = await page.locator("#deliverButton").boundingBox();
+  expect(oldNextJobBox).not.toBeNull();
+  if (!oldNextJobBox) {
+    throw new Error("Deliver next packet must have a phone-tappable location before the ending");
+  }
+
   await expectVigilChoicesReachableOnPhone(page);
 
   // Vigil tap. Since #2577 the vigil tray is visible at `io-next-job`
@@ -356,11 +365,6 @@ async function runToEnding(
   // tap would hit, so no runtime branch is bypassed. This is
   // the step that stamps `state.story.endingId` and renders
   // the ending card.
-  const oldNextJobBox = await page.locator("#deliverButton").boundingBox();
-  expect(oldNextJobBox).not.toBeNull();
-  if (!oldNextJobBox) {
-    throw new Error("Deliver next packet must have a phone-tappable location before the ending");
-  }
   const vigilControl = page.locator(`button[data-choice-id="${vigilChoice}"]:not([disabled])`);
   await expect(vigilControl, "the visible vigil control must accept the player's tap").toBeVisible({
     timeout: WAIT_MS,

@@ -1047,13 +1047,11 @@ openVigilChoiceButton?.addEventListener("click", () => {
   vigilActionButtons?.forEach((button) => { button.hidden = false; });
   // #3500: the expanded tray is taller than its opener. Bottom-pinning it
   // left Io's line straddling the fixed top controls on a 390x844 phone, its
-  // top rows cut off. Start the tray just below those controls instead.
-  // Anchor on the live control just above the tray (View next jobs) so it
-  // stays tappable too instead of sliding under the top controls.
-  const above = document.querySelector("#deliverButton");
-  const anchor = above instanceof HTMLElement && !above.hidden && above.getClientRects().length
-    && !above.disabled && vigilChoice.parentElement?.contains(above) ? above : vigilChoice;
-  scrollDialogueToNewestSection(anchor, { alignStart: true, clearTopChrome: true });
+  // top rows cut off, so the tray starts just below those controls.
+  // #3537: pin the tray itself, not the control above it. Anchoring on
+  // View next jobs left Io's older return controls half-visible under the
+  // top controls; the vigil tray supersedes that dialogue on this path.
+  scrollDialogueToNewestSection(vigilChoice, { alignStart: true, clearTopChrome: true });
 });
 const deliverButton = document.querySelector("#deliverButton");
 const soundButton = document.querySelector("#soundButton");
