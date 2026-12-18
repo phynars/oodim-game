@@ -4931,10 +4931,12 @@ const choose = async (choiceId) => {
     // aftersign/e2e/orra-served-recognition.spec.ts can prove Orra
     // recognized the vigil action by REFERENCE (not by English text).
     state.npcs.orra.lastLineMemoryRefs = [state.npcs.orra.lastLineId];
-    // Both visible vigil choices complete the episode. Lighting the vigil is
-    // the player's visible acceptance of Orra's red tag, while sparing it
-    // commits the distinct mercy ending. The canonical forceSave() below
-    // persists either outcome with the ending.
+    // Both visible vigil choices commit a vigil outcome (story.endingId), but
+    // the rendered card is the non-terminal "Saint Orra's vigil" card: play
+    // continues through the red tag, the Bell Archive and the Unlit Door
+    // before "End of Episode 1" (#3545). Lighting the vigil is the player's
+    // visible acceptance of Orra's red tag, while sparing it commits the
+    // distinct mercy outcome. The canonical forceSave() below persists either.
     if (choiceId === "light-vigil") {
       state.player.redTagAccepted = true;
     }

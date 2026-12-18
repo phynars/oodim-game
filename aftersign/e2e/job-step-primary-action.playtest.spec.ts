@@ -82,6 +82,40 @@ test.describe("job-step progress hierarchy", () => {
     await expect(page.locator("#offeredJobs")).toBeVisible();
   });
 
+  test("Light the vigil continues the story instead of ending Episode 1 (#3545)", async ({ page }) => {
+    const slot = `issue-3545-${Date.now()}`;
+    await page.goto(`/aftersign/?slot=${slot}`, { waitUntil: "load" });
+    const tap = (selector: string) => tapVisible(page, selector);
+
+    await tap('#job-offer-job-safe-delivery');
+    await tap("#packetButton");
+    await tap('button[data-aftersign-tap-choice="take-the-long-way"]');
+    await tap("#acknowledgeRouteButton");
+    await tap("#deliverButton");
+    await returnToIoAfterDelivery(page);
+    await tap("#acknowledgeRouteButton");
+    await tap("#deliverButton");
+    await expect(page.locator('[data-beat-id="io-next-job"]')).toBeVisible();
+
+    await tap("#openVigilChoiceButton");
+    const light = page.locator("#lightVigilButton");
+    await expect(light).toContainText("continue to the Unlit Door");
+    await light.tap();
+
+    // What the player sees next must match the label: the intermediate vigil
+    // card, no terminal "End of Episode 1", and the next step on the road.
+    const card = page.locator("#episodeOneEnding .episode-one-ending");
+    await expect(card).toBeVisible();
+    await expect(card).toHaveAttribute("data-ending-terminal", "false");
+    await expect(card).toContainText("Saint Orra's vigil");
+    await expect(page.locator("#episodeOneEnding")).not.toContainText("End of Episode 1");
+    const carryRedTag = page.locator(
+      'button[data-choice-id="carry-red-tag-to-saint-orra"]:not([disabled])',
+    );
+    await expect(carryRedTag).toBeVisible();
+    await expect(carryRedTag).toHaveText("Carry the red tag to Saint Orra");
+  });
+
   test("resets the page before the second delivery's Io return question (#3526)", async ({ page }) => {
     const slot = `issue-3526-${Date.now()}`;
     await page.goto(`/aftersign/?slot=${slot}`, { waitUntil: "load" });
