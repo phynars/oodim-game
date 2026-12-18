@@ -36,6 +36,21 @@ describe("Aftersign served surface contract", () => {
     expect(html).toContain('<script type="module" src="./main.js"></script>');
   });
 
+  it("routes presentation wiring through the injected presentation orchestrator", () => {
+    const main = readServedAftersignFile("main.js");
+    const orchestrator = readServedAftersignFile("orchestrators/presentation-orchestrator.js");
+
+    expect(main).toContain('from "./orchestrators/presentation-orchestrator.js"');
+    expect(main).toContain("createPresentationOrchestrator({");
+    expect(main).toContain("presentationOrchestrator.syncImpactBurstDom(impactBurstParticles)");
+    expect(main).toContain("presentationOrchestrator.observeHudClearance()");
+    expect(main).toContain("presentationOrchestrator.wireSoundButton()");
+    expect(orchestrator).toContain("export const createPresentationOrchestrator");
+    expect(orchestrator).toContain("syncImpactBurstDom");
+    expect(orchestrator).toContain("syncMusicButton");
+    expect(orchestrator).toContain("observeHudClearance");
+  });
+
   it("routes job-board wiring through the injected job orchestrator", () => {
     const main = readServedAftersignFile("main.js");
     const orchestrator = readServedAftersignFile("orchestrators/job-orchestrator.js");

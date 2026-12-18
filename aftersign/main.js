@@ -11,6 +11,7 @@ import "./releaseNotes.js";
 import { createKioskScene } from "./src/kioskScene.js";
 import { createSceneOrchestrator } from "./orchestrators/scene-orchestrator.js";
 import { createJobOrchestrator } from "./orchestrators/job-orchestrator.js";
+import { createPresentationOrchestrator } from "./orchestrators/presentation-orchestrator.js";
 import { resolveIoDialogue } from "./src/ioDialogueResolver.js";
 import { selectDialogueBranch } from "./src/dialogueSelection.js";
 import { EPISODE_TWO_JOBS } from "./src/episodeTwoJobs.js";
@@ -1056,21 +1057,22 @@ openVigilChoiceButton?.addEventListener("click", () => {
 });
 const deliverButton = document.querySelector("#deliverButton");
 const soundButton = document.querySelector("#soundButton");
-// #2986: the sound control is visible before boot finishes awaiting
-// /player-memory, but its real handler is wired much later in this module.
-// Listen from here and buffer a tap that lands in that window, so a slow
-// deployed endpoint can't swallow the visitor's first sound tap.
-let soundButtonHandler = null;
-let soundButtonPendingClick = false;
-soundButton?.addEventListener("click", () => {
-  if (soundButtonHandler) soundButtonHandler();
-  else soundButtonPendingClick = true;
-});
 const resetButton = document.querySelector("#resetButton");
 const cancelResetButton = document.querySelector("#cancelResetButton");
 const movePad = document.querySelector("#movePad");
 const movePadKnob = document.querySelector("#movePadKnob");
 const impactBurstOverlay = document.querySelector("#recognitionImpactBurst");
+// #2986: created before boot awaits /player-memory so the orchestrator's
+// early #soundButton listener buffers a tap landing in that window.
+// Getters are only called after wireSoundButton(), once boot has finished.
+const presentationOrchestrator = createPresentationOrchestrator({
+  document,
+  window,
+  impactBurstOverlay,
+  soundButton,
+  getAudioController: () => getAudioController(),
+  getMusicState: () => state._runtime.audio,
+});
 // Target-loss FEEL wire (#1723): single DOM-write funnel driven by the
 // packet-intent active edge. On active→inactive the aim reticle snaps
 // to its neutral transform in the SAME frame (no residue) and the
@@ -1747,14 +1749,6 @@ const setTextContentIfChanged = (node, value) => {
 };
 
 let audioController;
-const syncMusicButton = ({ started, muted }) => {
-  if (!soundButton) return;
-  const label = started
-    ? (muted ? "Unmute music" : "Mute music")
-    : "Enable music";
-  soundButton.textContent = label;
-  soundButton.setAttribute("aria-label", label);
-};
 const getAudioController = () => {
   audioController ??= createAftersignAudioController({
     state,
@@ -1762,7 +1756,7 @@ const getAudioController = () => {
     publishState,
     confirmFeedback: CONFIRM_FEEDBACK,
     jobOfferConfirmAudio: JOB_OFFER_CONFIRM_AUDIO,
-    onMusicStateChange: syncMusicButton,
+    onMusicStateChange: (musicState) => presentationOrchestrator.syncMusicButton(musicState),
     onMusicPreferenceChange: () => {
       // `forceSave` is initialized after the controller factory. Delay this
       // callback until the input event has completed that module setup.
@@ -6110,33 +6104,6 @@ const syncRecognitionDomFeedback = (nowMs) => {
   return recognitionDomFeedback;
 };
 
-// #1104: spawn one DOM primitive per particle emitted by the recognition
-  // envelope's impact-burst. Reconciles children to `particles.length` each
-  // frame — 14 nodes during the frame-4 burst window, 0 otherwise (and 0
-  // under reduced-motion, since the envelope returns an empty array).
-  // Anchored to `#recognitionImpactBurst`, positioned near the on-screen
-  // NPC-eye anchor by index.html CSS (top:34vh, left:50%). Kept as DOM
-  // (not canvas) so the io-recognition-return-visual-feel e2e can count
-  // primitives directly with querySelectorAll.
-  const syncImpactBurstDom = (particles) => {
-    if (!impactBurstOverlay) return;
-    const children = impactBurstOverlay.children;
-    while (children.length < particles.length) {
-      const node = document.createElement("div");
-      node.className = "impact-burst-particle";
-      impactBurstOverlay.appendChild(node);
-    }
-    while (children.length > particles.length) {
-      impactBurstOverlay.removeChild(children[children.length - 1]);
-    }
-    for (let i = 0; i < particles.length; i += 1) {
-      const p = particles[i];
-      const node = children[i];
-      node.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) scale(${p.scale})`;
-      node.style.opacity = String(p.alpha);
-    }
-  };
-
   // Analytical model of the camera pose the tick loop paints — same
 // formula as the tick body below, extracted so we can sample the peak
 // wobble at fixed millisecond intervals INSTEAD of relying on rAF
@@ -6450,7 +6417,7 @@ const resetSliceSave = async ({ coldRecognition = false, keepMusic = false } = {
   } else if (audioController) {
     audioController.resetMusic();
   } else {
-    syncMusicButton({ started: false, muted: false });
+    presentationOrchestrator.syncMusicButton({ started: false, muted: false });
     // The lazy audio controller publishes this once it exists; before the
     // first gesture, Start fresh still carries the player's mute.
     state._runtime.audio.interactionMuted = musicMutedBeforeReset;
@@ -6797,37 +6764,8 @@ mobileMovePadController = createMobileInputController({
 syncMobileMovePad();
 
 // Keep the move pad clear of the bottom .hud panel. The panel's height
-// varies per beat (dialogue lines + choice trays), it paints ABOVE the
-// pad, and its `.controls` re-enable pointer-events — so a panel tall
-// enough to reach the pad turns the pad into dead chrome: still
-// visible through the translucent panel, but every touch lands on the
-// controls instead (PR #1555: the offered-jobs route/risk copy grew
-// the panel past the pad's static 146px clearance on CI font metrics).
-// --aftersign-hud-height feeds the pad's `bottom: max(...)` in
-// index.html. borderBoxSize (not getBoundingClientRect) so the
-// confirm-shake translate on .hud can't jitter the measurement — the
-// observer only fires on real layout growth. Mid-drag safety: the pad
-// captures the pointer and snapshots its rect at pointerdown
-// (mobileMovePad.ts), so a beat change repositioning the pad does not
-// break an active drag.
-const hudPanelForClearance = document.querySelector(".hud");
-if (hudPanelForClearance && typeof ResizeObserver === "function") {
-  const applyHudClearance = (heightPx) => {
-    document.documentElement.style.setProperty(
-      "--aftersign-hud-height",
-      `${Math.ceil(heightPx)}px`,
-    );
-  };
-  applyHudClearance(hudPanelForClearance.offsetHeight);
-  new ResizeObserver((entries) => {
-    for (const entry of entries) {
-      const boxSize = entry.borderBoxSize?.[0];
-      applyHudClearance(
-        boxSize ? boxSize.blockSize : entry.target.offsetHeight,
-      );
-    }
-  }).observe(hudPanelForClearance);
-}
+// The presentation orchestrator keeps the mobile pad clear of dynamic HUD height.
+presentationOrchestrator.observeHudClearance();
 
 attachRuntimeInputAdapters({
   packetButton,
@@ -6872,19 +6810,7 @@ window.addEventListener("keyup", (event) => {
   pressedKeys.delete(event.code);
   syncKeyboardInput();
 });
-soundButtonHandler = () => {
-  const controller = getAudioController();
-  if (state._runtime.audio.musicStarted) {
-    void controller.toggleMusic();
-  } else {
-    void controller.enableMusic();
-  }
-};
-if (soundButtonPendingClick) {
-  soundButtonPendingClick = false;
-  soundButtonHandler();
-}
-// #soundButton is the single music control; syncMusicButton owns its label.
+presentationOrchestrator.wireSoundButton();
 let resetConfirmationPending = false;
 let resetConfirmationTimeout = null;
 const clearResetConfirmation = () => {
@@ -6996,7 +6922,7 @@ const tick = (now) => {
   if (memoryRecognitionBeatStartedAt !== null) framesDuringRecognitionBeat += 1;
   syncRecognitionDomFeedback(now);
   impactBurstParticles = recognitionMotion.impactBurst.particles;
-    syncImpactBurstDom(impactBurstParticles);
+  presentationOrchestrator.syncImpactBurstDom(impactBurstParticles);
   if (recognitionMotion.impactBurst.chirp.shouldTrigger) {
     const chirpKey = Math.round((now - memoryRecognitionBeatStartedAt) * 1000) / 1000;
     if (lastImpactBurstChirpAt !== chirpKey) {
