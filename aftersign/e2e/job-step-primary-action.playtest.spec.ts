@@ -48,12 +48,14 @@ test.describe("job-step progress hierarchy", () => {
     await expect(vigil.locator("button[data-choice-id]:visible")).toHaveCount(0);
     await opener.tap();
     await expect(vigil.locator("button[data-choice-id]:enabled:visible")).toHaveCount(3);
-    // Only the two vigil actions end Episode 1; meeting Orra is talk only
-    // (main.js meet-orra branch: no story.endingId change).
+    // Sparing the vigil ends Episode 1; lighting it continues to the Unlit
+    // Door; meeting Orra is talk only (main.js meet-orra branch: no
+    // story.endingId change).
     const meetOrra = vigil.locator("#meetOrraButton");
     await expect(meetOrra).toContainText("Episode 1 continues");
     await expect(meetOrra).not.toContainText("end Episode 1");
-    await expect(vigil.locator("#lightVigilButton")).toContainText("end Episode 1");
+    await expect(vigil.locator("#lightVigilButton")).toContainText("continue to the Unlit Door");
+    await expect(vigil.locator("#lightVigilButton")).not.toContainText("end Episode 1");
     await expect(vigil.locator("#spareVigilButton")).toContainText("end Episode 1");
     await expect(vigil.locator('[data-aftersign-choice-kind="primary"]')).toHaveCount(0);
 
@@ -78,6 +80,45 @@ test.describe("job-step progress hierarchy", () => {
     await primary.tap();
     await expect(page.locator('[data-beat-id="packet-offered"]')).toBeVisible();
     await expect(page.locator("#offeredJobs")).toBeVisible();
+  });
+
+  test("Light the vigil continues the story instead of ending Episode 1 (#3545)", async ({ page }) => {
+    const slot = `issue-3545-${Date.now()}`;
+    await page.goto(`/aftersign/?slot=${slot}`, { waitUntil: "load" });
+    const tap = (selector: string) => tapVisible(page, selector);
+
+    await tap('#job-offer-job-safe-delivery');
+    await tap("#packetButton");
+    await tap('button[data-aftersign-tap-choice="take-the-long-way"]');
+    await tap("#acknowledgeRouteButton");
+    await tap("#deliverButton");
+    await returnToIoAfterDelivery(page);
+    await tap("#acknowledgeRouteButton");
+    await tap("#deliverButton");
+    await expect(page.locator('[data-beat-id="io-next-job"]')).toBeVisible();
+
+    await tap("#openVigilChoiceButton");
+    const light = page.locator("#lightVigilButton");
+    await expect(light).toContainText("continue to the Unlit Door");
+    await light.tap();
+
+    // What the player sees next must match the label: the intermediate vigil
+    // card, no terminal "End of Episode 1", and the next step on the road.
+    // main.js light-vigil calls renderEpisodeOneEnding() with no `terminal`,
+    // so src/episodeOneEnding.js stamps data-ending-terminal="false" and the
+    // "Saint Orra's vigil" title; terminalEndingRenderer.js then offers
+    // "Carry the red tag to Saint Orra". If light-vigil ever becomes a real
+    // terminal ending, this test fails and the label must change back.
+    const card = page.locator("#episodeOneEnding .episode-one-ending");
+    await expect(card).toBeVisible();
+    await expect(card).toHaveAttribute("data-ending-terminal", "false");
+    await expect(card).toContainText("Saint Orra's vigil");
+    await expect(page.locator("#episodeOneEnding")).not.toContainText("End of Episode 1");
+    const carryRedTag = page.locator(
+      'button[data-choice-id="carry-red-tag-to-saint-orra"]:not([disabled])',
+    );
+    await expect(carryRedTag).toBeVisible();
+    await expect(carryRedTag).toHaveText("Carry the red tag to Saint Orra");
   });
 
   test("resets the page before the second delivery's Io return question (#3526)", async ({ page }) => {

@@ -437,7 +437,7 @@ test("asking what changed retires that button but keeps the red tag takeable (#2
   await expect(page.locator("#packetButton")).toHaveText("Keep the seal");
 });
 
-test("asking what changed then lighting the vigil visibly ends Episode 1 with the light on and red tag accepted (#3100)", async ({ page }) => {
+test("asking what changed then lighting the vigil shows the vigil card with the light on, red tag accepted, and the road onward (#3100, #3545)", async ({ page }) => {
   test.setTimeout(COLD_START_MS);
   await page.setViewportSize(PHONE_VIEWPORT);
   const id = `light-vigil-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -450,7 +450,7 @@ test("asking what changed then lighting the vigil visibly ends Episode 1 with th
   await page.locator("#openVigilChoiceButton").click();
   await expect(vigil).toBeVisible({ timeout: WAIT_MS });
   await expect(vigil).toHaveText(
-    "Light the vigil — end Episode 1; Orra remembers the light you kept",
+    "Light the vigil — continue to the Unlit Door; Orra remembers the light you kept",
   );
   await vigil.click();
   await waitForEndingPublished(page);
@@ -458,6 +458,19 @@ test("asking what changed then lighting the vigil visibly ends Episode 1 with th
   const endingCard = await readEndingCard(page);
   await expect(endingCard).toContainText("red tag for Saint Orra");
   await expect(endingCard).toContainText("South district light: lit");
+  // #3545: the label promises the story continues toward the Unlit Door, so
+  // what the player sees after the tap must be the intermediate vigil card
+  // (not a terminal "End of Episode 1") plus the next playable step.
+  const vigilCard = page.locator("#episodeOneEnding .episode-one-ending");
+  await expect(vigilCard).toHaveCount(1);
+  await expect(vigilCard).toHaveAttribute("data-ending-terminal", "false");
+  await expect(vigilCard).toContainText("Saint Orra's vigil");
+  await expect(page.locator("#episodeOneEnding")).not.toContainText("End of Episode 1");
+  const carryRedTag = page.locator(
+    'button[data-choice-id="carry-red-tag-to-saint-orra"]:not([disabled])',
+  );
+  await expect(carryRedTag).toBeVisible({ timeout: WAIT_MS });
+  await expect(carryRedTag).toHaveText("Carry the red tag to Saint Orra");
 
   const freshContext = await page.context().browser()!.newContext({
     viewport: PHONE_VIEWPORT,
