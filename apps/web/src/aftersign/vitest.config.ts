@@ -71,6 +71,8 @@ export default defineConfig({
       "aftersign/test/appsWebTypecheck.test.ts",
       // #3524 — accepted-job ack renders through the servedIoDialogue adapter
       "aftersign/test/aftersignJobAcceptedRender.adapter.test.ts",
+      // #3541 — episode + dialogue-scroll orchestrators extracted from main.js
+      "aftersign/test/aftersignEpisodeDialogueOrchestrators.test.ts",
     ],
   },
 });
