@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { servedIoDialogue } from "../src/ioServedDialogue.js";
 import { AFTERSIGN_JOB_ACCEPTED_JOB_IDS } from "../src/ioLoopCopy.js";
+import { deliveryForAftersignJob } from "../src/jobRegistry.js";
 import {
   selectIoJobOffers,
   type PlayerMemory,
@@ -102,6 +103,8 @@ async function tapOfferAndExpectAdapterAck(page: Page, jobId: string): Promise<v
   await expect(ack).toBeVisible({ timeout: WAIT_MS });
   await expect(ack).toHaveAttribute("data-aftersign-job-take-ack", jobId);
   await expect(ack).toHaveText(expected);
+  const delivery = deliveryForAftersignJob(jobId);
+  expect(delivery, `${jobId} must have a canonical delivery projection`).not.toBeNull();
   // A second acknowledgement would make the player-visible acceptance beat ambiguous.
   await expect(
     page.locator("#ioJobAcceptedLine"),

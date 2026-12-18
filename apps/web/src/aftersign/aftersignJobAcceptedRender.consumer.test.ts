@@ -25,8 +25,14 @@ import {
 import {
   AFTERSIGN_JOB_ACCEPTED_COPY,
   AFTERSIGN_JOB_ACCEPTED_JOB_IDS,
+  aftersignJobAcceptedCopyIsComplete,
   aftersignJobAcceptedLine,
 } from "../../../../aftersign/src/ioLoopCopy.js";
+import {
+  AFTERSIGN_JOB_IDS,
+  hasExactAftersignJobKeys,
+} from "../../../../aftersign/src/jobRegistry.js";
+import { mloopJobCopyIsComplete } from "../../../../aftersign/mloop-copy.js";
 
 function mountLineFixture(): void {
   document.body.innerHTML = `
@@ -41,6 +47,34 @@ function mountLineFixture(): void {
 describe("aftersignJobAcceptedRender served consumer", () => {
   beforeEach(() => {
     mountLineFixture();
+  });
+
+  it("keeps acknowledgement and accessible-action tables complete for the canonical registry", () => {
+    expect(aftersignJobAcceptedCopyIsComplete).toBe(true);
+    expect(mloopJobCopyIsComplete).toBe(true);
+    expect(AFTERSIGN_JOB_ACCEPTED_JOB_IDS).toEqual(AFTERSIGN_JOB_IDS);
+    expect(
+      hasExactAftersignJobKeys({
+        "job-safe-delivery": {},
+        "job-sealed-return": {},
+        "job-private-ledger": {},
+        "job-night-transfer": {},
+        "job-signed-receipt": {},
+        "job-low-risk-errand": {},
+        "job-redemption-route": {},
+      }),
+    ).toBe(false);
+    expect(
+      hasExactAftersignJobKeys(
+        Object.fromEntries(AFTERSIGN_JOB_IDS.map((jobId) => [jobId, {}])),
+      ),
+    ).toBe(true);
+    expect(
+      hasExactAftersignJobKeys({
+        ...Object.fromEntries(AFTERSIGN_JOB_IDS.map((jobId) => [jobId, {}])),
+        "job-orphaned": {},
+      }),
+    ).toBe(false);
   });
 
   it("resolves every canonical authored job ID to its non-default acknowledgement", () => {

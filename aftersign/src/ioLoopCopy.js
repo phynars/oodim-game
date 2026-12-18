@@ -32,6 +32,11 @@ export const ioOfferHeading = (packetOutcome) => ioOfferCopyFor(packetOutcome).h
 // `selectIoJobOffers(offeredJobsMemoryFromIoMemory(...))` in main.js.
 // Unknown IDs retain the generic fallback below; a rendered offer must never
 // use it because its selection is a visible player commitment.
+import {
+  AFTERSIGN_JOB_IDS,
+  hasExactAftersignJobKeys,
+} from "./jobRegistry.js";
+
 const JOB_ACCEPTED_LINE_BY_JOB_ID = Object.freeze({
   "job-safe-delivery":
     "The lit stair, then. Keep the seal closed. Return with it whole; I will know you chose care.",
@@ -68,6 +73,10 @@ export function aftersignJobAcceptedLine(jobId) {
   return JOB_ACCEPTED_LINE_BY_JOB_ID[jobId] ?? DEFAULT_JOB_ACCEPTED_LINE;
 }
 
-export const AFTERSIGN_JOB_ACCEPTED_JOB_IDS = Object.freeze(
-  Object.keys(JOB_ACCEPTED_LINE_BY_JOB_ID),
-);
+export const AFTERSIGN_JOB_ACCEPTED_JOB_IDS = AFTERSIGN_JOB_IDS;
+
+export const aftersignJobAcceptedCopyIsComplete =
+  hasExactAftersignJobKeys(JOB_ACCEPTED_LINE_BY_JOB_ID) &&
+  AFTERSIGN_JOB_IDS.every((jobId) =>
+    typeof JOB_ACCEPTED_LINE_BY_JOB_ID[jobId] === "string",
+  );
