@@ -67,3 +67,22 @@ test("keyboard traversal moves the avatar immediately while camera aim eases beh
   expect(released.movement.input.active).toBe(false);
   expect(released.cameraRig.lookAt.x).toBeGreaterThan(released.player.x + 0.05);
 });
+
+test("keyboard movement keeps the camera rig updating after the orchestrator seam", async ({ page }) => {
+  test.setTimeout(COLD_START_MS);
+  await page.goto("/aftersign/?slot=movement-orchestrator-camera-rig");
+  await page.waitForFunction(() => window.__game?.version === 1, undefined, { timeout: 60_000 });
+
+  const before = await page.evaluate(() => window.__game.getSnapshot());
+  await page.keyboard.down("KeyD");
+  await page.waitForFunction(() => {
+    const snapshot = window.__game?.getSnapshot();
+    return Boolean(snapshot?.player.x > -1.8 && snapshot?.cameraRig?.lookAt.x > 0);
+  }, undefined, { timeout: 30_000 });
+  const moving = await page.evaluate(() => window.__game.getSnapshot());
+  await page.keyboard.up("KeyD");
+
+  expect(moving.player.x).toBeGreaterThan(before.player.x);
+  expect(moving.movement.input.source).toBe("keyboard");
+  expect(moving.cameraRig.lookAt.x).toBeGreaterThan(before.cameraRig.lookAt.x);
+});
