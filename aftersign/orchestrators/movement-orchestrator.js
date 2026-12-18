@@ -10,18 +10,22 @@ export const createMovementOrchestrator = ({
   stepPlayerMovementFixedUpdate,
   stepKioskCameraRigModel,
   createKioskCameraRigState,
+  MOBILE_MOVE_PAD,
+  checkMobileMovePadFeel,
+  checkPlayerMovementFeel,
+  createMobileInputController,
   markStateDirty,
   publishState,
   clone,
-  getMobileMovePadController,
 }) => {
+  let mobileMovePadController = null;
+
   const setMoveInput = (x, z, source = "script") => {
     state.movement.input = normalizeMoveInput(x, z, source, MOVEMENT);
     publishState();
   };
 
   const syncMobileMovePad = () => {
-    const mobileMovePadController = getMobileMovePadController();
     if (!mobileMovePadController) {
       return;
     }
@@ -112,13 +116,66 @@ export const createMovementOrchestrator = ({
     return clone(state.cameraRig);
   };
 
+  const assertFeelContract = () => {
+    checkMobileMovePadFeel(MOBILE_MOVE_PAD);
+    return checkPlayerMovementFeel(MOVEMENT);
+  };
+
+  // Moved from resetSliceSave: clears the movement lane and the camera rig
+  // so a fresh slice starts at rest.
+  const resetMovementState = () => {
+    state.movement.input = { x: 0, z: 0, source: "none", active: false };
+    state.movement.velocityX = 0;
+    state.movement.velocityZ = 0;
+    state.movement.lastStepMs = 0;
+    state.movement.lastVelocityMetersPerSecond = 0;
+    state.movement.fixedStepsLastFrame = 0;
+    state.movement.droppedStepMs = 0;
+    state.movement.mobilePad = mobileMovePadController
+      ? mobileMovePadController.snapshot()
+      : {
+          active: false,
+          input: { x: 0, z: 0, knobX: 0, knobY: 0, magnitude: 0 },
+          feel: { ...MOBILE_MOVE_PAD },
+        };
+    movementAccumulator = 0;
+    state.cameraRig = null;
+  };
+
+  const attachMobileMovePad = ({ root, knob }) => {
+    mobileMovePadController = createMobileInputController({
+      root,
+      knob,
+      onInput: setMobileMovePadInput,
+      feel: MOBILE_MOVE_PAD,
+    });
+    syncMobileMovePad();
+  };
+
+  const pressedKeys = new Set();
+  const syncKeyboardInput = () => {
+    const x = Number(pressedKeys.has("KeyD") || pressedKeys.has("ArrowRight")) - Number(pressedKeys.has("KeyA") || pressedKeys.has("ArrowLeft"));
+    const z = Number(pressedKeys.has("KeyS") || pressedKeys.has("ArrowDown")) - Number(pressedKeys.has("KeyW") || pressedKeys.has("ArrowUp"));
+    setMoveInput(x, z, x || z ? "keyboard" : "none");
+  };
+
+  const attachKeyboardInput = (target) => {
+    target.addEventListener("keydown", (event) => {
+      pressedKeys.add(event.code);
+      syncKeyboardInput();
+    });
+    target.addEventListener("keyup", (event) => {
+      pressedKeys.delete(event.code);
+      syncKeyboardInput();
+    });
+  };
+
   return {
     setMoveInput,
-    setMobileMovePadInput,
-    syncMobileMovePad,
-    resetMovementAccumulator: () => {
-      movementAccumulator = 0;
-    },
+    assertFeelContract,
+    resetMovementState,
+    attachMobileMovePad,
+    attachKeyboardInput,
     stepMovement,
     stepMovementFixed,
     stepCameraRig,

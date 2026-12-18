@@ -72,11 +72,14 @@ describe("Aftersign served surface contract", () => {
 
     expect(main).toContain('from "./orchestrators/movement-orchestrator.js"');
     expect(main).toContain("createMovementOrchestrator({");
-    expect(main).toContain("getMobileMovePadController: () => mobileMovePadController");
-    expect(main).toContain("setMoveInput,");
-    expect(main).toContain("stepMovementFixed,");
-    expect(main).toContain("stepCameraRig,");
+    expect(main).toContain("movementOrchestrator.resetMovementState()");
+    expect(main).toContain("movementOrchestrator.attachMobileMovePad(");
+    expect(main).toContain("movementOrchestrator.attachKeyboardInput(window)");
+    expect(main).toContain("stepMovementFixed, stepCameraRig } = movementOrchestrator");
+    expect(main).not.toContain("const pressedKeys");
     expect(orchestrator).toContain("export const createMovementOrchestrator");
+    expect(orchestrator).toContain("const resetMovementState");
+    expect(orchestrator).toContain("const attachKeyboardInput");
     expect(orchestrator).toContain("const setMoveInput");
     expect(orchestrator).toContain("const stepMovementFixed");
     expect(orchestrator).toContain("const stepCameraRig");

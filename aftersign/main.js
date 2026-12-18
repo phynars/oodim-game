@@ -2124,8 +2124,6 @@ const syncPacketIntent = (snapshot = packetIntent.snapshot()) => {
   }
 };
 
-let mobileMovePadController = null;
-
 const movementOrchestrator = createMovementOrchestrator({
   state,
   MOVEMENT,
@@ -2136,26 +2134,16 @@ const movementOrchestrator = createMovementOrchestrator({
   stepPlayerMovementFixedUpdate,
   stepKioskCameraRigModel,
   createKioskCameraRigState,
+  MOBILE_MOVE_PAD,
+  checkMobileMovePadFeel,
+  checkPlayerMovementFeel,
+  createMobileInputController,
   markStateDirty,
   publishState: () => publishState(),
   clone,
-  getMobileMovePadController: () => mobileMovePadController,
 });
 
-const {
-  setMoveInput,
-  setMobileMovePadInput,
-  syncMobileMovePad,
-  resetMovementAccumulator,
-  stepMovement,
-  stepMovementFixed,
-  stepCameraRig,
-} = movementOrchestrator;
-
-const assertFeelContract = () => {
-  checkMobileMovePadFeel(MOBILE_MOVE_PAD);
-  return checkPlayerMovementFeel(MOVEMENT);
-};
+const { setMoveInput, assertFeelContract, stepMovement, stepMovementFixed, stepCameraRig } = movementOrchestrator;
 
 const publishState = () => {
   syncIoLine();
@@ -6310,22 +6298,7 @@ const resetSliceSave = async ({ coldRecognition = false, keepMusic = false } = {
   state.npcs.orra.lastLine = lineCopyForOrraLineId(ORRA_FIRST_CONTACT_LINE_ID);
   state.npcs.orra.lastLineMemoryRefs = [];
   state.save = emptySave();
-  state.movement.input = { x: 0, z: 0, source: "none", active: false };
-  state.movement.velocityX = 0;
-  state.movement.velocityZ = 0;
-  state.movement.lastStepMs = 0;
-  state.movement.lastVelocityMetersPerSecond = 0;
-  state.movement.fixedStepsLastFrame = 0;
-  state.movement.droppedStepMs = 0;
-  state.movement.mobilePad = mobileMovePadController
-    ? mobileMovePadController.snapshot()
-    : {
-        active: false,
-        input: { x: 0, z: 0, knobX: 0, knobY: 0, magnitude: 0 },
-        feel: { ...MOBILE_MOVE_PAD },
-      };
-  resetMovementAccumulator();
-  state.cameraRig = null;
+  movementOrchestrator.resetMovementState();
   state.interaction.lastAction = null;
   state.interaction.lastPointer = null;
   state.interaction.kioskPulse = 0;
@@ -6520,20 +6493,7 @@ const handleScenePointer = (event) => {
   }
 };
 
-const pressedKeys = new Set();
-const syncKeyboardInput = () => {
-  const x = Number(pressedKeys.has("KeyD") || pressedKeys.has("ArrowRight")) - Number(pressedKeys.has("KeyA") || pressedKeys.has("ArrowLeft"));
-  const z = Number(pressedKeys.has("KeyS") || pressedKeys.has("ArrowDown")) - Number(pressedKeys.has("KeyW") || pressedKeys.has("ArrowUp"));
-  setMoveInput(x, z, x || z ? "keyboard" : "none");
-};
-
-mobileMovePadController = createMobileInputController({
-  root: movePad,
-  knob: movePadKnob,
-  onInput: setMobileMovePadInput,
-  feel: MOBILE_MOVE_PAD,
-});
-syncMobileMovePad();
+movementOrchestrator.attachMobileMovePad({ root: movePad, knob: movePadKnob });
 
 // Keep the move pad clear of the bottom .hud panel. The panel's height
 // The presentation orchestrator keeps the mobile pad clear of dynamic HUD height.
@@ -6574,14 +6534,7 @@ attachVigilChoiceController({
   choose,
   applyTapConfirmFeel: (choiceId) => window.__game?.applyTapConfirmFeel?.(choiceId),
 });
-window.addEventListener("keydown", (event) => {
-  pressedKeys.add(event.code);
-  syncKeyboardInput();
-});
-window.addEventListener("keyup", (event) => {
-  pressedKeys.delete(event.code);
-  syncKeyboardInput();
-});
+movementOrchestrator.attachKeyboardInput(window);
 presentationOrchestrator.wireSoundButton();
 let resetConfirmationPending = false;
 let resetConfirmationTimeout = null;
