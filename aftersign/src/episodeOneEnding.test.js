@@ -205,7 +205,11 @@ describe("renderEpisodeOneEnding", () => {
     expect(host.textContent).toMatch(/End of Episode 1/);
     expect(host.textContent).toMatch(/Bell Archive path is closed/);
 
-    renderEpisodeOneEnding(document, EPISODE_ONE_ENDINGS.mercy);
+    renderEpisodeOneEnding(document, EPISODE_ONE_ENDINGS.packetOpened);
+    expect(host.textContent).toMatch(/Saint Orra's vigil/);
+    expect(host.textContent).not.toMatch(/Bell Archive path is closed/);
+
+    renderEpisodeOneEnding(document, EPISODE_ONE_ENDINGS.packetOpened);
     expect(host.textContent).toMatch(/Saint Orra's vigil/);
     expect(host.textContent).not.toMatch(/Bell Archive path is closed/);
   });

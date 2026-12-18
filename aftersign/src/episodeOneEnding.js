@@ -87,11 +87,13 @@ export const renderEpisodeOneEnding = (doc, ending, { onBeginEpisodeTwo, onRepla
     return null;
   }
   const existing = host.firstElementChild;
+  const isTerminal = Boolean(terminal?.title || terminal?.line);
   if (
     existing &&
     existing.getAttribute &&
     existing.getAttribute("data-ending-id") === ending.id &&
-    (existing.getAttribute("data-ending-cause") ?? "") === (ending.cause ?? "")
+    (existing.getAttribute("data-ending-cause") ?? "") === (ending.cause ?? "") &&
+    existing.getAttribute("data-ending-terminal") === String(isTerminal)
   ) {
     return existing;
   }
@@ -99,6 +101,7 @@ export const renderEpisodeOneEnding = (doc, ending, { onBeginEpisodeTwo, onRepla
   const card = doc.createElement("section");
   card.className = "episode-one-ending";
   card.setAttribute("data-ending-id", ending.id);
+  card.setAttribute("data-ending-terminal", String(isTerminal));
   if (ending.cause) {
     card.setAttribute("data-ending-cause", ending.cause);
   }
