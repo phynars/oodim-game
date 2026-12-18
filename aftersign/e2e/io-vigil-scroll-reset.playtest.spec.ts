@@ -1,49 +1,35 @@
 import { expect, test } from "@playwright/test";
-import { tap as tapVisible } from "./helpers/playToDoor";
-import { returnToIoAfterDelivery } from "./helpers/returnToIo";
+import { playRoute } from "./helpers/route";
+import { nextJob } from "./helpers/routes";
 
+const WAIT_MS = 60_000;
+
+// #3537: on the second Io return ("Ask for next job" after the evasive
+// return), a phone player who had scrolled the page and then tapped
+// "Go to Saint Orra's vigil" was left looking at Io's older return
+// controls (#routeChoice) instead of the vigil choices.
 test.describe("Io-to-vigil screen transition", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test("replaces the scrolled Io return controls with fully visible vigil choices", async ({ page }) => {
-    const slot = `issue-3537-${Date.now()}`;
-    await page.goto(`/aftersign/?slot=${slot}`, { waitUntil: "load" });
-    const tap = (selector: string) => tapVisible(page, selector);
+    test.setTimeout(150_000);
+    const id = Date.now();
+    await playRoute(page, `/aftersign/?player=issue-3537-${id}&slot=issue-3537-${id}`, nextJob("evasive"));
+    await expect(page.locator('[data-beat-id="io-next-job"]')).toBeVisible({ timeout: WAIT_MS });
 
-    await tap("#job-offer-job-safe-delivery");
-    await tap("#packetButton");
-    await tap('button[data-aftersign-tap-choice="take-the-long-way"]');
-    await tap("#acknowledgeRouteButton");
-    await tap("#deliverButton");
-    await returnToIoAfterDelivery(page);
-    await tap("#acknowledgeRouteButton");
-    await tap("#deliverButton");
-    await expect(page.locator('[data-beat-id="io-next-job"]')).toBeVisible();
-
-    await tap('[data-aftersign-choice-kind="primary"]');
-    await expect(page.locator('[data-beat-id="packet-offered"]')).toBeVisible();
-    await tap('#offeredJobs button[data-offered-job-id="job-night-transfer"]');
-    await tap("#packetButton");
-    await tap("#acknowledgeRouteButton");
-    await tap("#deliverButton");
-    await returnToIoAfterDelivery(page);
-    await expect(page.locator('[data-beat-id="io-return-recognition"]')).toBeVisible();
-
-    const evasiveReturn = page.getByRole("button", { name: /evasive return/i });
-    await evasiveReturn.tap();
-    await page.getByRole("button", { name: "Ask for next job" }).tap();
-    await expect(page.locator('[data-beat-id="io-next-job"]')).toBeVisible();
-    // Saint Orra's visible opener is offered on this second-return screen.
-    // Preserve a player-created page offset before tapping it.
+    const opener = page.locator("#openVigilChoiceButton");
+    await expect(opener).toBeVisible({ timeout: WAIT_MS });
+    // Preserve a player-created page offset before tapping the opener.
     await page.mouse.wheel(0, 2000);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-    await tap("#openVigilChoiceButton");
+    await opener.scrollIntoViewIfNeeded();
+    await opener.tap();
 
-    const oldIoControls = page.locator("#routeChoice");
     const vigil = page.locator("#vigilChoice");
+    await expect(page.locator("#lightVigilButton")).toBeVisible({ timeout: WAIT_MS });
     // The route choices remain mounted at this beat, so this verifies the
-    // reset moves the reported stale Io group out of the phone viewport.
-    await expect(oldIoControls).not.toBeInViewport();
+    // tray pin moves the stale Io group out of the phone viewport.
+    await expect(page.locator("#routeChoice")).not.toBeInViewport();
     await expect(vigil).toBeVisible();
     await expect(page.locator("#meetOrraButton")).toBeInViewport({ ratio: 1 });
     await expect(page.locator("#lightVigilButton")).toBeInViewport({ ratio: 1 });
