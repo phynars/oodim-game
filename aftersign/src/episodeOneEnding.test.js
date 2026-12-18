@@ -194,6 +194,22 @@ describe("renderEpisodeOneEnding", () => {
     expect(host.textContent).not.toMatch(/opened the blue packet/);
   });
 
+  it("renders terminal copy only when the leave-name branch supplies it", () => {
+    renderEpisodeOneEnding(document, EPISODE_ONE_ENDINGS.packetOpened, {
+      terminal: {
+        title: "End of Episode 1",
+        line: "The Bell Archive path is closed on this run. Replay Episode 1 to carry the name there.",
+      },
+    });
+    const host = document.getElementById("episodeOneEnding");
+    expect(host.textContent).toMatch(/End of Episode 1/);
+    expect(host.textContent).toMatch(/Bell Archive path is closed/);
+
+    renderEpisodeOneEnding(document, EPISODE_ONE_ENDINGS.mercy);
+    expect(host.textContent).toMatch(/Saint Orra's vigil/);
+    expect(host.textContent).not.toMatch(/Bell Archive path is closed/);
+  });
+
   it("replaces prior ending content on a second render (no stale card beside the fresh one)", () => {
     renderEpisodeOneEnding(document, EPISODE_ONE_ENDINGS.true);
     renderEpisodeOneEnding(document, EPISODE_ONE_ENDINGS.packetOpened);

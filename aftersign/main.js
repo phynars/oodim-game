@@ -1925,7 +1925,14 @@ const lineForBeat = () => {
       // handler it receives a MouseEvent and takes the restore path, so
       // Replay must call resetSliceSave() directly. #3491: Replay keeps the
       // player's music choice.
-      renderEpisodeOneEnding(document, resolvedEnding, { onReplayEpisodeOne: () => resetSliceSave({ keepMusic: true }) });
+      document.getElementById("saintOrraReturnNeed")?.remove();
+      renderEpisodeOneEnding(document, resolvedEnding, {
+        onReplayEpisodeOne: () => resetSliceSave({ keepMusic: true }),
+        terminal: {
+          title: "End of Episode 1",
+          line: "The Bell Archive path is closed on this run. Replay Episode 1 to carry the name there.",
+        },
+      });
       scrollDialogueToNewestSection(document.getElementById("episodeOneEnding"));
     }
     publishEpisodeOneEndingToWindowGame(typeof window !== "undefined" ? window : undefined, resolvedEnding);
@@ -5308,7 +5315,14 @@ const choose = async (choiceId) => {
         redTagCarried: state.player.redTagAccepted === true,
         vigilAction: latestOrraRecognitionMemory(state.npcs.orra.memory)?.action,
       });
-      renderEpisodeOneEnding(document, resolvedEnding, { onReplayEpisodeOne: () => resetSliceSave({ keepMusic: true }) });
+      document.getElementById("saintOrraReturnNeed")?.remove();
+      renderEpisodeOneEnding(document, resolvedEnding, {
+        onReplayEpisodeOne: () => resetSliceSave({ keepMusic: true }),
+        terminal: {
+          title: "End of Episode 1",
+          line: "The Bell Archive path is closed on this run. Replay Episode 1 to carry the name there.",
+        },
+      });
       scrollDialogueToNewestSection(document.getElementById("episodeOneEnding"));
     }
     // The Orra choice remains terminal on this beat. Bell Archive instead
