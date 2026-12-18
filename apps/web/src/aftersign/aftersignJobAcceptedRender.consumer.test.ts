@@ -33,6 +33,14 @@ import {
   hasExactAftersignJobKeys,
 } from "../../../../aftersign/src/jobRegistry.js";
 import { mloopJobCopyIsComplete } from "../../../../aftersign/mloop-copy.js";
+import {
+  COMPLETED_JOB_IDS,
+  DEBT_HELD_JOB_IDS,
+  FAILED_JOB_IDS,
+  GUARDED_JOB_IDS,
+  SAFE_DEFAULT_JOB_ID,
+  TRUSTED_COURIER_JOB_IDS,
+} from "../../../../packages/aftersign/src/computeOfferedJobs";
 
 function mountLineFixture(): void {
   document.body.innerHTML = `
@@ -47,6 +55,19 @@ function mountLineFixture(): void {
 describe("aftersignJobAcceptedRender served consumer", () => {
   beforeEach(() => {
     mountLineFixture();
+  });
+
+  it("registers exactly the job IDs computeOfferedJobs can offer the player", () => {
+    const offerableJobIds = [
+      SAFE_DEFAULT_JOB_ID,
+      ...TRUSTED_COURIER_JOB_IDS,
+      ...COMPLETED_JOB_IDS,
+      ...GUARDED_JOB_IDS,
+      ...FAILED_JOB_IDS,
+      ...DEBT_HELD_JOB_IDS,
+    ];
+    expect(new Set(offerableJobIds).size).toBe(offerableJobIds.length);
+    expect([...AFTERSIGN_JOB_IDS].sort()).toEqual([...offerableJobIds].sort());
   });
 
   it("keeps acknowledgement and accessible-action tables complete for the canonical registry", () => {
