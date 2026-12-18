@@ -48,7 +48,7 @@ async function playToSpareVigil(page: Page): Promise<void> {
   const spare = page.locator('button[data-choice-id="spare-vigil"]:not([disabled])').first();
   await expect(light).toBeVisible({ timeout: WAIT_MS });
   await expect(spare).toBeVisible({ timeout: WAIT_MS });
-  await expect(light).toHaveText("Light the vigil — end Episode 1; Orra remembers the light you kept");
+  await expect(light).toHaveText("Light the vigil — continue to the Unlit Door; Orra remembers the light you kept");
   await expect(spare).toHaveText("Spare the vigil — end Episode 1; Orra remembers your mercy");
   await expect(light).not.toHaveText(await spare.textContent());
   const spareBox = await spare.boundingBox();

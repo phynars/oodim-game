@@ -450,7 +450,7 @@ test("asking what changed then lighting the vigil visibly ends Episode 1 with th
   await page.locator("#openVigilChoiceButton").click();
   await expect(vigil).toBeVisible({ timeout: WAIT_MS });
   await expect(vigil).toHaveText(
-    "Light the vigil — end Episode 1; Orra remembers the light you kept",
+    "Light the vigil — continue to the Unlit Door; Orra remembers the light you kept",
   );
   await vigil.click();
   await waitForEndingPublished(page);
