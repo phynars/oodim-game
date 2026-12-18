@@ -66,6 +66,24 @@ describe("Aftersign served surface contract", () => {
     expect(orchestrator).toContain("fingerprintJobOfferAction");
   });
 
+  it("routes dialogue scrolling and episode transitions through injected orchestrators", () => {
+    const main = readServedAftersignFile("main.js");
+    const dialogue = readServedAftersignFile("orchestrators/dialogue-scroll-orchestrator.js");
+    const episode = readServedAftersignFile("orchestrators/episode-orchestrator.js");
+
+    expect(main).toContain('from "./orchestrators/dialogue-scroll-orchestrator.js"');
+    expect(main).toContain("createDialogueScrollOrchestrator({");
+    expect(main).toContain('from "./orchestrators/episode-orchestrator.js"');
+    expect(main).toContain("createEpisodeOrchestrator({");
+    expect(dialogue).toContain("export const createDialogueScrollOrchestrator");
+    expect(dialogue).toContain("scrollDialogueToNewestSection");
+    expect(dialogue).toContain("syncMoreBelowCue");
+    expect(episode).toContain("export const createEpisodeOrchestrator");
+    expect(episode).toContain("beginEpisodeTwo");
+    expect(episode).toContain("advanceToActTwoOpening");
+    expect(episode).toContain("endingHideableControls");
+  });
+
   it("wires Io's target-loss line from ioVoice.js into #targetLossPrompt at boot (#1829)", () => {
     // PR #1829 (Soren's fourth review) — the previous draft defined
     // `IO_TARGET_LOSS_LINE` in a sibling `aftersign/src/ioVoice.ts`

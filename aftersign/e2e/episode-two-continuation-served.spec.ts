@@ -82,7 +82,11 @@ test.describe("Episode 2 continuation — served phone flow", () => {
   test("enters the Night Post after tapping Begin Episode 2", async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT);
     await runToEnding(page, "enter");
-    await page.locator("#beginEpisodeTwo").tap();
+    // The player-visible episode transition must be enabled before its real
+    // phone pointer tap; this guards the extracted beginEpisodeTwo callback.
+    const beginEpisodeTwo = page.locator("#beginEpisodeTwo");
+    await expect(beginEpisodeTwo).toBeEnabled({ timeout: WAIT_MS });
+    await beginEpisodeTwo.tap();
     await expect(page.locator('#episodeOneEnding[data-continuation="night-post"]')).toBeVisible({ timeout: WAIT_MS });
     await expect(page.locator("#episodeOneEnding")).toContainText("Night Post");
     await expect(page.locator("#line")).toHaveText("Night Post. I remember the door you chose: Keep the official record.");
