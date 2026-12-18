@@ -204,14 +204,17 @@ describe("renderEpisodeOneEnding", () => {
     const host = document.getElementById("episodeOneEnding");
     expect(host.textContent).toMatch(/End of Episode 1/);
     expect(host.textContent).toMatch(/Bell Archive path is closed/);
+    expect(host.firstElementChild.getAttribute("data-ending-terminal")).toBe("true");
 
     renderEpisodeOneEnding(document, EPISODE_ONE_ENDINGS.packetOpened);
     expect(host.textContent).toMatch(/Saint Orra's vigil/);
     expect(host.textContent).not.toMatch(/Bell Archive path is closed/);
+    expect(host.firstElementChild.getAttribute("data-ending-terminal")).toBe("false");
 
     renderEpisodeOneEnding(document, EPISODE_ONE_ENDINGS.packetOpened);
     expect(host.textContent).toMatch(/Saint Orra's vigil/);
     expect(host.textContent).not.toMatch(/Bell Archive path is closed/);
+    expect(host.querySelectorAll(".episode-one-ending")).toHaveLength(1);
   });
 
   it("replaces prior ending content on a second render (no stale card beside the fresh one)", () => {
