@@ -66,6 +66,22 @@ describe("Aftersign served surface contract", () => {
     expect(orchestrator).toContain("fingerprintJobOfferAction");
   });
 
+  it("routes movement and camera state through the injected movement orchestrator", () => {
+    const main = readServedAftersignFile("main.js");
+    const orchestrator = readServedAftersignFile("orchestrators/movement-orchestrator.js");
+
+    expect(main).toContain('from "./orchestrators/movement-orchestrator.js"');
+    expect(main).toContain("createMovementOrchestrator({");
+    expect(main).toContain("getMobileMovePadController: () => mobileMovePadController");
+    expect(main).toContain("setMoveInput,");
+    expect(main).toContain("stepMovementFixed,");
+    expect(main).toContain("stepCameraRig,");
+    expect(orchestrator).toContain("export const createMovementOrchestrator");
+    expect(orchestrator).toContain("const setMoveInput");
+    expect(orchestrator).toContain("const stepMovementFixed");
+    expect(orchestrator).toContain("const stepCameraRig");
+  });
+
   it("routes dialogue scrolling and episode transitions through injected orchestrators", () => {
     const main = readServedAftersignFile("main.js");
     const dialogue = readServedAftersignFile("orchestrators/dialogue-scroll-orchestrator.js");
