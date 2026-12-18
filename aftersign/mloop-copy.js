@@ -123,8 +123,8 @@ const MLOOP_ACTION_TABLE_BY_ID = Object.freeze({
   "job-wax-debt-repair": Object.freeze({
     default: { id: "mloop-wax-debt-repair-take", label: "Mend the wax debt" },
     fresh: { id: "mloop-wax-debt-repair-take", label: "Mend the wax debt" },
-    returning: { id: "mloop-wax-debt-repair-take-again", label: "Mend the wax debt again" },
-    "deep-recall": { id: "mloop-wax-debt-repair-take-again", label: "Mend the wax debt again" },
+    returning: { id: "mloop-wax-debt-repair-take-again", label: "Mend the wax debt" },
+    "deep-recall": { id: "mloop-wax-debt-repair-take-again", label: "Mend the wax debt" },
   }),
 });
 
