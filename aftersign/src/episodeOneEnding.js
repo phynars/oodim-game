@@ -78,7 +78,7 @@ export const resolveEpisodeOneEnding = ({
 };
 
 /** Render the chosen ending card into the served page. */
-export const renderEpisodeOneEnding = (doc, ending, { onBeginEpisodeTwo, onReplayEpisodeOne } = {}) => {
+export const renderEpisodeOneEnding = (doc, ending, { onBeginEpisodeTwo, onReplayEpisodeOne, terminal } = {}) => {
   if (!doc || typeof doc.getElementById !== "function" || !ending) {
     return null;
   }
@@ -103,9 +103,9 @@ export const renderEpisodeOneEnding = (doc, ending, { onBeginEpisodeTwo, onRepla
     card.setAttribute("data-ending-cause", ending.cause);
   }
   const title = doc.createElement("strong");
-  // This is the Saint Orra vigil outcome, not the episode finale: Act II's
-  // Bell Archive and Unlit Door still follow before the actual completion card.
-  title.textContent = "Saint Orra's vigil";
+  // The vigil card is an intermediate outcome; the leave-name branch is the
+  // terminal Episode 1 outcome for this run.
+  title.textContent = terminal?.title ?? "Saint Orra's vigil";
   const bell = doc.createElement("p");
   bell.className = "episode-one-ending__bell";
   bell.textContent = ending.bellLine;
@@ -127,6 +127,12 @@ export const renderEpisodeOneEnding = (doc, ending, { onBeginEpisodeTwo, onRepla
       ? "South district light: out"
       : "South district light: lit";
   card.append(title, bell, outcome, recall, districtLight);
+  if (terminal?.line) {
+    const terminalLine = doc.createElement("p");
+    terminalLine.className = "episode-one-ending__terminal";
+    terminalLine.textContent = terminal.line;
+    card.appendChild(terminalLine);
+  }
   if (typeof onBeginEpisodeTwo === "function") {
     const beginEpisodeTwo = doc.createElement("button");
     beginEpisodeTwo.type = "button";

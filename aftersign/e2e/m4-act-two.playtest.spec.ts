@@ -156,6 +156,13 @@ test.describe("M4 phone Act II playtest (#2705)", () => {
     await expect(leaveName).toBeDisabled({ timeout: WAIT_MS });
     await expect(leaveName).toHaveAttribute("data-ending", "");
     await expect(leaveName).toHaveText("Name left with Saint Orra — End of Episode 1");
+
+    const ending = page.locator("#episodeOneEnding");
+    await expect(ending).toBeVisible({ timeout: WAIT_MS });
+    await expect(ending).toContainText("End of Episode 1");
+    await expect(ending).toContainText("The Bell Archive path is closed on this run.");
+    await expect(ending).toContainText("Replay Episode 1 to carry the name there.");
+    await expect(page.locator("#saintOrraReturnNeed")).toHaveCount(0);
   });
 
   // #2804 directed variant: second delivery WITHOUT "Take the second
