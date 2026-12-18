@@ -101,6 +101,12 @@ test.describe("AFTERSIGN served audio", () => {
     await tapVisible(reset);
     await expect(reset).toHaveText("Start fresh");
     await expect(page.locator("#soundButton")).toHaveText("Enable music");
+    // The extracted presentation slice (#3272) owns the HUD clearance: the
+    // served HUD publishes a positive height for the stage to clear.
+    await expect.poll(
+      () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--aftersign-hud-height")) || 0),
+      { timeout: STEP_WAIT_MS },
+    ).toBeGreaterThan(0);
 
     const savedBeforeDelivery = await page.evaluate(() => window.__game?.save?.lastPersistedAt ?? null);
     await tapVisible(page.locator("#packetButton"));

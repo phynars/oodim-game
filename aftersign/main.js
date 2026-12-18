@@ -6416,7 +6416,7 @@ const resetSliceSave = async ({ coldRecognition = false, keepMusic = false } = {
   } else if (audioController) {
     audioController.resetMusic();
   } else {
-    syncMusicButton({ started: false, muted: false });
+    presentationOrchestrator.syncMusicButton({ started: false, muted: false });
     // The lazy audio controller publishes this once it exists; before the
     // first gesture, Start fresh still carries the player's mute.
     state._runtime.audio.interactionMuted = musicMutedBeforeReset;
