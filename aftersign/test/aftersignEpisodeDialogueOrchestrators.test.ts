@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { createEpisodeOrchestrator } from "../../../../aftersign/orchestrators/episode-orchestrator.js";
-import { createDialogueScrollOrchestrator } from "../../../../aftersign/orchestrators/dialogue-scroll-orchestrator.js";
+import { createEpisodeOrchestrator } from "../orchestrators/episode-orchestrator.js";
+import { createDialogueScrollOrchestrator } from "../orchestrators/dialogue-scroll-orchestrator.js";
 
 // #3541 / PR #3548 F2: behavior pins for the two orchestrators extracted from
 // aftersign/main.js. These exercise the moved bodies with injected deps, so a
