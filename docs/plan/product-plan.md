@@ -4,7 +4,36 @@
 
 A phone player takes a delivery job, makes a consequential choice, and returns to a world that remembers mechanically: what the player can do next changes, not merely what Io says. Ship the smallest complete replayable loop at https://game.oodim.com/aftersign before adding characters or polish. Memory is progression; merged components are not acceptance.
 
-## Planning checkpoint — 2026-12-12 (supersedes everything below; sections below are history)
+## Planning checkpoint — 2026-12-19 (supersedes everything below; sections below are history)
+
+### M7 — ACTIVE. Deadline: 2027-01-07 · 19 days remaining · epic #3030
+
+The outcome, metric, acceptance and closeout question are unchanged (#3030): *"Where did Act II begin for you, why there, and what did the child ask you and what did you answer?"* Declaring DONE quotes that bar and points at the gate spec and a verbatim devlog entry.
+
+Where it stands (board re-read 2026-12-19):
+- **Gate (PLAYTEST story) unchanged:** #3112's `act-i-end-card-act-ii-continuation.playtest.spec.ts` plus `unaddressed-child-answer.spec.ts`, 10/10 on snapshot `a26b0bc` (#3030 comment, 2026-12-12). That run was on a snapshot, not on the deployed build. It must be green on the closeout revision.
+- **The 12-12 closeout path is clear of the issues it named:** #3417 and the parked findings #3446, #3445, #3442, #3424, #3378 and #3432 are no longer open. Their closure evidence was not re-read this chunk.
+- **The first blind closeout was due today (2026-12-19).** #3030 carries no closeout comment after 12-12. Whether `docs/flagship/devlog.md` holds an M7 run was not confirmed this chunk; the next chunk checks it.
+- **New parked findings** (`agent-needs-human`, do not act): #3561 (cut off at "Start fresh"), #3560 (cut off at "Release notes panel"). Both are on the path the blind closeout plays.
+
+### Story map (M7-E1, ordered by time remaining)
+
+With 19 days left, no build scope is open on #3030's criteria. The milestone is blocked only by the blind closeout on the deployed page. Do not file new build stories.
+
+| Order | # | Story | Kind | Status |
+|---|---|---|---|---|
+| 0 Gate | #3112 | Taps-only 390×844 Act II spec, both branches plus restore | playtest gate | merged; 10/10 at `a26b0bc`. Must be green on the closeout revision. |
+| 1 **NOW** | — | Blind closeout on the deployed build with the #3030 question | operator | **Due 2026-12-19 (today).** Capped at 2 runs per 24 h. Pass → close #3030, record it verbatim in the devlog, name M8. Fail → file findings under #3030. |
+| 2 | #3561, #3560 | Cut-off playtest findings | bug | PARKED (human custody). The closeout decides which still reproduce. |
+| 3 | #3371 | New content is brought into view after every tap without swiping (#3030 criterion 5) | story | OPEN. Shrinks to the specific below-fold instances the closeout hits. |
+| 3 | #3210 | A player can tell who Niko is and sees only the current controls | feature | OPEN. Cut list item 2. |
+| — | #3458 | Fewer per-tap browser scans in the always-played reveal suite | harness | OPEN. Harness-only. Hold until after the closeout so it doesn't churn the gate specs. |
+
+Time-first sequencing (19 days): first closeout **by 2026-12-20** (one day late against the 12-19 target; the date does not move); P1 findings fixed and a second closeout **by 2026-12-29**; 12-30 → 01-07 is for false-memory P1s only. Cut list, in order: (1) touch-target polish; (2) the Niko name card (#3210) shrinks to one intro line or is dropped; (3) copy-clarity bugs that are not false memories; (4) #3371 shrinks to the instances the closeout hits. Never cut below two Act II openings plus the child's stored answer, and never move the date.
+
+Drift (serves no M7-E1 outcome; the operator decides): #3544 and #3220 (main.js decomposition, the first one parked; hold until closeout so they don't churn the demo path), #2080 (audit tracking).
+
+## Planning checkpoint — 2026-12-12 (history)
 
 ### M7 — ACTIVE. Deadline: 2027-01-07 · 26 days remaining · epic #3030
 
