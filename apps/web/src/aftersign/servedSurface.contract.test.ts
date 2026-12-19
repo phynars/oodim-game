@@ -81,6 +81,19 @@ describe("Aftersign served surface contract", () => {
     expect(orchestrator).toContain("recordPacketGestureSample");
   });
 
+  it("builds window.__game in the injected publish orchestrator, not in main.js", () => {
+    const main = readServedAftersignFile("main.js");
+    const orchestrator = readServedAftersignFile("orchestrators/publish-orchestrator.js");
+
+    expect(main).toContain('from "./orchestrators/publish-orchestrator.js"');
+    expect(main).toContain("createPublishOrchestrator({");
+    expect(main).toContain("const publishState = () => publishOrchestrator.publishState();");
+    expect(main).not.toContain("window.__game = {");
+    expect(orchestrator).toContain("export const createPublishOrchestrator");
+    expect(orchestrator).toContain("window.__game = {");
+    expect(orchestrator).toContain("setPublishedStateVersion(getStatePublishVersion())");
+  });
+
   it("routes movement and camera state through the injected movement orchestrator", () => {
     const main = readServedAftersignFile("main.js");
     const orchestrator = readServedAftersignFile("orchestrators/movement-orchestrator.js");
@@ -302,11 +315,13 @@ describe("Aftersign served surface contract", () => {
     // refactor that drops the import, renames the seam, or forks
     // the selector reds this pin.
     const main = readServedAftersignFile("main.js");
+    // window.__game is built in the publish orchestrator (#3555).
+    const publish = readServedAftersignFile("orchestrators/publish-orchestrator.js");
     expect(main).toContain("measureTapTargetAdjacency");
     expect(main).toContain(
       "../apps/web/src/aftersign/mobileTapTargetFeel.ts",
     );
-    expect(main).toContain("getMobileTapTargetFeelReport");
+    expect(publish).toContain("getMobileTapTargetFeelReport");
     // Selector reuse: the adjacency probe MUST feed off the same
     // selector the size probe uses. A fork here would let a new
     // committing button ship with `data-aftersign-tap-choice` set
@@ -318,7 +333,7 @@ describe("Aftersign served surface contract", () => {
     // something else (e.g. `measureTapTargetFeel`) still passes.
     // Assert the exact CALL token so the imported binding is the
     // one actually invoked inside the seam.
-    expect(main).toMatch(
+    expect(publish).toMatch(
       /getMobileTapTargetFeelReport:[\s\S]{0,600}measureTapTargetAdjacency\(/,
     );
   });
@@ -610,6 +625,8 @@ describe("Aftersign served surface contract", () => {
     // e2e `aftersign/e2e/scene-transition-played.spec.ts` plays a
     // real tap and asserts the layer lands on the served DOM.
     const main = readServedAftersignFile("main.js");
+    // window.__game is built in the publish orchestrator (#3555).
+    const publish = readServedAftersignFile("orchestrators/publish-orchestrator.js");
     // Imported specifier — a rename in aftersignSceneTransitionFeel.ts
     // that drops the file must red this pin.
     expect(main).toContain(
@@ -621,8 +638,8 @@ describe("Aftersign served surface contract", () => {
     expect(main).toContain("AFTERSIGN_SCENE_TRANSITION_FEEL");
     // Runtime seams on window.__game — same vocabulary the harness
     // projects; a rename here reds the played-page consumer.
-    expect(main).toContain("window.__game.playSceneTransition");
-    expect(main).toContain("window.__game.getSceneTransitionFeel");
+    expect(publish).toContain("window.__game.playSceneTransition");
+    expect(publish).toContain("window.__game.getSceneTransitionFeel");
     // Bind-through pin: the beat→scene mapping must actually FEED
     // the resolver — a "cleanup" refactor that keeps the helper but
     // drops the invocation from setBeat leaves the seam ornamental.
