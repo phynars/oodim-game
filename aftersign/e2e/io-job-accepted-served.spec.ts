@@ -7,6 +7,8 @@ import {
   type PlayerMemory,
 } from "../../packages/aftersign/src/computeOfferedJobs";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
+import { playRoute } from "./helpers/route";
+import { trustedCourierOffers } from "./helpers/routes";
 
 // AFTERSIGN — every selected job answers through the served Io dialogue
 // adapter (#3524). Each test plays real taps to a `packet-offered` beat,
@@ -79,7 +81,10 @@ async function startFresh(page: Page, slotPrefix: string): Promise<void> {
 
 // Tap the rendered offer and assert the one canonical acknowledgement the
 // served adapter authors for that job, without touching `#line`.
-async function tapOfferAndExpectAdapterAck(page: Page, jobId: string): Promise<void> {
+async function tapOfferAndExpectAdapterAck(
+  page: Page,
+  jobId: string,
+): Promise<void> {
   const offer = page.locator(`#job-offer-${jobId}`);
   await expect(
     offer,
@@ -148,7 +153,9 @@ async function openPacketByGesture(page: Page): Promise<void> {
     fire("pointerdown", startX, 1);
     await new Promise((resolve) => setTimeout(resolve, Math.floor(holdMs / 2)));
     fire("pointermove", startX + pullPx, 1);
-    await new Promise((resolve) => setTimeout(resolve, holdMs - Math.floor(holdMs / 2)));
+    await new Promise((resolve) =>
+      setTimeout(resolve, holdMs - Math.floor(holdMs / 2)),
+    );
     fire("pointerup", startX + pullPx, 0);
     node.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   });
@@ -186,7 +193,8 @@ test.describe("AFTERSIGN Io job-accepted acknowledgement through the served dial
       "job-safe-delivery",
     );
     await tapOfferAndExpectAdapterAck(page, "job-safe-delivery");
-    const firstRunText = servedIoDialogue.jobAcceptedAcknowledgement("job-safe-delivery");
+    const firstRunText =
+      servedIoDialogue.jobAcceptedAcknowledgement("job-safe-delivery");
 
     await sealPacket(page);
     await deliverAndLoop(page, "acknowledge-kiosk");
@@ -203,7 +211,9 @@ test.describe("AFTERSIGN Io job-accepted acknowledgement through the served dial
     ).toHaveCount(0);
   });
 
-  test("a sealed delivery with a skipped route: the guarded low-risk errand", async ({ page }) => {
+  test("a sealed delivery with a skipped route: the guarded low-risk errand", async ({
+    page,
+  }) => {
     test.setTimeout(COLD_START_MS);
     await startFresh(page, "io-job-accepted-guarded");
     await tapOfferAndExpectAdapterAck(page, "job-safe-delivery");
@@ -212,7 +222,9 @@ test.describe("AFTERSIGN Io job-accepted acknowledgement through the served dial
     await tapOfferAndExpectAdapterAck(page, "job-low-risk-errand");
   });
 
-  test("an opened delivery with a skipped route: the failed redemption route", async ({ page }) => {
+  test("an opened delivery with a skipped route: the failed redemption route", async ({
+    page,
+  }) => {
     test.setTimeout(COLD_START_MS);
     await startFresh(page, "io-job-accepted-failed");
     await tapOfferAndExpectAdapterAck(page, "job-safe-delivery");
@@ -221,7 +233,9 @@ test.describe("AFTERSIGN Io job-accepted acknowledgement through the served dial
     await tapOfferAndExpectAdapterAck(page, "job-redemption-route");
   });
 
-  test("an opened delivery with an acknowledged route: the wax-debt repair run", async ({ page }) => {
+  test("an opened delivery with an acknowledged route: the wax-debt repair run", async ({
+    page,
+  }) => {
     test.setTimeout(COLD_START_MS);
     await startFresh(page, "io-job-accepted-debt");
     await tapOfferAndExpectAdapterAck(page, "job-safe-delivery");
@@ -230,24 +244,31 @@ test.describe("AFTERSIGN Io job-accepted acknowledgement through the served dial
     await tapOfferAndExpectAdapterAck(page, "job-wax-debt-repair");
   });
 
-  test("four sealed acknowledged deliveries: both trusted-courier offers", async ({ page }) => {
-    test.setTimeout(LONG_LOOP_MS);
-    await startFresh(page, "io-job-accepted-trusted");
-    // Two and three sealed, acknowledged deliveries stay on the completed
-    // set (PR #2890 F1); only the fourth in a row earns trusted-courier.
-    for (const jobId of [
-      "job-safe-delivery",
-      "job-night-transfer",
-      "job-signed-receipt",
-      "job-night-transfer",
-    ]) {
-      await tapOfferAndExpectAdapterAck(page, jobId);
-      await sealPacket(page);
-      await deliverAndLoop(page, "acknowledge-kiosk");
-    }
-    for (const jobId of ["job-sealed-return", "job-private-ledger"]) {
-      await tapOfferAndExpectAdapterAck(page, jobId);
-    }
+  test.describe("from the recorded four-delivery route", () => {
+    // Route steps tap like a phone (helpers/route.ts uses locator.tap).
+    test.use({ hasTouch: true });
+
+    test("four sealed acknowledged deliveries: both trusted-courier offers", async ({
+      page,
+    }) => {
+      test.setTimeout(LONG_LOOP_MS);
+      // Two and three sealed, acknowledged deliveries stay on the completed
+      // set (PR #2890 F1); only the fourth in a row earns trusted-courier.
+      // The four deliveries are a recorded route (CI plays them as taps); the
+      // first test above taps and checks the safe, night-transfer and
+      // signed-receipt acknowledgements itself.
+      const slot = `io-job-accepted-trusted-${Date.now()}`;
+      await playRoute(
+        page,
+        `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`,
+        trustedCourierOffers(),
+      );
+      await waitForReady(page);
+      await waitForBeat(page, "packet-offered");
+      for (const jobId of ["job-sealed-return", "job-private-ledger"]) {
+        await tapOfferAndExpectAdapterAck(page, jobId);
+      }
+    });
   });
 
   test("every authored job ID was tapped and acknowledged above", () => {

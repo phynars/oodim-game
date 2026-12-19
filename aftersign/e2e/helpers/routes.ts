@@ -10,7 +10,8 @@ import { beat, choice, see, tap, type Route, type RouteStep } from "./route";
 
 export type ReturnReason = "kind" | "evasive" | "blunt";
 export type MaudChoice = "remembered-name" | "archive-decoy";
-export type DoorChoice = "keep-official-record" | "protect-private-lie" | "hang-new-sign";
+export type DoorChoice =
+  "keep-official-record" | "protect-private-lie" | "hang-new-sign";
 export type NikoAnswer = "take" | "refuse";
 export type VigilChoice = "light-vigil" | "spare-vigil";
 export type M6Journey = "safe" | "risky";
@@ -21,7 +22,9 @@ const deliveryChoice = (journey: DeliveryJourney): RouteStep[] =>
     ? []
     : [
         tap('[data-aftersign-tap-choice="take-the-long-way"]'),
-        ...(journey === "risky" ? [tap('[data-aftersign-tap-choice="take-the-shortcut"]')] : []),
+        ...(journey === "risky"
+          ? [tap('[data-aftersign-tap-choice="take-the-shortcut"]')]
+          : []),
       ];
 
 const toPacketChoice = (journey: DeliveryJourney = "direct"): RouteStep[] => [
@@ -41,7 +44,10 @@ const toReturnTone = (journey: DeliveryJourney = "direct"): RouteStep[] => [
   beat("io-return-recognition"),
 ];
 
-const firstDelivery = (reason: ReturnReason, journey: DeliveryJourney = "direct"): RouteStep[] => [
+const firstDelivery = (
+  reason: ReturnReason,
+  journey: DeliveryJourney = "direct",
+): RouteStep[] => [
   ...toReturnTone(journey),
   tap(`button[data-return-reason="${reason}"]:not([disabled])`),
   beat("return-tone-choice"),
@@ -50,7 +56,10 @@ const firstDelivery = (reason: ReturnReason, journey: DeliveryJourney = "direct"
 ];
 
 // The night transfer delivered and back at Io: "Carry the name" is offered.
-const toBellArchiveOffer = (reason: ReturnReason, journey: DeliveryJourney = "direct"): RouteStep[] => [
+const toBellArchiveOffer = (
+  reason: ReturnReason,
+  journey: DeliveryJourney = "direct",
+): RouteStep[] => [
   ...firstDelivery(reason, journey),
   choice("accept-second-packet"),
   choice("deliver-packet"),
@@ -65,39 +74,68 @@ const toBellArchiveOffer = (reason: ReturnReason, journey: DeliveryJourney = "di
   beat("io-return-recognition"),
 ];
 
-const toBellArchive = (reason: ReturnReason, maud: MaudChoice, journey: DeliveryJourney = "direct"): RouteStep[] => [
+const toBellArchive = (
+  reason: ReturnReason,
+  maud: MaudChoice,
+  journey: DeliveryJourney = "direct",
+): RouteStep[] => [
   ...toBellArchiveOffer(reason, journey),
-  tap('button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])'),
+  tap(
+    'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])',
+  ),
   tap(`button[data-maud-name-choice="${maud}"]`),
   see('[data-ending-id^="maud-bell-archive"]'),
 ];
 
-const toDoorChoices = (reason: ReturnReason, maud: MaudChoice, journey: DeliveryJourney = "direct"): RouteStep[] => [
+const toDoorChoices = (
+  reason: ReturnReason,
+  maud: MaudChoice,
+  journey: DeliveryJourney = "direct",
+): RouteStep[] => [
   ...toBellArchive(reason, maud, journey),
   choice("open-unlit-door"),
   see('button[data-choice-id="keep-official-record"]:not([disabled])'),
 ];
 
-const toBeginEpisodeTwo = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice, journey: DeliveryJourney = "direct"): RouteStep[] => [
+const toBeginEpisodeTwo = (
+  reason: ReturnReason,
+  maud: MaudChoice,
+  door: DoorChoice,
+  journey: DeliveryJourney = "direct",
+): RouteStep[] => [
   ...toDoorChoices(reason, maud, journey),
   choice(door),
   see("#beginEpisodeTwo"),
 ];
 
-const toEpisodeTwoJob = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice): RouteStep[] => [
+const toEpisodeTwoJob = (
+  reason: ReturnReason,
+  maud: MaudChoice,
+  door: DoorChoice,
+): RouteStep[] => [
   ...toBeginEpisodeTwo(reason, maud, door),
   tap("#beginEpisodeTwo"),
   tap("#acceptEpisodeTwoJob:not([disabled])"),
   see('button[data-niko-shortcut-choice="take"]'),
 ];
 
-const toActOneEnd = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice, niko: NikoAnswer): RouteStep[] => [
+const toActOneEnd = (
+  reason: ReturnReason,
+  maud: MaudChoice,
+  door: DoorChoice,
+  niko: NikoAnswer,
+): RouteStep[] => [
   ...toEpisodeTwoJob(reason, maud, door),
   tap(`button[data-niko-shortcut-choice="${niko}"]`),
   see('[data-ending-id="episode-two-act-one"]'),
 ];
 
-const m6ActOneEndRoute = (journey: M6Journey, door: DoorChoice, jobId: string, niko: NikoAnswer): Route => {
+const m6ActOneEndRoute = (
+  journey: M6Journey,
+  door: DoorChoice,
+  jobId: string,
+  niko: NikoAnswer,
+): Route => {
   const reason = journey === "safe" ? "kind" : "blunt";
   const maud = journey === "safe" ? "remembered-name" : "archive-decoy";
   return {
@@ -129,14 +167,22 @@ const toRedTagReturn = (reason: ReturnReason): RouteStep[] => [
   beat("packet-delivered"),
   choice("return-to-io"),
   beat("io-return-recognition"),
-  see('button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])'),
+  see(
+    'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])',
+  ),
 ];
 
 // #3328 / #3380: the live replay's path — red tag delivered, the name carried
 // to the Bell Archive, the Unlit Door decided — landing on Begin Episode 2.
-const toRedTagBeginEpisodeTwo = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice): RouteStep[] => [
+const toRedTagBeginEpisodeTwo = (
+  reason: ReturnReason,
+  maud: MaudChoice,
+  door: DoorChoice,
+): RouteStep[] => [
   ...toRedTagReturn(reason),
-  tap('button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])'),
+  tap(
+    'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])',
+  ),
   tap(`button[data-maud-name-choice="${maud}"]`),
   see('[data-ending-id^="maud-bell-archive"]'),
   choice("open-unlit-door"),
@@ -147,7 +193,10 @@ const toRedTagBeginEpisodeTwo = (reason: ReturnReason, maud: MaudChoice, door: D
 
 // Episode 1 ends at Io's next-job beat by either vigil choice (main.js
 // handles light-vigil / spare-vigil by committing the Episode 1 ending card).
-const toEpisodeOneVigilEnd = (reason: ReturnReason, vigil: VigilChoice): RouteStep[] => [
+const toEpisodeOneVigilEnd = (
+  reason: ReturnReason,
+  vigil: VigilChoice,
+): RouteStep[] => [
   ...firstDelivery(reason),
   // #3265: the vigil actions stay behind the "Go to Saint Orra's vigil" opener.
   tap("#openVigilChoiceButton"),
@@ -157,7 +206,12 @@ const toEpisodeOneVigilEnd = (reason: ReturnReason, vigil: VigilChoice): RouteSt
 
 // Episode 2 Act II: Continue to Act II on the Act I card, then the Child's
 // question answered; the end-of-available-content line is on screen (#3203).
-const toActTwoEnd = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice, niko: NikoAnswer): RouteStep[] => [
+const toActTwoEnd = (
+  reason: ReturnReason,
+  maud: MaudChoice,
+  door: DoorChoice,
+  niko: NikoAnswer,
+): RouteStep[] => [
   ...toActOneEnd(reason, maud, door, niko),
   tap('[data-episode-two-next-step="act-two-continuation"]'),
   tap(
@@ -182,7 +236,12 @@ export const packetChoice = (): Route => ({
 // So it is not in USED_ROUTES and has no checkpoint fixture.
 export const packetDelivered = (): Route => ({
   name: "e1-packet-delivered",
-  steps: [...toPacketChoice(), choice("acknowledge-kiosk"), choice("deliver-packet"), beat("packet-delivered")],
+  steps: [
+    ...toPacketChoice(),
+    choice("acknowledge-kiosk"),
+    choice("deliver-packet"),
+    beat("packet-delivered"),
+  ],
 });
 
 export const returnTone = (): Route => ({
@@ -194,6 +253,41 @@ export const returnTone = (): Route => ({
 export const nextJob = (reason: ReturnReason): Route => ({
   name: `e1-next-job--${reason}`,
   steps: firstDelivery(reason),
+});
+
+// One more sealed, acknowledged delivery from the packet-offered beat,
+// landing on the next packet-offered beat (Io's "deliver-packet" opens the
+// offer card).
+const sealedAcknowledgedLoop = (jobId: string): RouteStep[] => [
+  tap(`#offeredJobs button[data-offered-job-id="${jobId}"]`),
+  tap("#packetButton"),
+  beat("packet-choice"),
+  choice("acknowledge-kiosk"),
+  choice("deliver-packet"),
+  beat("packet-delivered"),
+  choice("return-to-io"),
+  beat("io-return-recognition"),
+  tap('button[data-return-reason="blunt"]:not([disabled])'),
+  beat("return-tone-choice"),
+  choice("ask-for-next-job"),
+  beat("io-next-job"),
+  choice("deliver-packet"),
+  beat("packet-offered"),
+];
+
+/** Four sealed, acknowledged deliveries in a row (safe, night transfer, signed
+ *  receipt, night transfer): the offer card now holds the trusted-courier jobs. */
+export const trustedCourierOffers = (): Route => ({
+  name: "e1-trusted-courier-offers--blunt",
+  steps: [
+    ...firstDelivery("blunt"),
+    choice("deliver-packet"),
+    beat("packet-offered"),
+    ...sealedAcknowledgedLoop("job-night-transfer"),
+    ...sealedAcknowledgedLoop("job-signed-receipt"),
+    ...sealedAcknowledgedLoop("job-night-transfer"),
+    see("#job-offer-job-sealed-return"),
+  ],
 });
 
 /** Episode 1, the red tag reached Saint Orra and Io offers "Carry the name".
@@ -217,7 +311,11 @@ export const redTagLeaveName = (reason: ReturnReason): Route => ({
 /** Episode 1 ended through the red tag, Bell Archive and Unlit Door: Begin
  *  Episode 2 is on screen. Built on redTagReturn, so it has no checkpoint
  *  fixture for the same save race; specs tap it with playSteps(route.steps). */
-export const redTagBeginEpisodeTwo = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice): Route => ({
+export const redTagBeginEpisodeTwo = (
+  reason: ReturnReason,
+  maud: MaudChoice,
+  door: DoorChoice,
+): Route => ({
   name: `e2-begin-red-tag--${reason}--${maud}--${door}`,
   steps: toRedTagBeginEpisodeTwo(reason, maud, door),
 });
@@ -229,7 +327,9 @@ export const bellArchiveOffer = (reason: ReturnReason): Route => ({
   // toBellArchive keep their recorded stepsHash.
   steps: [
     ...toBellArchiveOffer(reason),
-    see('button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])'),
+    see(
+      'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])',
+    ),
   ],
 });
 
@@ -240,34 +340,60 @@ export const doorChoices = (reason: ReturnReason, maud: MaudChoice): Route => ({
 });
 
 /** Episode 1 is over: the Begin Episode 2 control is on screen. */
-export const beginEpisodeTwo = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice): Route => ({
+export const beginEpisodeTwo = (
+  reason: ReturnReason,
+  maud: MaudChoice,
+  door: DoorChoice,
+): Route => ({
   name: `e2-begin--${reason}--${maud}--${door}`,
   steps: toBeginEpisodeTwo(reason, maud, door),
 });
 
 /** Episode 2's job is accepted: Niko's shortcut choice is on screen. */
-export const episodeTwoJob = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice): Route => ({
+export const episodeTwoJob = (
+  reason: ReturnReason,
+  maud: MaudChoice,
+  door: DoorChoice,
+): Route => ({
   name: `e2-job--${reason}--${maud}--${door}`,
   steps: toEpisodeTwoJob(reason, maud, door),
 });
 
 /** M6's authored journeys land on the Episode 2 Act I ending after visible job and Niko-answer taps. */
-export const m6ActOneEnd = (journey: M6Journey, door: DoorChoice, jobId: string, niko: NikoAnswer): Route => m6ActOneEndRoute(journey, door, jobId, niko);
+export const m6ActOneEnd = (
+  journey: M6Journey,
+  door: DoorChoice,
+  jobId: string,
+  niko: NikoAnswer,
+): Route => m6ActOneEndRoute(journey, door, jobId, niko);
 
 /** Episode 2 Act I is over with Niko answered: its ending card is on screen. */
-export const actOneEnd = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice, niko: NikoAnswer): Route => ({
+export const actOneEnd = (
+  reason: ReturnReason,
+  maud: MaudChoice,
+  door: DoorChoice,
+  niko: NikoAnswer,
+): Route => ({
   name: `e2-act-one-end--${reason}--${maud}--${door}--${niko}`,
   steps: toActOneEnd(reason, maud, door, niko),
 });
 
 /** Episode 1 is over by `vigil` at Io's next-job beat: its ending card is on screen. */
-export const episodeOneVigilEnd = (reason: ReturnReason, vigil: VigilChoice): Route => ({
+export const episodeOneVigilEnd = (
+  reason: ReturnReason,
+  vigil: VigilChoice,
+): Route => ({
   name: `e1-vigil-end--${reason}--${vigil}`,
   steps: toEpisodeOneVigilEnd(reason, vigil),
 });
 
 /** Episode 2 Act II is over with the Child answered: the chapter is complete. */
-export const actTwoEnd = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice, niko: NikoAnswer): Route => ({
+export const actTwoEnd = (
+  reason: ReturnReason,
+  maud: MaudChoice,
+  door: DoorChoice,
+  niko: NikoAnswer,
+): Route => ({
   name: `e2-act-two-end--${reason}--${maud}--${door}--${niko}`,
   steps: toActTwoEnd(reason, maud, door, niko),
 });
@@ -275,6 +401,7 @@ export const actTwoEnd = (reason: ReturnReason, maud: MaudChoice, door: DoorChoi
 /** The routes the specs use. checkpoints.spec.ts checks each one that has a
  *  committed fixture. Add a route here when a spec starts using it. */
 export const USED_ROUTES: Route[] = [
+  trustedCourierOffers(),
   packetChoice(),
   nextJob("kind"),
   nextJob("evasive"),
