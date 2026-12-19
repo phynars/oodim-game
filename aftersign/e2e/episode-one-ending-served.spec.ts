@@ -684,6 +684,28 @@ test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
     await expect(card).not.toContainText("red tag for Saint Orra");
   });
 
+  test("Spare the vigil labels its continued red-tag route after a visible phone tap (#3552)", async ({ page }) => {
+    test.setTimeout(COLD_START_MS);
+    await page.setViewportSize(PHONE_VIEWPORT);
+    await page.goto(`/aftersign/?slot=spare-vigil-label-${Date.now()}`, { waitUntil: "load" });
+    await waitForVersion(page);
+
+    // This follows the reported player-visible route to Spare and its
+    // non-terminal red-tag continuation.
+    await runToEnding(page, "sealed", true, undefined, "spare-vigil");
+
+    const card = await readEndingCard(page);
+    await expect(card).toHaveAttribute("data-ending-terminal", "false");
+    await expect(page.locator("#spareVigilButton")).toHaveText(
+      "Spare the vigil — continue to the Unlit Door; Orra remembers your mercy",
+    );
+    const carryRedTag = page.locator(
+      'button[data-choice-id="carry-red-tag-to-saint-orra"]:not([disabled])',
+    );
+    await expect(carryRedTag).toBeVisible({ timeout: WAIT_MS });
+    await expect(carryRedTag).toHaveText("Carry the red tag to Saint Orra");
+  });
+
   test("keeps Light and Spare vigil memories distinct on the phone ending card after reload (#3138)", async ({ page, browser }) => {
     test.setTimeout(COLD_START_MS);
 
