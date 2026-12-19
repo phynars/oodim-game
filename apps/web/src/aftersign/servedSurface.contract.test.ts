@@ -29,6 +29,12 @@ const readServedAftersignFile = (relativePath: string) =>
 const readServedAftersignInputAdaptersSource = () =>
   readServedAftersignFile("src/runtime/inputAdapters.js");
 
+// #3544: renderText moved into orchestrators/presentation-orchestrator.js, where
+// it reads main.js bindings through `rt.`. Render pins read the served source
+// (main.js plus that orchestrator, `rt.` stripped) so they still pin the same code.
+const readServedRenderSource = (): string =>
+  `${readServedAftersignFile("main.js")}\n${readServedAftersignFile("orchestrators/presentation-orchestrator.js").replace(/\brt\./g, "")}`;
+
 describe("Aftersign served surface contract", () => {
   it("boots the served vertical slice through its module entrypoint", () => {
     const html = readServedAftersignFile("index.html");
@@ -51,8 +57,19 @@ describe("Aftersign served surface contract", () => {
     expect(orchestrator).toContain("observeHudClearance");
   });
 
-  it("routes job-board wiring through the injected job orchestrator", () => {
+  it("renders text through the presentation orchestrator (#3544)", () => {
     const main = readServedAftersignFile("main.js");
+    const orchestrator = readServedAftersignFile("orchestrators/presentation-orchestrator.js");
+
+    expect(main).toContain("const renderText = () => presentationOrchestrator.renderText();");
+    expect(main).not.toContain("const renderText = () => {");
+    expect(main).toContain("renderTextDeps: {");
+    expect(orchestrator).toContain("  const renderText = () => {");
+    expect(orchestrator).toMatch(/return \{[^}]*\brenderText\b[^}]*\};/);
+  });
+
+  it("routes job-board wiring through the injected job orchestrator", () => {
+    const main = readServedRenderSource();
     const orchestrator = readServedAftersignFile("orchestrators/job-orchestrator.js");
 
     expect(main).toContain('createJobOrchestrator');
@@ -480,7 +497,7 @@ describe("Aftersign served surface contract", () => {
     // expose `window.__game.renderRouteRiskChoice` +
     // `window.__game.getOfferedActions` so a harness / dev overlay
     // sees the SAME divergent action-set the played surface does.
-    const main = readServedAftersignFile("main.js");
+    const main = readServedRenderSource();
     // Imported specifier — a rename in routeRiskMemory.ts must red.
     expect(main).toContain(
       "../apps/web/src/aftersign/routeRiskMemory.ts",
@@ -783,7 +800,7 @@ describe("Aftersign served surface contract", () => {
     // consumes — so both feedbacks layer on the exact DOM element the
     // player sees.
     const tactileSource = readServedAftersignFile("return-line-tactile.js");
-    const main = readServedAftersignFile("main.js");
+    const main = readServedRenderSource();
 
     // (a) The sibling module MUST export the tactile-suffixed name.
     // A rename that drops the `Tactile` token (the exact regression
