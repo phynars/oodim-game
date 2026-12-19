@@ -5115,12 +5115,43 @@ const choose = async (choiceId) => {
 
   if (choiceId === "open-unlit-door") {
     if (!state.story.maudBellArchiveEndingId || state.story.maudBellArchiveDoorOpen) return;
+    const doorControl = document.querySelector('button[data-choice-id="open-unlit-door"]');
+    if (doorControl instanceof HTMLButtonElement) {
+      doorControl.disabled = true;
+      doorControl.setAttribute("aria-busy", "true");
+      doorControl.setAttribute("data-pending", "true");
+    }
     state.story.maudBellArchiveDoorOpen = true;
     markStateDirty();
-    await persistAuthoritative({ dirty: true }).catch((err) => {
-      // eslint-disable-next-line no-console
-      console.warn(err);
-    });
+    let persisted = false;
+    try {
+      persisted = await persistAuthoritative({ dirty: true });
+    } catch (error) {
+      // The persistence runtime normally reports failure with false, but a
+      // transport rejection must follow the same rollback path.
+      console.warn(error);
+    }
+    if (!persisted) {
+      state.story.maudBellArchiveDoorOpen = false;
+      markStateDirty();
+      renderMaudBellArchive(document, {
+        storedName: state.player.name,
+        endingId: state.story.maudBellArchiveEndingId,
+        endingName: state.story.maudBellArchiveName,
+        doorOpen: false,
+        doorChoice: state.story.doorChoice,
+        ioFinalDialogue: resolveIoFinalDialogue({
+          packetSealed: firstPacketSealedForIoFinal(),
+          doorChoice: state.story.doorChoice,
+          bellArchiveName: state.story.maudBellArchiveName,
+          bellArchiveEndingId: state.story.maudBellArchiveEndingId,
+        }),
+        onOpenDoor: () => { void choose("open-unlit-door"); },
+        onChooseDoor: (nextChoiceId) => { void choose(nextChoiceId); },
+        onBeginEpisodeTwo: beginEpisodeTwo,
+      });
+      return;
+    }
     publishState();
     // The door choices were pinned once, synchronously, before this save
     // resolved; the re-render after it can grow the card and push them below
