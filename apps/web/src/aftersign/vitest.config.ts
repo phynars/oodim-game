@@ -73,6 +73,8 @@ export default defineConfig({
       "aftersign/test/aftersignJobAcceptedRender.adapter.test.ts",
       // #3541 — episode + dialogue-scroll orchestrators extracted from main.js
       "aftersign/test/aftersignEpisodeDialogueOrchestrators.test.ts",
+      // #3543 / PR #3556 F2 — packet orchestrator behavior with injected deps
+      "aftersign/test/aftersignPacketOrchestrator.test.ts",
     ],
   },
 });
