@@ -283,23 +283,12 @@ export const createPresentationOrchestrator = ({
     } else if (orraPaybackButton) {
       orraPaybackButton.remove();
     }
-    // A persisted Orra memory must have a player-reachable return path after reload.
-    const hasOrraMemory = rt.state.npcs.orra.memory.length > 0;
-    let returnToOrraButton = document.getElementById("returnToOrra");
-    if (hasOrraMemory) {
-      if (!returnToOrraButton) {
-        returnToOrraButton = document.createElement("button");
-        returnToOrraButton.type = "button";
-        returnToOrraButton.id = "returnToOrra";
-        rt.line.insertAdjacentElement("afterend", returnToOrraButton);
-      }
-      returnToOrraButton.style.pointerEvents = "auto";
-      returnToOrraButton.setAttribute("data-choice-id", "return-to-orra");
-      rt.setTextContentIfChanged(returnToOrraButton, "Return to Saint Orra");
-      returnToOrraButton.onclick = () => { void rt.choose("return-to-orra"); };
-    } else if (returnToOrraButton) {
-      returnToOrraButton.remove();
-    }
+    // No `#returnToOrra` control is stamped here. Orra memory is minted only by
+    // light-vigil / spare-vigil, and both commit `story.endingId` in the same
+    // choice, so `renderTerminalEndingControls()` above has already returned
+    // (and removed `#returnToOrra`) on every state with Orra memory. The old
+    // stamp was unreachable in play (orra-return-control specs pin count 0).
+    document.getElementById("returnToOrra")?.remove();
     // Return-recognition copy remains a sibling of the beat-owned `#line`.
     // State and copy selection stay in this runtime; the focused renderer owns
     // the idempotent DOM lifecycle, ordering, and off-beat cleanup.
