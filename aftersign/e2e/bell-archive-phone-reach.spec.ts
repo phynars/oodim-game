@@ -88,6 +88,53 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
     await expect(heading).toBeVisible();
     await expect(carry).toHaveCount(0);
   });
+  test("fresh phone player can tap from Episode 1 through the first Act II door (#3558)", async ({ page }) => {
+    test.setTimeout(180_000);
+    const slot = `fresh-act-two-${Date.now()}`;
+    await page.goto(`/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`, { waitUntil: "load" });
+
+    // Every action below is a rendered player control: no seeded route or
+    // harness input can skip the served Episode 1-to-Act II handoff.
+    await tap(page, '#offeredJobs button[data-offered-job-id="job-safe-delivery"]');
+    await tap(page, "#packetButton");
+    await tapChoice(page, "acknowledge-kiosk");
+    await tapChoice(page, "deliver-packet");
+    await tapChoice(page, "return-to-io");
+    await tap(page, 'button[data-return-reason="blunt"]:not([disabled])');
+    await tapChoice(page, "ask-for-next-job");
+    await tapChoice(page, "accept-second-packet");
+    await tap(page, '#packetButton[data-packet-job="red-tag"]');
+    await tapChoice(page, "acknowledge-kiosk");
+    await tap(page, '[data-aftersign-tap-choice="take-the-long-way"]:not([disabled])');
+    await tapChoice(page, "deliver-packet");
+    await tapChoice(page, "return-to-io");
+    await tap(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])');
+    await tap(page, 'button[data-maud-name-choice="archive-decoy"]');
+    await tapChoice(page, "open-unlit-door");
+    await tapChoice(page, "keep-official-record");
+
+    const beginEpisodeTwo = page.locator("#beginEpisodeTwo");
+    await expect(beginEpisodeTwo).toBeVisible({ timeout: WAIT });
+    await beginEpisodeTwo.tap();
+    await tap(page, "#acceptEpisodeTwoJob:not([disabled])");
+    await tap(page, 'button[data-niko-shortcut-choice="take"]');
+
+    const actOneEnding = page.locator('[data-ending-id="episode-two-act-one"]');
+    await expect(actOneEnding).toBeVisible({ timeout: WAIT });
+    await expect(actOneEnding).toContainText("Episode 2 — Act I");
+    await tap(page, '[data-episode-two-next-step="act-two-continuation"]');
+
+    const actTwoOpening = page.locator('[data-act-two-opening-id="episode-two-act-two-take-opening"]');
+    await expect(actTwoOpening).toBeVisible({ timeout: WAIT });
+    await expect(actTwoOpening).toContainText("Act II");
+    await tap(page, '[data-act-two-opening-id="episode-two-act-two-take-opening"] button:has-text("I know where to begin")');
+    await tap(page, '[data-act-two-opening-id="episode-two-act-two-take-opening"] button:has-text("Enter the first door")');
+
+    const nextBeat = page.locator('[data-episode-two-next-beat="true"]');
+    await expect(nextBeat).toBeVisible({ timeout: WAIT });
+    await expect(nextBeat).toContainText("End of Episode 2, Act II");
+  });
+
   test("red-tag Episode 2 does not keep Io's blue-seal return line on screen (#3328, #3380)", async ({ page }) => {
     test.setTimeout(150_000);
     const slot = `bell-redtag-episode-two-${Date.now()}`;
