@@ -14,6 +14,11 @@ function findRepoRoot(start: string): string {
 const REPO_ROOT = findRepoRoot(process.cwd());
 const AFTERSIGN_E2E_DIR = join(REPO_ROOT, "aftersign", "e2e");
 const SERVED_MAIN_PATH = join(REPO_ROOT, "aftersign", "main.js");
+// #3544: renderText moved into orchestrators/presentation-orchestrator.js, where
+// it reads main.js bindings through `rt.`. Render pins read the served source
+// (main.js plus that orchestrator, `rt.` stripped) so they still pin the same code.
+const readServedRenderSource = (): string =>
+  `${readFileSync(SERVED_MAIN_PATH, "utf8")}\n${readFileSync(join(REPO_ROOT, "aftersign", "orchestrators", "presentation-orchestrator.js"), "utf8").replace(/\brt\./g, "")}`;
 const PACKET_OFFER_CONTROLLER_PATH = join(
   REPO_ROOT,
   "aftersign",
@@ -99,7 +104,7 @@ describe("AFTERSIGN M-LOOP divergence played acceptance surface", () => {
   });
 
   it("keeps the divergent offer writer wired into the served page", () => {
-    const main = readFileSync(SERVED_MAIN_PATH, "utf8");
+    const main = readServedRenderSource();
     expect(main).toContain('import { fingerprintJobOfferAction } from "../packages/aftersign/src/jobOfferActionFingerprint"');
     expect(main).toContain('"data-offer-fingerprint"');
     expect(main).toContain("armJobOfferFeel(button, () => {");
@@ -248,7 +253,7 @@ describe("AFTERSIGN M-LOOP divergence played acceptance surface", () => {
   });
 
   it("keeps job-offer press logic behind the job-offer controller boundary", () => {
-    const main = readFileSync(SERVED_MAIN_PATH, "utf8");
+    const main = readServedRenderSource();
     const controller = readFileSync(
       join(REPO_ROOT, "aftersign", "src", "interactions", "jobOfferController.js"),
       "utf8",

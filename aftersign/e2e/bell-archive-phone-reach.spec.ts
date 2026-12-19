@@ -31,6 +31,11 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
     // Starts at the recorded "Carry the name" offer in the box; CI plays it.
     await playRoute(page, `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`, bellArchiveOffer("blunt"));
 
+    // #3544: renderText (now in the presentation orchestrator) stamps the
+    // Carry-the-name offer; the phone player must see it without scrolling.
+    await expect(
+      page.locator('button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])').first(),
+    ).toBeInViewport({ timeout: WAIT });
     await tap(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])');
     const name = page.locator('button[data-maud-name-choice="remembered-name"]');
     const heading = page.getByText("Maud Underbell — Bell Archive", { exact: true });

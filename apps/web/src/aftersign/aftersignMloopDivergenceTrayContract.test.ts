@@ -15,11 +15,17 @@ function findRepoRoot(start: string): string {
   throw new Error("Could not find the repository-root aftersign/main.js.");
 }
 
-const MAIN_PATH = join(findRepoRoot(process.cwd()), "aftersign", "main.js");
+const REPO_ROOT = findRepoRoot(process.cwd());
+const MAIN_PATH = join(REPO_ROOT, "aftersign", "main.js");
+// #3544: renderText moved into orchestrators/presentation-orchestrator.js, where
+// it reads main.js bindings through `rt.`. Render pins read the served source
+// (main.js plus that orchestrator, `rt.` stripped) so they still pin the same code.
+const readServedRenderSource = (): string =>
+  `${readFileSync(MAIN_PATH, "utf8")}\n${readFileSync(join(REPO_ROOT, "aftersign", "orchestrators", "presentation-orchestrator.js"), "utf8").replace(/\brt\./g, "")}`;
 
 describe("AFTERSIGN served M-LOOP divergence tray contract", () => {
   it("publishes the durable-memory branch and stable offer ids on the rendered tray", () => {
-    const main = readFileSync(MAIN_PATH, "utf8");
+    const main = readServedRenderSource();
 
     // Whitespace-tolerant: main.js splits this call across lines.
     expect(main).toMatch(/offeredJobs\.setAttribute\(\s*"data-mloop-divergence-memory",/);
