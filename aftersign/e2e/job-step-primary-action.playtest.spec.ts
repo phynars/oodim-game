@@ -48,15 +48,17 @@ test.describe("job-step progress hierarchy", () => {
     await expect(vigil.locator("button[data-choice-id]:visible")).toHaveCount(0);
     await opener.tap();
     await expect(vigil.locator("button[data-choice-id]:enabled:visible")).toHaveCount(3);
-    // Sparing the vigil ends Episode 1; lighting it continues to the Unlit
-    // Door; meeting Orra is talk only (main.js meet-orra branch: no
+    // Sparing and lighting the vigil both continue to the Unlit Door;
+    // meeting Orra is talk only (main.js meet-orra branch: no
     // story.endingId change).
     const meetOrra = vigil.locator("#meetOrraButton");
     await expect(meetOrra).toContainText("Episode 1 continues");
     await expect(meetOrra).not.toContainText("end Episode 1");
     await expect(vigil.locator("#lightVigilButton")).toContainText("continue to the Unlit Door");
     await expect(vigil.locator("#lightVigilButton")).not.toContainText("end Episode 1");
-    await expect(vigil.locator("#spareVigilButton")).toContainText("end Episode 1");
+    // #3552: Spare continues to the red-tag return, not an Episode 1 end.
+    await expect(vigil.locator("#spareVigilButton")).toContainText("continue to the Unlit Door");
+    await expect(vigil.locator("#spareVigilButton")).not.toContainText("end Episode 1");
     await expect(vigil.locator('[data-aftersign-choice-kind="primary"]')).toHaveCount(0);
 
     // Tap Meet Saint Orra: the copy says the episode continues, so the

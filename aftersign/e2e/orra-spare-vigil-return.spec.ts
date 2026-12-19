@@ -49,7 +49,10 @@ async function playToSpareVigil(page: Page): Promise<void> {
   await expect(light).toBeVisible({ timeout: WAIT_MS });
   await expect(spare).toBeVisible({ timeout: WAIT_MS });
   await expect(light).toHaveText("Light the vigil — continue to the Unlit Door; Orra remembers the light you kept");
-  await expect(spare).toHaveText("Spare the vigil — end Episode 1; Orra remembers your mercy");
+  // #3552: Spare continues to the red-tag return and the Unlit Door, so
+  // its label must not promise an Episode 1 ending.
+  await expect(spare).toHaveText("Spare the vigil — continue to the Unlit Door; Orra remembers your mercy");
+  await expect(spare).not.toContainText("end Episode 1");
   await expect(light).not.toHaveText(await spare.textContent());
   const spareBox = await spare.boundingBox();
   expect(spareBox).not.toBeNull();
