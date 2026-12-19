@@ -377,4 +377,25 @@ test.describe("AFTERSIGN scene transition — served-surface consumer", () => {
     ).toBeLessThanOrEqual(1);
     await expect(page.locator("#line")).toBeVisible();
   });
+
+  // #3555: window.__game is built by aftersign/orchestrators/publish-orchestrator.js.
+  // Its re-publish guard reads main.js's version counters through getters.
+  // If a counter were copied by value at creation, the guard would keep
+  // returning the boot object forever, and this tap would never produce a
+  // fresh window.__game.
+  test("a real tap re-publishes window.__game through the publish orchestrator", async ({ page }) => {
+    await page.goto(`/aftersign/?slot=publish-orchestrator-${Date.now()}`, { waitUntil: "load" });
+    await waitForGame(page);
+    await page.evaluate(() => {
+      (window as any).__publishBefore = window.__game;
+    });
+    await page.locator("#packetButton").click();
+    await expect(page.locator("#deliverButton")).toBeVisible();
+    await page.waitForFunction(
+      () => window.__game !== undefined && window.__game !== (window as any).__publishBefore,
+      undefined,
+      { timeout: WAIT_MS },
+    );
+    expect(await page.evaluate(() => window.__game?.version)).toBe(1);
+  });
 });
