@@ -78,6 +78,34 @@ test.describe("Act II bell ending containment (#2870)", () => {
     }
   });
 
+  test("keeps the Unlit Door unopened and retryable when its authoritative save rejects", async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.goto(`/aftersign/?slot=${unique("bell-door-retry")}&player=${unique("player")}`, { waitUntil: "load" });
+    await endingByVisibleTaps(page, endings[1]);
+
+    const door = page.locator('button[data-choice-id="open-unlit-door"]');
+    const saveRoute = "**/aftersign/save/**";
+    await page.route(saveRoute, async (route) => {
+      if (route.request().method() === "PUT") await route.abort("failed");
+      else await route.continue();
+    });
+    await tap(page, 'button[data-choice-id="open-unlit-door"]');
+
+    // Main previously published the optimistic flag and door choices despite
+    // the rejected PUT; this stays red on that behavior.
+    await expect(door).toBeVisible({ timeout: WAIT_MS });
+    await expect(door).toBeEnabled();
+    await expect(page.locator('button[data-choice-id="hang-new-sign"]')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(
+      () => (window as unknown as { __game?: { story?: { maudBellArchiveDoorOpen?: unknown } } })
+        .__game?.story?.maudBellArchiveDoorOpen,
+    )).toBe(false);
+    await page.unroute(saveRoute);
+
+    await tap(page, 'button[data-choice-id="open-unlit-door"]');
+    await expect(page.locator('button[data-choice-id="hang-new-sign"]')).toBeVisible({ timeout: WAIT_MS });
+  });
+
   test("replaces the saved name scene before opening the Unlit Door", async ({ page }) => {
     test.setTimeout(180_000);
     await page.goto(`/aftersign/?slot=${unique("bell-name-scene")}&player=${unique("player")}`, { waitUntil: "load" });
