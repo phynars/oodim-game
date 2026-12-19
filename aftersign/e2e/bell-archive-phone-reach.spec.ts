@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { playRoute } from "./helpers/route";
+import { playRoute, playSteps } from "./helpers/route";
 import { bellArchiveOffer, redTagBeginEpisodeTwo, redTagReturn } from "./helpers/routes";
 import { recordSaveRequests, waitForLandedClear } from "./helpers/saveRequests";
 
@@ -91,27 +91,14 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
   test("fresh phone player can tap from Episode 1 through the first Act II door (#3558)", async ({ page }) => {
     test.setTimeout(180_000);
     const slot = `fresh-act-two-${Date.now()}`;
-    await page.goto(`/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`, { waitUntil: "load" });
-
-    // Every action below is a rendered player control: no seeded route or
+    // Every action below is a rendered player control: playSteps taps the
+    // shared Episode 1 route from a fresh slot (never seeds a fixture), so no
     // harness input can skip the served Episode 1-to-Act II handoff.
-    await tap(page, '#offeredJobs button[data-offered-job-id="job-safe-delivery"]');
-    await tap(page, "#packetButton");
-    await tapChoice(page, "acknowledge-kiosk");
-    await tapChoice(page, "deliver-packet");
-    await tapChoice(page, "return-to-io");
-    await tap(page, 'button[data-return-reason="blunt"]:not([disabled])');
-    await tapChoice(page, "ask-for-next-job");
-    await tapChoice(page, "accept-second-packet");
-    await tap(page, '#packetButton[data-packet-job="red-tag"]');
-    await tapChoice(page, "acknowledge-kiosk");
-    await tap(page, '[data-aftersign-tap-choice="take-the-long-way"]:not([disabled])');
-    await tapChoice(page, "deliver-packet");
-    await tapChoice(page, "return-to-io");
-    await tap(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])');
-    await tap(page, 'button[data-maud-name-choice="archive-decoy"]');
-    await tapChoice(page, "open-unlit-door");
-    await tapChoice(page, "keep-official-record");
+    await playSteps(
+      page,
+      `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`,
+      redTagBeginEpisodeTwo("blunt", "archive-decoy", "keep-official-record").steps,
+    );
 
     const beginEpisodeTwo = page.locator("#beginEpisodeTwo");
     await expect(beginEpisodeTwo).toBeVisible({ timeout: WAIT });
