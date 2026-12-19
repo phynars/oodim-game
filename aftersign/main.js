@@ -4199,7 +4199,9 @@ const packetOrchestrator = createPacketOrchestrator({
   applyPacketFeedback,
   applyPacketButtonCopy,
   feedbackForPacketOutcome,
-  triggerFailureFeedback,
+  // Lazy: triggerFailureFeedback is declared further down this module, so
+  // passing the binding directly captures it before initialisation.
+  triggerFailureFeedback: (source) => triggerFailureFeedback(source),
   setBeat,
   getPacketButton: () => packetButton,
   window,
@@ -4371,6 +4373,7 @@ const packetRelease = (input) => {
   // fresh DOM never black-screens on a missing element or a
   // degenerate log.
   try {
+    const packetGestureLog = packetOrchestrator.getPacketGestureLog();
     const press = packetGestureLog[0];
     let previewPhase = "cleared";
     if (press && press.action === "press") {
@@ -6280,7 +6283,7 @@ const resetSliceSave = async ({ coldRecognition = false, keepMusic = false } = {
     speakerNode: speaker,
     stateReadoutNode: stateReadout,
   });
-  lastPacketOutcomeForFailure = PACKET_OUTCOME.UNKNOWN;
+  packetOrchestrator.setLastOutcomeForFailure(PACKET_OUTCOME.UNKNOWN);
   markStateDirty();
   syncPacketIntent();
   document.documentElement.style.setProperty("--confirm-shake-x", "0px");
