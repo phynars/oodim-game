@@ -72,8 +72,10 @@ test.describe("AFTERSIGN phone tap progression via visible DOM selectors", () =>
     // commitPacketOutcome ⇒ setBeat("packet-choice")). This is the
     // only pre-bridge input surface in the slice; every subsequent
     // step below goes through [data-choice-id] taps.
-    await page.locator("#packetButton").click();
+    const packetButton = page.locator("#packetButton");
+    await packetButton.click();
     await waitForBeat(page, "packet-choice");
+    await expect(packetButton).toHaveAttribute("data-packet-button-copy-state", /sealed|opened/);
 
     // Second deliberate kiosk action (visible route-memory buttons),
     // then deliver — both via the stamped choice ids.

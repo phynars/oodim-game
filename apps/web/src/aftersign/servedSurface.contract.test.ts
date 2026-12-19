@@ -66,6 +66,21 @@ describe("Aftersign served surface contract", () => {
     expect(orchestrator).toContain("fingerprintJobOfferAction");
   });
 
+  it("routes packet outcomes through the injected packet orchestrator", () => {
+    const main = readServedAftersignFile("main.js");
+    const orchestrator = readServedAftersignFile("orchestrators/packet-orchestrator.js");
+
+    expect(main).toContain('from "./orchestrators/packet-orchestrator.js"');
+    expect(main).toContain("createPacketOrchestrator({");
+    expect(main).toContain("packetOrchestrator.setLastOutcomeForFailure");
+    expect(main).toContain("packetOrchestrator.getPacketGestureLog()");
+    expect(orchestrator).toContain("export const createPacketOrchestrator");
+    expect(orchestrator).toContain("commitPacketOutcome");
+    expect(orchestrator).toContain("maybeTriggerFailureFromOutcome");
+    expect(orchestrator).toContain("resetPacketGestureLog");
+    expect(orchestrator).toContain("recordPacketGestureSample");
+  });
+
   it("routes movement and camera state through the injected movement orchestrator", () => {
     const main = readServedAftersignFile("main.js");
     const orchestrator = readServedAftersignFile("orchestrators/movement-orchestrator.js");
