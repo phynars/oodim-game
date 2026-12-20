@@ -694,6 +694,7 @@ import { attachJobOfferPressFeedback } from "./src/jobOfferPressFeedback.js";
 import { applyJobOfferChoiceFeedback } from "./src/jobOfferChoiceFeedback.js";
 import { playJobOfferFocusFeedback } from "./src/jobOfferFocusFeedback.js";
 import { JOB_OFFER_CONFIRM_AUDIO } from "./src/jobOfferConfirmAudio.js";
+import { AFTERSIGN_INTERACTION_CONFIRM_STING } from "../apps/web/src/aftersign/aftersignInteractionConfirmSting.ts";
 import { createAftersignAudioController } from "./audio.js";
 import { playJobOfferTapHaptic } from "./src/jobOfferTapHaptics.ts";
 import { playJobOfferAcknowledgementFeel } from "./src/jobOfferAcknowledgementFeel.js";
@@ -1963,6 +1964,7 @@ const getAudioController = () => {
     markStateDirty,
     publishState,
     confirmFeedback: CONFIRM_FEEDBACK,
+    interactionConfirmSting: AFTERSIGN_INTERACTION_CONFIRM_STING,
     jobOfferConfirmAudio: JOB_OFFER_CONFIRM_AUDIO,
     onMusicStateChange: (musicState) => presentationOrchestrator.syncMusicButton(musicState),
     onMusicPreferenceChange: () => {

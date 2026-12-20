@@ -48,7 +48,9 @@ export const createPresentationOrchestrator = ({
     soundButtonHandler = () => {
       const controller = getAudioController();
       if (getMusicState().musicStarted) void controller.toggleMusic();
-      else void controller.enableMusic();
+      else void controller.enableMusic().then((started) => {
+        if (started) syncMusicButton({ started: true, muted: false });
+      });
     };
     if (soundButtonPendingClick) {
       soundButtonPendingClick = false;

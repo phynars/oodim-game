@@ -3,7 +3,7 @@
 import { createAftersignMusicLayer } from "./music-layer.js";
 
 export const createAftersignAudioController = ({
-  state, markStateDirty, publishState, confirmFeedback, jobOfferConfirmAudio,
+  state, markStateDirty, publishState, confirmFeedback, interactionConfirmSting, jobOfferConfirmAudio,
   onMusicStateChange = () => {},
   onMusicPreferenceChange = () => {},
 }) => {
@@ -153,7 +153,26 @@ export const createAftersignAudioController = ({
     tone.stop(now + durationMs / 1000);
   };
   const playKioskConfirm = async () => {
-    if (await enableAudio()) playTone(confirmFeedback.audioCue.frequencyHz, confirmFeedback.audioCue.durationMs, 0.14);
+    if (await enableAudio()) {
+      playTone(confirmFeedback.audioCue.frequencyHz, confirmFeedback.audioCue.durationMs, 0.14);
+      if (musicLayer?.started && !musicLayer.muted && !interactionAudioMuted() && interactionConfirmSting) {
+        const now = audioContext.currentTime;
+        const gain = audioContext.createGain();
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.09, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + interactionConfirmSting.chirpDurationMs / 1000);
+        gain.connect(audioContext.destination);
+        const chirp = audioContext.createOscillator();
+        chirp.type = "sine";
+        chirp.frequency.setValueAtTime(interactionConfirmSting.chirpStartHz, now);
+        chirp.frequency.linearRampToValueAtTime(interactionConfirmSting.chirpEndHz, now + interactionConfirmSting.chirpDurationMs / 1000);
+        chirp.connect(gain);
+        chirp.start(now);
+        chirp.stop(now + interactionConfirmSting.chirpDurationMs / 1000);
+        stamp("interaction-confirm-chirp");
+        return;
+      }
+    }
     stamp("packet-confirmed");
   };
   const playJobOfferConfirm = async () => {
