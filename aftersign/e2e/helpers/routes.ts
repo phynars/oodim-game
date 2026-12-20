@@ -172,6 +172,24 @@ const toRedTagReturn = (reason: ReturnReason): RouteStep[] => [
   ),
 ];
 
+// #3582: the player report reaches the red-tag return without taking the
+// optional route-risk fork.
+const toDirectRedTagReturn = (reason: ReturnReason): RouteStep[] => [
+  ...firstDelivery(reason),
+  choice("accept-second-packet"),
+  see('#packetButton[data-packet-job="red-tag"]'),
+  tap("#packetButton"),
+  beat("packet-choice"),
+  choice("acknowledge-kiosk"),
+  choice("deliver-packet"),
+  beat("packet-delivered"),
+  choice("return-to-io"),
+  beat("io-return-recognition"),
+  see(
+    'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])',
+  ),
+];
+
 // #3328 / #3380: the live replay's path — red tag delivered, the name carried
 // to the Bell Archive, the Unlit Door decided — landing on Begin Episode 2.
 const toRedTagBeginEpisodeTwo = (
@@ -296,6 +314,12 @@ export const trustedCourierOffers = (): Route => ({
 export const redTagReturn = (reason: ReturnReason): Route => ({
   name: `e1-red-tag-return--${reason}`,
   steps: toRedTagReturn(reason),
+});
+
+/** #3582's reported red-tag return, which does not take the route-risk fork. */
+export const directRedTagReturn = (reason: ReturnReason): Route => ({
+  name: `e1-direct-red-tag-return--${reason}`,
+  steps: toDirectRedTagReturn(reason),
 });
 
 /** Episode 1, the red tag is accepted and its visible packet is ready for the opening gesture. */
