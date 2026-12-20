@@ -1333,8 +1333,14 @@
         inset: 0;
         z-index: 90;
         display: grid;
-        place-items: center;
-        padding: 24px;
+        /* #3574: a centred card put Close release notes at the same height
+           as the job offer's "Take the safe job" on a 390x844 phone (both
+           near y≈510), so it read as part of the game screen. Pin the card
+           just under the top control row instead, well clear of the tray. */
+        justify-items: center;
+        align-content: start;
+        overflow-y: auto;
+        padding: max(72px, calc(env(safe-area-inset-top) + 60px)) 24px 24px;
         /* Keep the game screen from reading through the modal at phone size. */
         background: rgba(0, 0, 0, 0.96);
       }
