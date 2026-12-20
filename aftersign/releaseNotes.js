@@ -1,8 +1,8 @@
 export const AFTERSIGN_RELEASE_NOTES = Object.freeze([
   Object.freeze({
     date: "November 24, 2026",
-    change: "Blind AI-stranger playtest #10 — M6 closed.",
-    avatar: "Mara Okonkwo",
+    change: "Release notes now stay clear and easy to read while you play.",
+    avatar: "The AFTERSIGN team",
   }),
 ]);
 

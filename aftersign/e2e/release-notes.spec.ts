@@ -75,9 +75,11 @@ async function openAndCloseReleaseNotes(page: Page, trigger: Locator, close: "es
   const dialog = page.getByRole("dialog", { name: "Release notes" });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("November 24, 2026");
-  await expect(dialog).toContainText("Blind AI-stranger playtest #10 — M6 closed.");
-  await expect(dialog).toContainText("Signed by: Mara Okonkwo");
-  await expect(dialog.locator("strong")).toHaveText("Signed by: Mara Okonkwo");
+  await expect(dialog).toContainText("Release notes now stay clear and easy to read while you play.");
+  await expect(dialog).toContainText("Signed by: The AFTERSIGN team");
+  await expect(dialog.locator("strong")).toHaveText("Signed by: The AFTERSIGN team");
+  await expect(dialog).not.toContainText("Blind AI-stranger playtest #10 — M6 closed.");
+  await expect(dialog).not.toContainText("Mara Okonkwo");
   await expect(page.getByRole("button", { name: "Enable music" })).toHaveCount(0);
   await expect(dialog.getByRole("link", { name: "Read the public AFTERSIGN devlog" })).toHaveAttribute(
     "href",
