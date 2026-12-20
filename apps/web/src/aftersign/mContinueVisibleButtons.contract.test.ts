@@ -24,6 +24,7 @@ describe("M-CONTINUE visible button affordance", () => {
     expect(renderTextSetup).toContain("state.scene.beat === \"io-return-recognition\"");
     expect(renderTextSetup).toContain("state.scene.beat === \"return-tone-choice\"");
     expect(renderTextSetup).toContain("state.scene.beat === \"io-next-job\"");
+    // #3582: the row also retires while Orra's Carry-the-name hand-off is offered.
     expect(renderTextSetup).toMatch(
       /routeChoiceVisible\s*=\s*!bellArchiveOpen\s*&&\s*!orraHandoffOffered\s*&&\s*\(isPacketChoiceBeat\s*\|\|\s*isPacketDeliveredBeat\s*\|\|\s*isReturnRecognitionBeat\s*\|\|\s*isReturnToneChoiceBeat\s*\|\|\s*isNextJobBeat\)/,
     );
