@@ -84,7 +84,15 @@ async function openAndCloseReleaseNotes(page: Page, trigger: Locator, close: "es
     "https://github.com/phynars/oodim-game/blob/main/docs/flagship/devlog.md",
   );
   await expect(page.locator("#releaseNotesButton")).toHaveAttribute("aria-expanded", "true");
+  const devlogLink = dialog.getByRole("link", { name: "Read the public AFTERSIGN devlog" });
   const closeButton = page.getByRole("button", { name: "Close release notes" });
+  await expect(closeButton).toBeFocused();
+
+  // The Close button is the final control: Tab must cycle to the devlog link,
+  // then Shift+Tab must cycle back instead of leaving the modal.
+  await page.keyboard.press("Tab");
+  await expect(devlogLink).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
   await expect(closeButton).toBeFocused();
 
   if (close === "escape") await page.keyboard.press("Escape");
