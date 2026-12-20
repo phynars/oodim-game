@@ -54,7 +54,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       const completion = opening.locator('[data-act-two-continuation="content-complete"]');
       await expect(completion).toHaveText("Episode 2, Act II is complete.");
       const continued = opening.locator('[data-act-two-continuation="to-be-continued"]');
-      await expect(continued).toHaveText("The first door is waiting.");
+      await expect(continued).toHaveText("No further Episode 2 story is available yet. Enter the first door to view the current end.");
       await expectVisibleInViewport(page, continued);
       const endCard = opening.locator('[data-act-two-end-card="true"]');
       await expect(endCard).toContainText(`Shortcut answer: ${answer}`);
