@@ -782,6 +782,20 @@
         margin-top: 0.4em;
       }
 
+      /* #3561: on a phone, Io's stacked next-job remarks plus the packet
+         loop and the vigil tray pushed Start fresh below an 844px fold.
+         When the line carries more than one remark, set it a step tighter
+         so the whole beat, reset row included, fits without scrolling. */
+      @media (max-width: 480px) {
+        #line:has(> .io-remark + .io-remark) {
+          font-size: 15px;
+          line-height: 1.26;
+        }
+        #line > .io-remark + .io-remark {
+          margin-top: 0.3em;
+        }
+      }
+
       /* Keep the Saint Orra decision above the phone safe area rather than
          letting the bottom-anchored HUD clip its final row. This tray is a
          distinct story decision, so it must not share the controls strip

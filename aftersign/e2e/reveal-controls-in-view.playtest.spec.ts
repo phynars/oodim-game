@@ -83,6 +83,18 @@ test("no-scroll replay reports the off-screen vigil control, not reset", async (
     window.scrollTo = () => {};
     window.scroll = () => {};
     window.scrollBy = () => {};
+    // #3561 compacts Io's stacked remarks on phones, so this route now fits
+    // every phone height where the first packet button still fits (sweep in
+    // the box: no failure from 780 down to 724, #packetButton fails at <=723).
+    // This test checks the CHECKER, not the layout, so it restores the
+    // pre-#3561 line metrics to keep a real story control below the fold.
+    document.addEventListener("DOMContentLoaded", () => {
+      const style = document.createElement("style");
+      style.textContent =
+        "#line:has(> .io-remark + .io-remark){font-size:clamp(17px,3.6vw,24px)!important;line-height:1.32!important}" +
+        "#line > .io-remark + .io-remark{margin-top:0.4em!important}";
+      document.head.appendChild(style);
+    });
   });
   // #3334: Carry the name now retires Io's row above Maud, so at 844 px the
   // whole replay fits with no scroll and nothing is left to catch. A shorter
