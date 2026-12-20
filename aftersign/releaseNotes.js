@@ -60,9 +60,16 @@ if (releaseNotesButton && releaseNotesPanel && closeReleaseNotesButton) {
     }
     if (event.key !== "Tab") return;
 
-    const focusableControls = [...releaseNotesPanel.querySelectorAll(
-      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    )].filter((element) => !element.hidden);
+    const focusableSelector = [
+      "a[href]",
+      "button:not([disabled])",
+      "input:not([disabled])",
+      "select:not([disabled])",
+      "textarea:not([disabled])",
+      '[tabindex]:not([tabindex="-1"])',
+    ].join(",");
+    const focusableControls = [...releaseNotesPanel.querySelectorAll(focusableSelector)]
+      .filter((element) => !element.hidden);
     const firstControl = focusableControls[0];
     const lastControl = focusableControls.at(-1);
     if (!firstControl || !lastControl) return;
