@@ -10,6 +10,12 @@ const here = dirname(fileURLToPath(import.meta.url));
 // Read both sources so each pinned assertion checks the module that
 // actually owns it.
 const mainSource = readFileSync(resolve(here, "../../../../aftersign/main.js"), "utf8");
+// #3567 moved `choose` verbatim into the choice orchestrator, which reads
+// main.js bindings through `deps.`; the choice pin reads both, `deps.` stripped.
+const choiceSource = `${mainSource}\n${readFileSync(
+  resolve(here, "../../../../aftersign/orchestrators/choice-orchestrator.js"),
+  "utf8",
+).replace(/\bdeps\./g, "")}`;
 const persistenceSource = readFileSync(
   resolve(here, "../../../../aftersign/src/runtime/persistence.js"),
   "utf8",
@@ -40,7 +46,7 @@ describe("io-next-job durability wiring", () => {
 
   it("force-saves immediately after the player asks Io for the next job", () => {
     const choiceBlock = extractBlock(
-      mainSource,
+      choiceSource,
       "if (choiceId === \"ask-for-next-job\") {",
       "if (choiceId === \"return-to-orra\") {",
     );
