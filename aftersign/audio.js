@@ -155,6 +155,10 @@ export const createAftersignAudioController = ({
   const playKioskConfirm = async () => {
     if (await enableAudio()) {
       playTone(confirmFeedback.audioCue.frequencyHz, confirmFeedback.audioCue.durationMs, 0.14);
+      // #3578: "sound enabled" for this cue means the player turned sound on
+      // with #soundButton (music layer started and not muted). The delivery
+      // tap alone unlocks the AudioContext for the kiosk tone, but that is not
+      // the player enabling sound, so the chirp stays off until they do.
       if (musicLayer?.started && !musicLayer.muted && !interactionAudioMuted() && interactionConfirmSting) {
         const now = audioContext.currentTime;
         const gain = audioContext.createGain();
