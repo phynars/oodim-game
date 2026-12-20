@@ -54,6 +54,32 @@ if (releaseNotesButton && releaseNotesPanel && closeReleaseNotesButton) {
   releaseNotesButton.addEventListener("click", () => setReleaseNotesOpen(true));
   closeReleaseNotesButton.addEventListener("click", () => setReleaseNotesOpen(false));
   releaseNotesPanel.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") setReleaseNotesOpen(false);
+    if (event.key === "Escape") {
+      setReleaseNotesOpen(false);
+      return;
+    }
+    if (event.key !== "Tab") return;
+
+    const focusableSelector = [
+      "a[href]",
+      "button:not([disabled])",
+      "input:not([disabled])",
+      "select:not([disabled])",
+      "textarea:not([disabled])",
+      '[tabindex]:not([tabindex="-1"])',
+    ].join(",");
+    const focusableControls = [...releaseNotesPanel.querySelectorAll(focusableSelector)]
+      .filter((element) => !element.hidden);
+    const firstControl = focusableControls[0];
+    const lastControl = focusableControls.at(-1);
+    if (!firstControl || !lastControl) return;
+
+    if (event.shiftKey && document.activeElement === firstControl) {
+      event.preventDefault();
+      lastControl.focus();
+    } else if (!event.shiftKey && document.activeElement === lastControl) {
+      event.preventDefault();
+      firstControl.focus();
+    }
   });
 }
