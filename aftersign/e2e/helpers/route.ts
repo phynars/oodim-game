@@ -98,37 +98,13 @@ const swap = (value: unknown, from: { player: string; slot: string }, to: { play
  *  runs BEFORE the tap. */
 export type PlayOptions = { inViewport?: boolean; revealedInView?: boolean; revealedElementsInView?: boolean };
 
-// Every rendered, text-bearing non-button leaf in the story panel as
-// "<key>\u0000<top>\u0000<bottom>". The structural key lets the replay detect
-// both appended acknowledgements and existing dialogue that becomes visible.
-function revealedElementKeysInPage(): string[] {
-  const panel = document.querySelector(".hud .panel");
-  if (!panel) return [];
-  const pathOf = (el: Element): string => {
-    const parts: string[] = [];
-    // Include each sibling position so repeated acknowledgement or dialogue
-    // leaves with matching text remain distinct. A newly inserted sibling can
-    // re-key later leaves, so this tracker intentionally treats them as fresh.
-    for (let node: Element | null = el; node && node !== panel; node = node.parentElement) {
-      const siblings = node.parentElement ? Array.from(node.parentElement.children) : [node];
-      const position = siblings.indexOf(node);
-      parts.unshift(node.id ? `${node.tagName}#${node.id}` : `${node.tagName}[${position}]`);
-      if (node.id) break;
-    }
-    return parts.join("/");
-  };
-  return Array.from(panel.querySelectorAll("*"))
-    .filter((el) => el.tagName !== "BUTTON" && !el.querySelector("button"))
-    .filter((el) => !Array.from(el.children).some((child) => (child.textContent || "").trim()))
-    .filter((el) => {
-      const r = el.getBoundingClientRect();
-      return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden" && (el.textContent || "").trim();
-    })
-    .map((el) => {
-      const r = el.getBoundingClientRect();
-      return `${pathOf(el)}|${(el.textContent || "").trim().slice(0, 80)}\u0000${r.top}\u0000${r.bottom}`;
-    });
-}
+// Panel leaves are read by revealBaselineInPage (below): every rendered,
+// text-bearing non-button leaf in the story panel as
+// "<key>\u0000<top>\u0000<bottom>". The structural key (with each sibling
+// position, so repeated leaves with matching text stay distinct; a newly
+// inserted sibling re-keys later leaves, which then count as fresh) lets the
+// replay detect both appended acknowledgements and existing dialogue that
+// becomes visible.
 
 /** Fails unless every newly revealed non-button panel element is wholly inside
  * the phone viewport (1 px slack). One exception: when the newly revealed
@@ -140,27 +116,51 @@ export async function expectRevealedElementsInView(page: Page, seen: Set<string>
   await expect
     .poll(
       async () => {
-        const height = await page.evaluate(() => window.innerHeight);
-        const fresh = (await page.evaluate(revealedElementKeysInPage))
-          .map((k) => k.split("\u0000"))
-          .filter(([key]) => !seen.has(key))
-          .map(([key, top, bottom]) => ({ key, top: Number(top), bottom: Number(bottom) }));
-        const outside = fresh.filter(({ top, bottom }) => top < -1 || bottom > height + 1);
-        if (outside.length === 0) return [];
-        // #3371 AC-2: the FIRST newly revealed element (lowest top) must be
-        // wholly in view. Only when it is, and the new content is taller than
-        // the screen, may later new lines continue below the fold.
-        const first = fresh.reduce((a, b) => (b.top < a.top ? b : a));
-        const firstInView = first.top >= -1 && first.bottom <= height + 1;
-        const spanBottom = Math.max(...fresh.map((e) => e.bottom));
-        const tallerThanScreen = spanBottom - first.top > height + 1;
-        const onlyBelow = outside.every(({ top }) => top >= -1);
-        if (firstInView && tallerThanScreen && onlyBelow) return [];
-        return outside.map(({ key, top, bottom }) => `${key} @ ${Math.round(top)}..${Math.round(bottom)}`);
+        const { height, elements } = await page.evaluate(revealBaselineInPage, { includeControls: false, includeElements: true });
+        return elementViolations(elements, height, seen);
       },
       { message: `every newly revealed panel element is fully inside the phone viewport before the next tap${context}`, timeout: WAIT_MS },
     )
     .toEqual([]);
+}
+
+/** Panel leaves (from one snapshot) not in `seen` that break the #3371 rule. */
+function elementViolations(elements: string[], height: number, seen: Set<string>): string[] {
+  const fresh = elements
+    .map((k) => k.split("\u0000"))
+    .filter(([key]) => !seen.has(key))
+    .map(([key, top, bottom]) => ({ key, top: Number(top), bottom: Number(bottom) }));
+  const outside = fresh.filter(({ top, bottom }) => top < -1 || bottom > height + 1);
+  if (outside.length === 0) return [];
+  // #3371 AC-2: the FIRST newly revealed element (lowest top) must be
+  // wholly in view. Only when it is, and the new content is taller than
+  // the screen, may later new lines continue below the fold.
+  const first = fresh.reduce((a, b) => (b.top < a.top ? b : a));
+  const firstInView = first.top >= -1 && first.bottom <= height + 1;
+  const spanBottom = Math.max(...fresh.map((e) => e.bottom));
+  const tallerThanScreen = spanBottom - first.top > height + 1;
+  const onlyBelow = outside.every(({ top }) => top >= -1);
+  if (firstInView && tallerThanScreen && onlyBelow) return [];
+  return outside.map(({ key, top, bottom }) => `${key} @ ${Math.round(top)}..${Math.round(bottom)}`);
+}
+
+/** Enabled controls (from one snapshot) not in `seen` that are not wholly in view. */
+function controlViolations(controls: string[], height: number, seen: Set<string>): string[] {
+  return controls
+    .map((k) => k.split("\u0000"))
+    .filter(([key]) => !seen.has(key))
+    .filter(([, top, bottom]) => Number(top) < -1 || Number(bottom) > height + 1)
+    .map(([key, top, bottom]) => `${key} @ ${Math.round(Number(top))}..${Math.round(Number(bottom))}`);
+}
+
+/** The next seen-set: keys already seen, plus keys wholly in view now. */
+function nextSeen(entries: string[], height: number, prior: Set<string> | null): Set<string> {
+  return new Set(
+    entries
+      .map((entry) => entry.split("\u0000"))
+      .filter(([key, top, bottom]) => prior?.has(key) || (Number(top) >= -1 && Number(bottom) <= height + 1))
+      .map(([key]) => key),
+  );
 }
 
 // Every enabled, rendered button as "<key>\u0000<top>\u0000<bottom>". The key
@@ -235,68 +235,81 @@ export async function enabledControlKeys(page: Page): Promise<string[]> {
   return (await page.evaluate(controlKeysInPage)).map((k) => k.split("\u0000")[0]);
 }
 
-/** Keys of enabled, rendered buttons wholly in the viewport now. */
-async function visibleControlKeys(page: Page): Promise<string[]> {
-  const height = await page.evaluate(() => window.innerHeight);
-  return (await page.evaluate(controlKeysInPage))
-    .map((k) => k.split("\u0000"))
-    .filter(([, top, bottom]) => Number(top) >= -1 && Number(bottom) <= height + 1)
-    .map(([key]) => key);
-}
-
 /** Fails unless every enabled control not in `seen` lies wholly inside the
  *  viewport (1 px slack). Names each offender with its top..bottom. */
 export async function expectRevealedControlsInView(page: Page, seen: Set<string>, context = ""): Promise<void> {
   await expect
     .poll(
       async () => {
-        const height = await page.evaluate(() => window.innerHeight);
-        return (await page.evaluate(controlKeysInPage))
-          .map((k) => k.split("\u0000"))
-          .filter(([key]) => !seen.has(key))
-          .filter(([, top, bottom]) => Number(top) < -1 || Number(bottom) > height + 1)
-          .map(([key, top, bottom]) => `${key} @ ${Math.round(Number(top))}..${Math.round(Number(bottom))}`);
+        const { height, controls } = await page.evaluate(revealBaselineInPage, { includeControls: true, includeElements: false });
+        return controlViolations(controls, height, seen);
       },
       { message: `every newly revealed control is fully inside the phone viewport before the next tap${context}`, timeout: WAIT_MS },
     )
     .toEqual([]);
 }
 
+type RevealSnapshot = { height: number; controls: string[]; elements: string[] };
+
+/** #3458: one page crossing per poll attempt reads height, controls and
+ *  panel leaves together. Polls (fresh snapshot each attempt) until no
+ *  unseen control/leaf is out of view, then returns the passing snapshot so
+ *  the caller derives the next seen-sets from it without another crossing.
+ *  With no prior seen-sets (the first tap) it only takes the snapshot. */
+async function checkedRevealSnapshot(
+  page: Page,
+  options: PlayOptions,
+  seenControls: Set<string> | null,
+  seenElements: Set<string> | null,
+  context: string,
+): Promise<RevealSnapshot> {
+  const args = { includeControls: Boolean(options.revealedInView), includeElements: Boolean(options.revealedElementsInView) };
+  let snapshot: RevealSnapshot = await page.evaluate(revealBaselineInPage, args);
+  if (!seenControls && !seenElements) return snapshot;
+  let first = true;
+  await expect
+    .poll(
+      async () => {
+        if (!first) snapshot = await page.evaluate(revealBaselineInPage, args);
+        first = false;
+        const controls = seenControls ? controlViolations(snapshot.controls, snapshot.height, seenControls) : [];
+        const elements = seenElements ? elementViolations(snapshot.elements, snapshot.height, seenElements) : [];
+        return [
+          ...controls.map((v) => `newly revealed control out of view: ${v}`),
+          ...elements.map((v) => `newly revealed panel element out of view: ${v}`),
+        ];
+      },
+      {
+        message: `every newly revealed control and panel element is fully inside the phone viewport before the next tap${context}`,
+        timeout: WAIT_MS,
+      },
+    )
+    .toEqual([]);
+  return snapshot;
+}
+
 async function runSteps(page: Page, steps: RouteStep[], options: PlayOptions = {}): Promise<void> {
+  const checking = Boolean(options.revealedInView || options.revealedElementsInView);
   let seenControls: Set<string> | null = null;
   let seenElements: Set<string> | null = null;
   for (const s of steps) {
     if ("tap" in s) {
       const control = page.locator(s.tap);
       await expect(control, `route step tap ${s.tap}`).toBeVisible({ timeout: WAIT_MS });
-      if (options.revealedInView && seenControls) await expectRevealedControlsInView(page, seenControls, ` (before route step tap ${s.tap})`);
-      if (options.revealedElementsInView && seenElements) await expectRevealedElementsInView(page, seenElements, ` (before route step tap ${s.tap})`);
-      if (options.revealedInView || options.revealedElementsInView) {
-        const { height, controls, elements } = await page.evaluate(revealBaselineInPage, {
-          includeControls: Boolean(options.revealedInView),
-          includeElements: Boolean(options.revealedElementsInView),
-        });
-        if (options.revealedInView) {
-          // A persistent control such as reset may have rendered below the fold
-          // before the route starts; ignore it only after it has remained off
-          // screen across this tap boundary.
-          const current = controls.map((entry) => entry.split("\u0000"));
-          seenControls = new Set(
-            current
-              .filter(([key, top, bottom]) => seenControls?.has(key) || (Number(top) >= -1 && Number(bottom) <= height + 1))
-              .map(([key]) => key),
-          );
-        }
-        if (options.revealedElementsInView) {
-          const current = elements.map((entry) => entry.split("\u0000"));
-          // Seed the baseline from leaves visible at this boundary, then retain
-          // that prior baseline across later boundaries.
-          seenElements = new Set(
-            current
-              .filter(([key, top, bottom]) => seenElements?.has(key) || (Number(top) >= -1 && Number(bottom) <= height + 1))
-              .map(([key]) => key),
-          );
-        }
+      if (checking) {
+        const { height, controls, elements } = await checkedRevealSnapshot(
+          page,
+          options,
+          seenControls,
+          seenElements,
+          ` (before route step tap ${s.tap})`,
+        );
+        // A persistent control such as reset may have rendered below the fold
+        // before the route starts; ignore it only after it has remained off
+        // screen across this tap boundary. Leaves likewise: seed from the
+        // ones visible at this boundary, then retain the prior baseline.
+        if (options.revealedInView) seenControls = nextSeen(controls, height, seenControls);
+        if (options.revealedElementsInView) seenElements = nextSeen(elements, height, seenElements);
       }
       if (options.inViewport) await expect(control, `route step tap ${s.tap} is wholly in view`).toBeInViewport({ ratio: 1 });
       await control.tap();
@@ -306,8 +319,9 @@ async function runSteps(page: Page, steps: RouteStep[], options: PlayOptions = {
       await expect(page.locator(s.see), `route step see ${s.see}`).toBeVisible({ timeout: WAIT_MS });
     }
   }
-  if (options.revealedInView && seenControls) await expectRevealedControlsInView(page, seenControls, " (at the route's end)");
-  if (options.revealedElementsInView && seenElements) await expectRevealedElementsInView(page, seenElements, " (at the route's end)");
+  if (checking && (seenControls || seenElements)) {
+    await checkedRevealSnapshot(page, options, seenControls, seenElements, " (at the route's end)");
+  }
 }
 
 /** The steps after the last tap: what must be on screen at the route's end. */
