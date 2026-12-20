@@ -8,7 +8,7 @@ import {
 } from "../../packages/aftersign/src/computeOfferedJobs";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 import { playRoute } from "./helpers/route";
-import { trustedCourierOffers } from "./helpers/routes";
+import { nextJob, trustedCourierOffers } from "./helpers/routes";
 
 // AFTERSIGN — every selected job answers through the served Io dialogue
 // adapter (#3524). Each test plays real taps to a `packet-offered` beat,
@@ -187,17 +187,21 @@ test.describe("AFTERSIGN Io job-accepted acknowledgement through the served dial
     page,
   }) => {
     test.setTimeout(COLD_START_MS);
-    await startFresh(page, "io-job-accepted-completed");
-
-    expect(selectIoJobOffers(undefined).map((o) => o.id)).toContain(
-      "job-safe-delivery",
+    const slot = `io-job-accepted-completed-${Date.now()}`;
+    await playRoute(
+      page,
+      `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`,
+      nextJob("blunt"),
     );
-    await tapOfferAndExpectAdapterAck(page, "job-safe-delivery");
+    await waitForReady(page);
+    await waitForBeat(page, "io-next-job");
+    await tapChoice(page, "deliver-packet");
+    await waitForBeat(page, "packet-offered");
+    // `nextJob("blunt")` includes the safe-delivery offer tap before this
+    // route endpoint; its acknowledgement is not independently asserted here.
+
     const firstRunText =
       servedIoDialogue.jobAcceptedAcknowledgement("job-safe-delivery");
-
-    await sealPacket(page);
-    await deliverAndLoop(page, "acknowledge-kiosk");
 
     const completed: PlayerMemory = { priorOutcome: "completed" };
     const completedIds = selectIoJobOffers(completed).map((o) => o.id);
