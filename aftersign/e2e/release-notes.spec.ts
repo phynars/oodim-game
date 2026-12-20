@@ -76,10 +76,12 @@ async function openAndCloseReleaseNotes(page: Page, trigger: Locator, close: "es
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("November 24, 2026");
   await expect(dialog).toContainText("Release notes now stay clear and easy to read while you play.");
-  await expect(dialog).toContainText("Signed by: The AFTERSIGN team");
-  await expect(dialog.locator("strong")).toHaveText("Signed by: The AFTERSIGN team");
-  await expect(dialog).not.toContainText("Blind AI-stranger playtest #10 — M6 closed.");
-  await expect(dialog).not.toContainText("Mara Okonkwo");
+  // docs/flagship/BRIEF.md: patch notes are signed by the avatar who shipped them.
+  await expect(dialog).toContainText("Signed by: Mara Okonkwo");
+  await expect(dialog.locator("strong")).toHaveText("Signed by: Mara Okonkwo");
+  // #3574: the player-facing line, not internal QA wording.
+  await expect(dialog).not.toContainText("Blind AI-stranger playtest");
+  await expect(dialog).not.toContainText("M6 closed");
   await expect(page.getByRole("button", { name: "Enable music" })).toHaveCount(0);
   await expect(dialog.getByRole("link", { name: "Read the public AFTERSIGN devlog" })).toHaveAttribute(
     "href",
@@ -120,7 +122,8 @@ test.describe("AFTERSIGN release notes (#3399)", () => {
     await expect(trigger).toBeVisible();
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
 
-    const uncoveredStartScreen = { x: 0, y: 100, width: 390, height: 80 };
+    // Below the top-pinned notes card (#3574), over the start card's content.
+    const uncoveredStartScreen = { x: 0, y: 400, width: 390, height: 80 };
     const before = await meanBrightness(page, await page.screenshot({ clip: uncoveredStartScreen }));
 
     await trigger.click();
@@ -173,6 +176,22 @@ test.describe("AFTERSIGN release notes (#3399)", () => {
     expect(panelBox, "the backdrop must cover the offer row").not.toBeNull();
     expect(panelBox!.y).toBeLessThanOrEqual(offerRegion.y);
     expect(panelBox!.y + panelBox!.height).toBeGreaterThanOrEqual(offerRegion.y + offerRegion.height);
+
+    // #3574 — "Close release notes lands at the same height as Take the safe
+    // job": a tap at the offer button's centre must land on the notes panel,
+    // never on the offer underneath, and Close must not share its hit box.
+    const hit = await page.evaluate(([x, y]) => {
+      const element = document.elementFromPoint(x, y);
+      return {
+        inPanel: !!element?.closest("#releaseNotesPanel"),
+        inOffer: !!element?.closest("#ioLoopAffordance"),
+      };
+    }, [box!.x + box!.width / 2, box!.y + box!.height / 2] as const);
+    expect(hit.inOffer, "a tap on 'Take the safe job' must not reach the offer while notes are open").toBe(false);
+    expect(hit.inPanel, "a tap on the offer row must land on the release-notes panel").toBe(true);
+    const closeBox = await close.boundingBox();
+    expect(closeBox).not.toBeNull();
+    expect(overlaps(closeBox as Box, box as Box), "Close release notes must not sit on 'Take the safe job'").toBe(false);
 
     // 1) The offer must not read through anywhere in its row. Render probe
     //    only: screenshot the row with the open notes, then again with the
