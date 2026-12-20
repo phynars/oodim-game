@@ -25,7 +25,7 @@ describe("M-CONTINUE visible button affordance", () => {
     expect(renderTextSetup).toContain("state.scene.beat === \"return-tone-choice\"");
     expect(renderTextSetup).toContain("state.scene.beat === \"io-next-job\"");
     expect(renderTextSetup).toMatch(
-      /routeChoiceVisible\s*=\s*!bellArchiveOpen\s*&&\s*\(isPacketChoiceBeat\s*\|\|\s*isPacketDeliveredBeat\s*\|\|\s*isReturnRecognitionBeat\s*\|\|\s*isReturnToneChoiceBeat\s*\|\|\s*isNextJobBeat\)/,
+      /routeChoiceVisible\s*=\s*!bellArchiveOpen\s*&&\s*!orraHandoffOffered\s*&&\s*\(isPacketChoiceBeat\s*\|\|\s*isPacketDeliveredBeat\s*\|\|\s*isReturnRecognitionBeat\s*\|\|\s*isReturnToneChoiceBeat\s*\|\|\s*isNextJobBeat\)/,
     );
     // #3334: only the committed Carry-the-name action retires the row, so
     // Maud's archive question is not pushed below the phone fold.

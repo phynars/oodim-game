@@ -650,10 +650,12 @@ export const createPresentationOrchestrator = ({
     // The action is never cleared, so scope it to that beat: later beats
     // (next job, Episode 2) keep their row.
     const bellArchiveOpen = isReturnRecognitionBeat && rt.state.player.orraPaybackAction === "carry-name-to-bell-archive";
-    // Saint Orra's red-tag return uses this beat only as the hand-off to the
-    // Archive. Its reused route-choice row still contains the completed
-    // delivery question, so retire it before the player taps Carry the name.
-    const routeChoiceVisible = !bellArchiveOpen && !isRedTagReturnBeat && (isPacketChoiceBeat || isPacketDeliveredBeat || isReturnRecognitionBeat || isReturnToneChoiceBeat || isNextJobBeat);
+    // #3582: when Saint Orra's Carry-the-name hand-off is offered, this beat is
+    // only the hand-off to the Archive. The reused route-choice row still holds
+    // the completed delivery question, so retire it before the tap. A red-tag
+    // return without that hand-off keeps Io's live return-tone fork.
+    const orraHandoffOffered = isRedTagReturnBeat && Boolean(orraPaybackAction);
+    const routeChoiceVisible = !bellArchiveOpen && !orraHandoffOffered && (isPacketChoiceBeat || isPacketDeliveredBeat || isReturnRecognitionBeat || isReturnToneChoiceBeat || isNextJobBeat);
     // #2944: at packet-delivered the two kiosk buttons are a receipt, not a
     // live fork. A button the player never tapped must not be drawn there
     // (a disabled "I ran early" reads as a choice made for them). When
