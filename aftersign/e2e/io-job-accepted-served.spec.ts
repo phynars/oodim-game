@@ -182,6 +182,9 @@ async function deliverAndLoop(
 
 test.describe("AFTERSIGN Io job-accepted acknowledgement through the served dialogue adapter (played)", () => {
   test.describe.configure({ mode: "serial" });
+  // playRoute replays recorded steps with `locator.tap()`, which needs a
+  // touch-enabled context.
+  test.use({ hasTouch: true });
 
   test("safe-default, then the completed set: each tapped offer restamps the adapter's acknowledgement", async ({
     page,
