@@ -1772,7 +1772,6 @@ const state = {
     //      the e2e io-recognition-dialogue-snippets spec asserts the
     //      shipped tier's numbers against the snippet contract.
     recognitionSnippetFeelCue: null,
-    recognitionAudio: { requested: false, played: false, unavailable: false },
     failureFeedback: {
       ...FAILURE_FEEDBACK,
       active: false,
@@ -2440,9 +2439,7 @@ const syncIoLine = () => {
     state.interaction.recognitionSnippetFeelCue = nextFeelCue;
     applyIoRecognitionFeelCueVars(nextFeelCue);
     if (nextFeelCue) {
-      state.interaction.recognitionAudio = playRecognitionFeedback(line, {
-        reducedMotion: prefersReducedMotion(),
-      });
+      playRecognitionFeedback(line, { reducedMotion: prefersReducedMotion() });
     }
     markStateDirty();
   }
@@ -3733,6 +3730,9 @@ const publishRecognitionBeatReport = (durationMs) => {
 // tail lands after inputLockMs anyway.
 let pendingRecognitionArm = false;
 let lastImpactBurstChirpAt = null;
+// Midpoint of the envelope's chirp frame (anticipation 120ms + frame 4 at
+// 60fps = 186.7ms, frame length 16.7ms): src/recognitionFeedbackBridge.ts.
+const RECOGNITION_CHIRP_POINT_MS = 120 + 4.5 * (1000 / 60);
 let impactBurstParticles = [];
 let recognitionDomFeedback = {
   active: false,
@@ -4633,11 +4633,17 @@ const tick = (now) => {
   syncRecognitionDomFeedback(now);
   impactBurstParticles = recognitionMotion.impactBurst.particles;
   presentationOrchestrator.syncImpactBurstDom(impactBurstParticles);
-  if (recognitionMotion.impactBurst.chirp.shouldTrigger) {
-    const chirpKey = Math.round((now - memoryRecognitionBeatStartedAt) * 1000) / 1000;
-    if (lastImpactBurstChirpAt !== chirpKey) {
-      lastImpactBurstChirpAt = chirpKey;
-      triggerRecognitionImpactChirp(recognitionMotion.impactBurst.chirp);
+  // #3594: the recognition beat's one audible cue. The envelope's chirp
+  // window is a single 60fps frame (~16.7ms), so a frame that lands just
+  // after it used to skip the cue entirely. Fire once per beat on the
+  // first frame at or past the chirp point, sampling the envelope AT that
+  // point so reduced motion still suppresses it.
+  if (memoryRecognitionBeatStartedAt !== null && lastImpactBurstChirpAt === null) {
+    const chirpPointMs = RECOGNITION_CHIRP_POINT_MS;
+    if (now - memoryRecognitionBeatStartedAt >= chirpPointMs) {
+      lastImpactBurstChirpAt = chirpPointMs;
+      const chirpAtPoint = recognitionEnvelopeAt(chirpPointMs).impactBurst.chirp;
+      if (chirpAtPoint.shouldTrigger) triggerRecognitionImpactChirp(chirpAtPoint);
     }
   }
   const rig = stepCameraRig(dt);

@@ -2,8 +2,10 @@ import { expect, test, type Page, type Locator } from "@playwright/test";
 
 import { performPacketGesture } from "./helpers/packetGesture";
 
-// Visual-feel spec for Io's returning-session recognition beat; it also checks
-// that the runtime requests its optional audio cue, not speaker output.
+// Visual-feel spec for Io's returning-session recognition beat, plus its
+// one audible cue: the shared audio controller's 880Hz impact chirp
+// (aftersign/audio.js triggerRecognitionImpactChirp), which honours the
+// player's visible music mute.
 //
 // PLAYED, NOT DRIVEN (#1544): every input in this spec is a tap on a
 // visible, rendered dialogue control at a phone viewport. `window.__game`
@@ -132,22 +134,70 @@ async function tapChoice(page: Page, choiceId: string): Promise<void> {
 //   3. `[data-choice-id="deliver-packet"]` — advances to packet-delivered
 // The runtime then auto-advances into `io-return-recognition` on
 // deliverPacket()'s ~1180ms setTimeout.
+// Oscillator probe (assertion surface only, never an input): records the
+// pitch of every voice scheduled with frequency.setValueAtTime. Interaction
+// voices in aftersign/audio.js use that call; the ambient and music layers
+// assign frequency.value and are not counted.
+const RECOGNITION_CHIRP_HZ = 880;
+const installVoiceProbe = (page: Page) => page.addInitScript(() => {
+  const w = window as unknown as { __voiceHz: number[] };
+  w.__voiceHz = [];
+  const Ctx = window.AudioContext;
+  if (!Ctx) return;
+  const create = Ctx.prototype.createOscillator;
+  Ctx.prototype.createOscillator = function (this: AudioContext) {
+    const osc = create.call(this);
+    const setAt = osc.frequency.setValueAtTime.bind(osc.frequency);
+    osc.frequency.setValueAtTime = (value: number, time: number) => {
+      w.__voiceHz.push(value);
+      return setAt(value, time);
+    };
+    return osc;
+  };
+});
+const resetVoiceProbe = (page: Page) =>
+  page.evaluate(() => {
+    (window as unknown as { __voiceHz: number[] }).__voiceHz = [];
+  });
+const recognitionChirpVoices = (page: Page) =>
+  page.evaluate(
+    (hz) => ((window as unknown as { __voiceHz?: number[] }).__voiceHz ?? []).filter((v) => v === hz).length,
+    RECOGNITION_CHIRP_HZ,
+  );
+const lastAudioCue = (page: Page) =>
+  page.evaluate(
+    () => (window as Window & { __game?: { _runtime?: { audio?: { lastCue?: string | null } } } })
+      .__game?._runtime?.audio?.lastCue ?? null,
+  );
+
 async function playToRecognition(
   page: Page,
   slot: string,
   outcome: RecognitionOutcome,
+  { muteMusic = false }: { muteMusic?: boolean } = {},
 ): Promise<void> {
   // Phone viewport — the flagship brief targets a phone-shaped page.
   await page.setViewportSize({ width: 390, height: 844 });
+  await installVoiceProbe(page);
   await page.goto(`/aftersign/index.html?slot=${slot}`, { waitUntil: "load" });
 
   await waitForBeat(page, "packet-offered");
+  if (muteMusic) {
+    // The player's visible sound control: start music, then mute it. That
+    // mute is the session audio preference every interaction voice honours.
+    await page.getByRole("button", { name: "Enable music" }).click();
+    await page.getByRole("button", { name: "Mute music" }).click();
+    await expect(page.getByRole("button", { name: "Unmute music" })).toBeVisible();
+  }
   await performPacketGesture(page, outcome);
 
   await waitForBeat(page, "packet-choice");
   await tapChoice(page, "skip-kiosk-acknowledge");
   await tapChoice(page, "deliver-packet");
   await waitForBeat(page, "packet-delivered");
+  // Earlier taps (the kiosk confirm) also use 880Hz; count only what the
+  // recognition beat schedules from here on.
+  await resetVoiceProbe(page);
 
   // The runtime auto-advances into the recognition beat after
   // deliverPacket()'s ~1180ms setTimeout — no additional tap needed.
@@ -185,7 +235,6 @@ type FeelSnapshot = {
     cameraDeltaMeters?: number;
     cameraYawDegrees?: number;
   };
-  recognitionAudio: { requested: boolean; played: boolean; unavailable: boolean };
 };
 
 // ASSERTION-ONLY read of window.__game (#1544 boundary).
@@ -202,7 +251,6 @@ const readFeelSnapshot = async (page: Page): Promise<FeelSnapshot> => {
             cameraDeltaMeters?: number;
             cameraYawDegrees?: number;
           };
-          recognitionAudio?: { requested: boolean; played: boolean; unavailable: boolean };
         };
       };
     }).__game;
@@ -214,11 +262,6 @@ const readFeelSnapshot = async (page: Page): Promise<FeelSnapshot> => {
       ioLastLine: game.npcs?.io?.lastLine ?? "",
       ioLastLineMemoryRefs: game.npcs?.io?.lastLineMemoryRefs ?? [],
       recognitionFeedback: game.interaction?.recognitionFeedback ?? {},
-      recognitionAudio: game.interaction?.recognitionAudio ?? {
-        requested: false,
-        played: false,
-        unavailable: true,
-      },
     };
   });
 };
@@ -267,14 +310,13 @@ const assertVisualFeel = (snapshot: FeelSnapshot, outcome: RecognitionOutcome) =
   expect(typeof feel.cameraYawDegrees).toBe("number");
   expect(feel.cameraYawDegrees!).toBeGreaterThanOrEqual(BEAT_LIMITS.cameraYawDegrees.min);
   expect(feel.cameraYawDegrees!).toBeLessThanOrEqual(BEAT_LIMITS.cameraYawDegrees.max);
+};
 
-  // The player reached this beat through rendered packet and dialogue controls;
-  // the audio result is assertion-only state. A request proves the recognition
-  // cue ran, while either playback or an unavailable context preserves flow.
-  expect(snapshot.recognitionAudio.requested).toBe(true);
-  expect(
-    snapshot.recognitionAudio.played || snapshot.recognitionAudio.unavailable,
-  ).toBe(true);
+// The recognition beat schedules exactly one audible cue, the shared
+// controller's 880Hz chirp, and stamps it on the audio runtime.
+const assertRecognitionCuePlayed = async (page: Page) => {
+  await expect.poll(() => recognitionChirpVoices(page), { timeout: WAIT_MS }).toBe(1);
+  expect(await lastAudioCue(page)).toBe("recognition-impact-chirp");
 };
 
 test("io return recognition, played by taps: sealed branch publishes readable visual-feel numbers", async ({ page }) => {
@@ -292,6 +334,25 @@ test("io return recognition, played by taps: sealed branch publishes readable vi
   await waitForMemoryBeat(page, "sealed");
   const snapshot = await readFeelSnapshot(page);
   assertVisualFeel(snapshot, "sealed");
+  await assertRecognitionCuePlayed(page);
+});
+
+test("io return recognition, played by taps: a muted player hears no recognition cue and the beat still plays", async ({ page }) => {
+  test.setTimeout(COLD_START_MS);
+
+  await playToRecognition(page, `io-return-visual-feel-muted-${Date.now()}`, "sealed", {
+    muteMusic: true,
+  });
+
+  await expect(page.locator("#line")).toHaveText(SEALED_RECOGNITION_LINE, {
+    timeout: WAIT_MS,
+  });
+  await waitForMemoryBeat(page, "sealed");
+  assertVisualFeel(await readFeelSnapshot(page), "sealed");
+  // The beat reached its chirp frame (the controller stamped it), but the
+  // player's mute kept the shared controller from scheduling a voice.
+  await expect.poll(() => lastAudioCue(page), { timeout: WAIT_MS }).toBe("recognition-impact-chirp");
+  expect(await recognitionChirpVoices(page)).toBe(0);
 });
 
 test("io return recognition, played by taps: opened branch publishes readable visual-feel numbers", async ({ page }) => {
@@ -306,6 +367,7 @@ test("io return recognition, played by taps: opened branch publishes readable vi
   await waitForMemoryBeat(page, "opened");
   const snapshot = await readFeelSnapshot(page);
   assertVisualFeel(snapshot, "opened");
+  await assertRecognitionCuePlayed(page);
 });
 
 // #1104 acceptance criterion #3: main.js render loop must spawn particle
