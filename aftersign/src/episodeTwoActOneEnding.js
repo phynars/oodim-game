@@ -57,16 +57,84 @@ const BEYOND_FIRST_DOOR_COPY = Object.freeze({
   refuse: "Beyond the door, the long corridor smells of rain and old ink. The Unaddressed Child stops at a wall of unclaimed letters: \"This one is yours to carry next.\"",
 });
 
-export const renderEpisodeTwoNextBeat = (doc, { answer }, onReplayActTwo) => {
+// #3587 — durable steps past the first door. `through` = the player stepped
+// through and faces the wall of letters; the letter ids record the choice
+// made there. Persistence and restore whitelist exactly these values.
+export const FIRST_DOOR_STEPS = Object.freeze(["through", "read-name", "pocket-unread"]);
+export const isFirstDoorStep = (value) => FIRST_DOOR_STEPS.includes(value);
+
+const FIRST_DOOR_LETTER_CHOICES = Object.freeze([
+  Object.freeze({ id: "read-name", label: "Read the name on the letter" }),
+  Object.freeze({ id: "pocket-unread", label: "Pocket it unread" }),
+]);
+
+const FIRST_DOOR_LETTER_RESPONSE = Object.freeze({
+  "read-name": "The name is written in your own hand, from a delivery you have not made yet. The Unaddressed Child nods: \"Now you know who is waiting.\"",
+  "pocket-unread": "You slip the letter into your satchel, seal unbroken. The Unaddressed Child smiles: \"Some names should arrive before they are read.\"",
+});
+
+export const renderEpisodeTwoNextBeat = (doc, { answer, firstDoorStep }, onReplayActTwo, onFirstDoorStep) => {
   const host = doc?.getElementById("episodeOneEnding");
   if (!host) return null;
+  const step = isFirstDoorStep(firstDoorStep) ? firstDoorStep : "door";
   const existing = host.querySelector?.('[data-episode-two-next-beat="true"]');
-  if (existing) return existing;
+  if (existing && existing.getAttribute("data-first-door-step") === step) return existing;
   host.replaceChildren();
   host.setAttribute("data-continuation", EPISODE_TWO_NEXT_BEAT);
   const card = doc.createElement("section");
   card.setAttribute("data-episode-two-next-beat", "true");
+  card.setAttribute("data-first-door-step", step);
   card.setAttribute("data-niko-shortcut-answer", answer);
+  const makeButton = (label, attrs, onClick) => {
+    const button = doc.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    for (const [key, value] of Object.entries(attrs)) button.setAttribute(key, value);
+    button.style.pointerEvents = "auto";
+    button.style.minHeight = "44px";
+    button.addEventListener("click", () => {
+      if (button.disabled) return;
+      button.disabled = true;
+      Promise.resolve(onClick?.()).finally(() => { button.disabled = false; });
+    });
+    return button;
+  };
+  const replay = makeButton(
+    "Replay the Child's question (rewinds)",
+    { "data-act-two-continuation": "replay-act-two" },
+    () => onReplayActTwo?.(),
+  );
+  if (step !== "door") {
+    const title = doc.createElement("strong");
+    title.textContent = "Episode 2 — Beyond the first door";
+    const beyond = doc.createElement("p");
+    beyond.setAttribute("data-episode-two-beyond-door", "true");
+    beyond.textContent = BEYOND_FIRST_DOOR_COPY[answer] ?? BEYOND_FIRST_DOOR_COPY.refuse;
+    card.append(title, beyond);
+    if (step === "through") {
+      const choices = doc.createElement("div");
+      choices.setAttribute("data-first-door-letter-choices", "true");
+      for (const choice of FIRST_DOOR_LETTER_CHOICES) {
+        choices.append(makeButton(
+          choice.label,
+          { "data-first-door-letter": choice.id },
+          () => onFirstDoorStep?.(choice.id),
+        ));
+      }
+      card.append(choices, replay);
+    } else {
+      const response = doc.createElement("p");
+      response.setAttribute("data-first-door-letter-response", step);
+      response.textContent = FIRST_DOOR_LETTER_RESPONSE[step];
+      const end = doc.createElement("p");
+      end.setAttribute("data-episode-two-progress-kept", "true");
+      end.textContent = "Your choice at the first door is saved. This is the end of the Episode 2 story so far; the next part picks up with this letter.";
+      card.append(response, end, replay);
+    }
+    host.append(card);
+    doc.getElementById("line")?.replaceChildren();
+    return card;
+  }
   const title = doc.createElement("strong");
   title.textContent = "End of Episode 2, Act II";
   const copy = doc.createElement("p");
@@ -74,31 +142,13 @@ export const renderEpisodeTwoNextBeat = (doc, { answer }, onReplayActTwo) => {
   const outcome = doc.createElement("p");
   outcome.setAttribute("data-episode-two-continuation-outcome", "entered-first-door");
   outcome.textContent = "You enter the first door. More Episode 2 story is to be continued.";
-  // #3587 — a forward, non-destructive step past the door so the player is
-  // not left with only rewind / wipe controls at the current end.
-  const forward = doc.createElement("button");
-  forward.type = "button";
-  forward.textContent = "Step through the first door";
-  forward.setAttribute("data-episode-two-next-step", "through-first-door");
-  forward.style.pointerEvents = "auto";
-  forward.style.minHeight = "44px";
-  forward.addEventListener("click", () => {
-    if (card.querySelector?.('[data-episode-two-beyond-door="true"]')) return;
-    const beyond = doc.createElement("p");
-    beyond.setAttribute("data-episode-two-beyond-door", "true");
-    beyond.textContent = BEYOND_FIRST_DOOR_COPY[answer] ?? BEYOND_FIRST_DOOR_COPY.refuse;
-    const saved = doc.createElement("p");
-    saved.setAttribute("data-episode-two-progress-kept", "true");
-    saved.textContent = "Your progress is saved here. The next part of Episode 2 will pick up from this door.";
-    forward.replaceWith(beyond, saved);
-  });
-  const replay = doc.createElement("button");
-  replay.type = "button";
-  replay.textContent = "Replay the Child's question (rewinds)";
-  replay.setAttribute("data-act-two-continuation", "replay-act-two");
-  replay.style.pointerEvents = "auto";
-  replay.style.minHeight = "44px";
-  replay.addEventListener("click", () => onReplayActTwo?.());
+  // #3587 — a forward, non-destructive, saved step past the door so the
+  // player is not left with only rewind / wipe controls.
+  const forward = makeButton(
+    "Step through the first door",
+    { "data-episode-two-next-step": "through-first-door" },
+    () => onFirstDoorStep?.("through"),
+  );
   card.append(title, copy, outcome, forward, replay);
   host.append(card);
   doc.getElementById("line")?.replaceChildren();
@@ -122,6 +172,7 @@ export const actTwoOpeningForStory = ({ beat, story } = {}) => {
     copy: ACT_TWO_OPENING_COPY[answer],
     unaddressedChildAnswer,
     continued: story?.episodeTwoActTwoContinued === true,
+    firstDoorStep: isFirstDoorStep(story?.episodeTwoFirstDoorStep) ? story.episodeTwoFirstDoorStep : null,
   });
 };
 
