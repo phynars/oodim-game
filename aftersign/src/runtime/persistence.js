@@ -104,6 +104,10 @@ export const createPersistHelpers = ({
       ...(state.story?.episodeTwoActTwoContinued === true
         ? { episodeTwoActTwoContinued: true }
         : {}),
+      // #3587 — the step past the first door; only written once taken.
+      ...(["through", "read-name", "pocket-unread"].includes(state.story?.episodeTwoFirstDoorStep)
+        ? { episodeTwoFirstDoorStep: state.story.episodeTwoFirstDoorStep }
+        : {}),
     },
     memory: clone(state.npcs.io.memory),
     npcs: {

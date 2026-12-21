@@ -21,6 +21,7 @@ import { createChoiceOrchestrator } from "./orchestrators/choice-orchestrator.js
 import { resolveIoDialogue } from "./src/ioDialogueResolver.js";
 import { selectDialogueBranch } from "./src/dialogueSelection.js";
 import { EPISODE_TWO_JOBS } from "./src/episodeTwoJobs.js";
+import { isFirstDoorStep } from "./src/episodeTwoActOneEnding.js";
 import {
   ACT_TWO_OPENING_BEATS,
   renderEpisodeTwoActOneOrchestration,
@@ -1554,6 +1555,10 @@ const state = {
         ? stored.story.unaddressedChildAnswer
         : null,
     episodeTwoActTwoContinued: stored?.story?.episodeTwoActTwoContinued === true,
+    // #3587 — the saved step past the first door (whitelisted ids only).
+    episodeTwoFirstDoorStep: isFirstDoorStep(stored?.story?.episodeTwoFirstDoorStep)
+      ? stored.story.episodeTwoFirstDoorStep
+      : null,
   },
   delivery: {
     // #2267: restore the saved job so a reload after "Ask for next job"
@@ -2017,8 +2022,26 @@ const lineForBeat = () => {
         onReplayActTwo: async () => {
           state.story.unaddressedChildAnswer = null;
           state.story.episodeTwoActTwoContinued = false;
+          state.story.episodeTwoFirstDoorStep = null;
           markStateDirty();
           await persistAuthoritative({ dirty: true });
+          renderText();
+          publishState();
+        },
+        // #3587 — step through the first door, then choose what to do with
+        // the letter there. Each step is saved authoritatively and rolled
+        // back if the save rejects, so the control stays retryable.
+        onFirstDoorStep: async (step) => {
+          if (!isFirstDoorStep(step)) return;
+          const previous = state.story.episodeTwoFirstDoorStep ?? null;
+          if (step === "through" ? previous !== null : previous !== "through") return;
+          state.story.episodeTwoFirstDoorStep = step;
+          markStateDirty();
+          const persisted = await persistAuthoritative({ dirty: true });
+          if (!persisted && state.story.episodeTwoFirstDoorStep === step) {
+            state.story.episodeTwoFirstDoorStep = previous;
+            markStateDirty();
+          }
           renderText();
           publishState();
         },
@@ -4182,6 +4205,7 @@ const resetSliceSave = async ({ coldRecognition = false, keepMusic = false } = {
   // a replayed Act II opening skips the Unaddressed Child's question and
   // renders "The First Door" first, and persistence re-saves it.
   state.story.episodeTwoActTwoContinued = false;
+  state.story.episodeTwoFirstDoorStep = null;
   // #3046: Start fresh must also clear the visible route selections. The
   // receipt and reused-button affordances are module/DOM state rather than
   // durable state, so a fresh run cannot rely on a delivery id changing.

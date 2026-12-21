@@ -90,11 +90,45 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await expect(restoredNextBeat).toContainText("end of the currently available Episode 2 story");
       await expect(restoredNextBeat.locator('[data-episode-two-continuation-outcome="entered-first-door"]'))
         .toHaveText("You enter the first door. More Episode 2 story is to be continued.");
-      const replayActTwo = restoredNextBeat.getByRole("button", { name: "Replay Act II choices (rewinds)" });
-      await expectVisibleInViewport(restoredPage, replayActTwo);
-      await replayActTwo.tap({ timeout: WAIT });
-      await expect(restoredPage.locator(`[data-act-two-opening-id="episode-two-act-two-${answer}-opening"]`))
-        .toBeVisible({ timeout: WAIT });
+      // #3587 — the door end must offer a forward, non-rewinding step, not
+      // only replay / Start fresh.
+      const stepThrough = restoredNextBeat.getByRole("button", { name: "Step through the first door" });
+      await expectVisibleInViewport(restoredPage, stepThrough);
+      await stepThrough.tap({ timeout: WAIT });
+      const beyondDoor = restoredNextBeat.locator('[data-episode-two-beyond-door="true"]');
+      await expect(beyondDoor).toContainText("This one is yours to carry next.", { timeout: WAIT });
+      await expectVisibleInViewport(restoredPage, beyondDoor);
+      await expect(stepThrough).toHaveCount(0);
+      // #3587 F1 — beyond the door the player gets a new choice, not only
+      // rewind / wipe, and both the step and the choice survive a reload.
+      const readName = restoredNextBeat.getByRole("button", { name: "Read the name on the letter" });
+      const pocketUnread = restoredNextBeat.getByRole("button", { name: "Pocket it unread" });
+      await expectVisibleInViewport(restoredPage, pocketUnread);
+      await expectVisibleInViewport(restoredPage, readName);
+      await expect.poll(() => restoredPage.evaluate(
+        () => (window as unknown as { __game?: { story?: { episodeTwoFirstDoorStep?: unknown } } }).__game?.story?.episodeTwoFirstDoorStep,
+      ), { timeout: WAIT }).toBe("through");
+      await restoredPage.reload({ waitUntil: "load" });
+      const reloadedNextBeat = restoredPage.locator('[data-episode-two-next-beat="true"]');
+      await expect(reloadedNextBeat.locator('[data-episode-two-beyond-door="true"]'))
+        .toContainText("This one is yours to carry next.", { timeout: WAIT });
+      await expect(reloadedNextBeat.getByRole("button", { name: "Step through the first door" })).toHaveCount(0);
+      const letterChoice = answer === "take"
+        ? reloadedNextBeat.getByRole("button", { name: "Read the name on the letter" })
+        : reloadedNextBeat.getByRole("button", { name: "Pocket it unread" });
+      await expectVisibleInViewport(restoredPage, letterChoice);
+      await letterChoice.tap({ timeout: WAIT });
+      const letterStep = answer === "take" ? "read-name" : "pocket-unread";
+      await expect(reloadedNextBeat.locator(`[data-first-door-letter-response="${letterStep}"]`))
+        .toContainText(answer === "take" ? "Now you know who is waiting." : "Some names should arrive before they are read.", { timeout: WAIT });
+      await expect(reloadedNextBeat.locator('[data-episode-two-progress-kept="true"]'))
+        .toContainText("Your choice at the first door is saved.");
+      await expect(reloadedNextBeat.locator("[data-first-door-letter]")).toHaveCount(0);
+      const replayQuestion = reloadedNextBeat.getByRole("button", { name: "Replay the Child's question (rewinds)" });
+      await expectVisibleInViewport(restoredPage, replayQuestion);
+      await replayQuestion.tap({ timeout: WAIT });
+      const restoredOpening = restoredPage.locator(`[data-act-two-opening-id="episode-two-act-two-${answer}-opening"]`);
+      await expect(restoredOpening).toContainText("Unaddressed Child: Where do you begin?", { timeout: WAIT });
       await restoredContext.close();
     });
   }

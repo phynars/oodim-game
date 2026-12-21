@@ -44,12 +44,13 @@ export const renderEpisodeTwoActOneOrchestration = (
     onUnaddressedChildAnswer,
     onReplayActTwo,
     onContinueBeyondActTwo,
+    onFirstDoorStep,
     onRendered,
   } = {},
 ) => {
   if (!doc) return null;
   if (actTwoOpening?.continued) {
-    const nextBeat = renderEpisodeTwoNextBeat(doc, actTwoOpening, onReplayActTwo);
+    const nextBeat = renderEpisodeTwoNextBeat(doc, actTwoOpening, onReplayActTwo, onFirstDoorStep);
     if (nextBeat) onRendered?.();
     return nextBeat;
   }
