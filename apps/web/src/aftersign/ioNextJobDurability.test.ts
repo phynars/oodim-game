@@ -16,6 +16,10 @@ const choiceSource = `${mainSource}\n${readFileSync(
   resolve(here, "../../../../aftersign/orchestrators/choice-orchestrator.js"),
   "utf8",
 ).replace(/\bdeps\./g, "")}`;
+const saveHandlersSource = `${mainSource}\n${readFileSync(
+  resolve(here, "../../../../aftersign/orchestrators/persistence-orchestrator.js"),
+  "utf8",
+).replace(/\bdeps\./g, "")}`;
 const persistenceSource = readFileSync(
   resolve(here, "../../../../aftersign/src/runtime/persistence.js"),
   "utf8",
@@ -55,8 +59,9 @@ describe("io-next-job durability wiring", () => {
   });
 
   it("restores a matching parked stamp back to the next-job beat", () => {
+    // #3568: reloadFromSave moved to persistence-orchestrator.js (deps.X).
     const reloadBlock = extractBlock(
-      mainSource,
+      saveHandlersSource,
       "const ioNextJobStamp = saved.save && typeof saved.save === \"object\"",
       "// In-page reload of a delivered save must recognize the returning",
     );
