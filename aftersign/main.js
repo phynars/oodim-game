@@ -4659,11 +4659,10 @@ const tick = (now) => {
   // first frame at or past the chirp point, sampling the envelope AT that
   // point so reduced motion still suppresses it.
   if (recognitionCueOwed && memoryRecognitionBeatStartedAt !== null && lastImpactBurstChirpAt === null) {
-    const chirpPointMs = RECOGNITION_CHIRP_POINT_MS;
-    if (now - memoryRecognitionBeatStartedAt >= chirpPointMs) {
-      lastImpactBurstChirpAt = chirpPointMs;
+    if (now - memoryRecognitionBeatStartedAt >= RECOGNITION_CHIRP_POINT_MS) {
+      lastImpactBurstChirpAt = RECOGNITION_CHIRP_POINT_MS;
       recognitionCueOwed = false;
-      const chirpAtPoint = recognitionEnvelopeAt(chirpPointMs).impactBurst.chirp;
+      const chirpAtPoint = recognitionEnvelopeAt(RECOGNITION_CHIRP_POINT_MS).impactBurst.chirp;
       if (chirpAtPoint.shouldTrigger) triggerRecognitionImpactChirp(chirpAtPoint);
     }
   }
