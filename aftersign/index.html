@@ -1673,26 +1673,6 @@
       missing (unstamped button, defensive fallback), we use the
       frozen `AFTERSIGN_JOB_TAKE_FEEL.holdMs` of 96ms.
     -->
-    <script>
-      (function () {
-        var releaseNotesButton = document.getElementById("releaseNotesButton");
-        var releaseNotesPanel = document.getElementById("releaseNotesPanel");
-        var closeReleaseNotesButton = document.getElementById("closeReleaseNotesButton");
-
-        function setReleaseNotesOpen(open) {
-          if (!releaseNotesButton || !releaseNotesPanel) return;
-          releaseNotesPanel.hidden = !open;
-          releaseNotesButton.setAttribute("aria-expanded", String(open));
-          if (open && closeReleaseNotesButton) closeReleaseNotesButton.focus();
-          if (!open) releaseNotesButton.focus();
-        }
-
-        if (releaseNotesButton && releaseNotesPanel && closeReleaseNotesButton) {
-          releaseNotesButton.addEventListener("click", function () { setReleaseNotesOpen(true); });
-          closeReleaseNotesButton.addEventListener("click", function () { setReleaseNotesOpen(false); });
-        }
-      })();
-    </script>
     <script type="module" src="./jobOfferPressing.js"></script>
     <script type="module" src="./packetOfferPressing.js"></script>
     <script type="module" src="./routeChoicePressing.js"></script>
