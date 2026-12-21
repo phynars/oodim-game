@@ -52,6 +52,11 @@ export const ACT_TWO_OPENING_CONTINUATION = "episode-two-act-two-opening";
 
 export const EPISODE_TWO_NEXT_BEAT = "episode-two-after-unaddressed-child";
 
+const BEYOND_FIRST_DOOR_COPY = Object.freeze({
+  take: "Beyond the quiet door, the clerk's lamp throws your shadow onto a wall of unclaimed letters. The Unaddressed Child touches one: \"This one is yours to carry next.\"",
+  refuse: "Beyond the door, the long corridor smells of rain and old ink. The Unaddressed Child stops at a wall of unclaimed letters: \"This one is yours to carry next.\"",
+});
+
 export const renderEpisodeTwoNextBeat = (doc, { answer }, onReplayActTwo) => {
   const host = doc?.getElementById("episodeOneEnding");
   if (!host) return null;
@@ -69,14 +74,32 @@ export const renderEpisodeTwoNextBeat = (doc, { answer }, onReplayActTwo) => {
   const outcome = doc.createElement("p");
   outcome.setAttribute("data-episode-two-continuation-outcome", "entered-first-door");
   outcome.textContent = "You enter the first door. More Episode 2 story is to be continued.";
+  // #3587 — a forward, non-destructive step past the door so the player is
+  // not left with only rewind / wipe controls at the current end.
+  const forward = doc.createElement("button");
+  forward.type = "button";
+  forward.textContent = "Step through the first door";
+  forward.setAttribute("data-episode-two-next-step", "through-first-door");
+  forward.style.pointerEvents = "auto";
+  forward.style.minHeight = "44px";
+  forward.addEventListener("click", () => {
+    if (card.querySelector?.('[data-episode-two-beyond-door="true"]')) return;
+    const beyond = doc.createElement("p");
+    beyond.setAttribute("data-episode-two-beyond-door", "true");
+    beyond.textContent = BEYOND_FIRST_DOOR_COPY[answer] ?? BEYOND_FIRST_DOOR_COPY.refuse;
+    const saved = doc.createElement("p");
+    saved.setAttribute("data-episode-two-progress-kept", "true");
+    saved.textContent = "Your progress is saved here. The next part of Episode 2 will pick up from this door.";
+    forward.replaceWith(beyond, saved);
+  });
   const replay = doc.createElement("button");
   replay.type = "button";
-  replay.textContent = "Return to the Act II ending";
+  replay.textContent = "Replay the Child's question (rewinds)";
   replay.setAttribute("data-act-two-continuation", "replay-act-two");
   replay.style.pointerEvents = "auto";
   replay.style.minHeight = "44px";
   replay.addEventListener("click", () => onReplayActTwo?.());
-  card.append(title, copy, outcome, replay);
+  card.append(title, copy, outcome, forward, replay);
   host.append(card);
   doc.getElementById("line")?.replaceChildren();
   return card;

@@ -90,9 +90,20 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await expect(restoredNextBeat).toContainText("end of the currently available Episode 2 story");
       await expect(restoredNextBeat.locator('[data-episode-two-continuation-outcome="entered-first-door"]'))
         .toHaveText("You enter the first door. More Episode 2 story is to be continued.");
-      const returnToEnding = restoredNextBeat.getByRole("button", { name: "Return to the Act II ending" });
-      await expectVisibleInViewport(restoredPage, returnToEnding);
-      await returnToEnding.tap({ timeout: WAIT });
+      // #3587 — the door end must offer a forward, non-rewinding step, not
+      // only replay / Start fresh.
+      const stepThrough = restoredNextBeat.getByRole("button", { name: "Step through the first door" });
+      await expectVisibleInViewport(restoredPage, stepThrough);
+      await stepThrough.tap({ timeout: WAIT });
+      const beyondDoor = restoredNextBeat.locator('[data-episode-two-beyond-door="true"]');
+      await expect(beyondDoor).toContainText("This one is yours to carry next.", { timeout: WAIT });
+      await expectVisibleInViewport(restoredPage, beyondDoor);
+      await expect(restoredNextBeat.locator('[data-episode-two-progress-kept="true"]'))
+        .toHaveText("Your progress is saved here. The next part of Episode 2 will pick up from this door.");
+      await expect(stepThrough).toHaveCount(0);
+      const replayQuestion = restoredNextBeat.getByRole("button", { name: "Replay the Child's question (rewinds)" });
+      await expectVisibleInViewport(restoredPage, replayQuestion);
+      await replayQuestion.tap({ timeout: WAIT });
       const restoredOpening = restoredPage.locator(`[data-act-two-opening-id="episode-two-act-two-${answer}-opening"]`);
       await expect(restoredOpening).toContainText("Unaddressed Child: Where do you begin?", { timeout: WAIT });
       await restoredContext.close();
