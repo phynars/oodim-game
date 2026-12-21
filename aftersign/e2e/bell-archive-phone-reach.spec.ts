@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { playRoute, playSteps } from "./helpers/route";
-import { bellArchiveOffer, redTagBeginEpisodeTwo, redTagReturn } from "./helpers/routes";
+import { bellArchiveOffer, directRedTagReturn, redTagBeginEpisodeTwo, redTagReturn } from "./helpers/routes";
 import { recordSaveRequests, waitForLandedClear } from "./helpers/saveRequests";
 
 // Served phone replay of the Bell Archive ending; it plays to the lit-lamp card with real taps.
@@ -162,24 +162,36 @@ test.describe("Bell Archive phone reachability (#3084)", () => {
     await noBlueSeal();
   });
 
-  test("red-tag path: Carry the name brings the archive question into view (#3264, #3334)", async ({ page }) => {
+  test("red-tag return retires the delivery prompt before and after Carry the name (#3582)", async ({ page }) => {
     test.setTimeout(120_000);
     const slot = `bell-redtag-${Date.now()}`;
-    // #3334 plays the reported acknowledgement and route-risk choice. The
-    // route stops before Carry the name so this test drives the visible tap.
-    await playRoute(page, `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`, redTagReturn("kind"));
+    // Replay the report's red-tag return: Keep the seal, I listened, Deliver
+    // red tag, then Return to Io; it does not take the route-risk fork.
+    await playRoute(page, `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`, directRedTagReturn("kind"));
 
+    const routeChoice = page.locator("#routeChoice");
+    const sealLine = "The seal held. That buys you the longer route.";
+    const assertRetiredDeliveryPrompt = async () => {
+      await expect(routeChoice).toHaveAttribute("data-visible", "false");
+      await expect(routeChoice).not.toBeInViewport();
+      // The report saw this completed-delivery line duplicated; absence is
+      // valid, but every rendered text node together must appear at most once.
+      await expect.poll(async () => page.locator("body").getByText(sealLine, { exact: true }).count()).toBeLessThanOrEqual(1);
+    };
+
+    // The return-recognition screen is the first reported leak surface, before
+    // the player taps the visible Carry-the-name control.
+    await assertRetiredDeliveryPrompt();
     await tap(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])');
     const heading = page.getByText("Maud Underbell — Bell Archive", { exact: true });
     const name = page.locator('button[data-maud-name-choice="remembered-name"]');
-    // Carrying the name retires the prior Io return controls, rather than
-    // leaving their row above Maud and pushing the new question below fold.
-    await expect(page.locator("#routeChoice")).toHaveAttribute("data-visible", "false");
+    await expect(heading).toBeVisible({ timeout: WAIT });
+    // The hand-off is the second reported surface. The new question must be
+    // visible while the completed delivery prompt remains retired.
+    await assertRetiredDeliveryPrompt();
     await expect(page.locator("#ioLedgerLine")).toBeEmpty();
     await expect(page.locator("#aftersignRedTagRecipientLine")).toHaveCount(0);
-    // No manual swipe: the archive question must arrive on screen by itself.
     await expect(heading).toBeInViewport({ ratio: 0.99, timeout: WAIT });
-    // #3264 triage: the heading lands in the top half of the phone (y < 422).
     await expect.poll(async () => (await heading.boundingBox())?.y ?? Infinity).toBeLessThan(PHONE.height / 2);
     await expect(name).toBeInViewport({ ratio: 1, timeout: WAIT });
   });
