@@ -134,34 +134,51 @@ async function tapChoice(page: Page, choiceId: string): Promise<void> {
 //   3. `[data-choice-id="deliver-packet"]` — advances to packet-delivered
 // The runtime then auto-advances into `io-return-recognition` on
 // deliverPacket()'s ~1180ms setTimeout.
-// Oscillator probe (assertion surface only, never an input): records the
-// pitch of every voice scheduled with frequency.setValueAtTime. Interaction
-// voices in aftersign/audio.js use that call; the ambient and music layers
-// assign frequency.value and are not counted.
+// Oscillator probe (assertion surface only, never an input): records every
+// voice the page STARTS, with its waveform, its setValueAtTime pitch and
+// whether its pitch was swept. The recognition cue (audio.js
+// triggerRecognitionImpactChirp) is the only unswept 880Hz sine: the kiosk
+// confirm tone is a triangle, and the interaction-confirm chirp sweeps
+// 880->660 with linearRampToValueAtTime. Ambient/music layers assign
+// frequency.value and record no pitch.
 const RECOGNITION_CHIRP_HZ = 880;
+type ProbedVoice = { hz: number | null; type: string; swept: boolean };
 const installVoiceProbe = (page: Page) => page.addInitScript(() => {
-  const w = window as unknown as { __voiceHz: number[] };
-  w.__voiceHz = [];
+  const w = window as unknown as { __voices: ProbedVoice[] };
+  w.__voices = [];
   const Ctx = window.AudioContext;
   if (!Ctx) return;
   const create = Ctx.prototype.createOscillator;
   Ctx.prototype.createOscillator = function (this: AudioContext) {
     const osc = create.call(this);
+    let hz: number | null = null;
+    let swept = false;
     const setAt = osc.frequency.setValueAtTime.bind(osc.frequency);
     osc.frequency.setValueAtTime = (value: number, time: number) => {
-      w.__voiceHz.push(value);
+      hz = value;
       return setAt(value, time);
+    };
+    const ramp = osc.frequency.linearRampToValueAtTime.bind(osc.frequency);
+    osc.frequency.linearRampToValueAtTime = (value: number, time: number) => {
+      swept = true;
+      return ramp(value, time);
+    };
+    const start = osc.start.bind(osc);
+    osc.start = (when?: number) => {
+      w.__voices.push({ hz, type: osc.type, swept });
+      return start(when);
     };
     return osc;
   };
 });
 const resetVoiceProbe = (page: Page) =>
   page.evaluate(() => {
-    (window as unknown as { __voiceHz: number[] }).__voiceHz = [];
+    (window as unknown as { __voices: unknown[] }).__voices = [];
   });
 const recognitionChirpVoices = (page: Page) =>
   page.evaluate(
-    (hz) => ((window as unknown as { __voiceHz?: number[] }).__voiceHz ?? []).filter((v) => v === hz).length,
+    (hz) => ((window as unknown as { __voices?: ProbedVoice[] }).__voices ?? [])
+      .filter((v) => v.type === "sine" && v.hz === hz && !v.swept).length,
     RECOGNITION_CHIRP_HZ,
   );
 const lastAudioCue = (page: Page) =>
@@ -193,11 +210,12 @@ async function playToRecognition(
 
   await waitForBeat(page, "packet-choice");
   await tapChoice(page, "skip-kiosk-acknowledge");
+  // #3594: count every recognition cue on the whole delivery -> Return to Io
+  // route. Both deliverPacket() and advance() run the recognition envelope;
+  // before the fix each one chirped, so the player heard the cue twice.
+  await resetVoiceProbe(page);
   await tapChoice(page, "deliver-packet");
   await waitForBeat(page, "packet-delivered");
-  // Earlier taps (the kiosk confirm) also use 880Hz; count only what the
-  // recognition beat schedules from here on.
-  await resetVoiceProbe(page);
 
   // The runtime auto-advances into the recognition beat after
   // deliverPacket()'s ~1180ms setTimeout — no additional tap needed.
@@ -312,10 +330,20 @@ const assertVisualFeel = (snapshot: FeelSnapshot, outcome: RecognitionOutcome) =
   expect(feel.cameraYawDegrees!).toBeLessThanOrEqual(BEAT_LIMITS.cameraYawDegrees.max);
 };
 
-// The recognition beat schedules exactly one audible cue, the shared
-// controller's 880Hz chirp, and stamps it on the audio runtime.
+// The player's route from the deliver tap to Io's recognition schedules
+// exactly ONE audible recognition cue, the shared controller's 880Hz chirp.
+// First wait for the cue, then let the return beat's whole envelope window
+// (~1.2s, chirp point ~187ms) elapse so a second cue would have landed,
+// then require the total to still be one. On main the delivery beat and the
+// return beat each chirp, so this reads 2.
+const RECOGNITION_WINDOW_SETTLE_MS = 2_000;
 const assertRecognitionCuePlayed = async (page: Page) => {
-  await expect.poll(() => recognitionChirpVoices(page), { timeout: WAIT_MS }).toBe(1);
+  await expect.poll(() => recognitionChirpVoices(page), { timeout: WAIT_MS }).toBeGreaterThanOrEqual(1);
+  await page.waitForTimeout(RECOGNITION_WINDOW_SETTLE_MS);
+  expect(
+    await recognitionChirpVoices(page),
+    "one recognition cue across delivery -> Return to Io",
+  ).toBe(1);
   expect(await lastAudioCue(page)).toBe("recognition-impact-chirp");
 };
 
