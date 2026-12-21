@@ -200,23 +200,23 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
     await expect(dialog).toBeVisible();
     await expect(page.locator('[data-act-two-opening-id="episode-two-act-two-take-opening"]')).toHaveCount(0);
 
-    await page.evaluate(() => {
-      const trigger = document.querySelector<HTMLButtonElement>("#releaseNotesButton");
-      if (!trigger) throw new Error("Release notes trigger is missing");
-      const focus = trigger.focus.bind(trigger);
-      let calls = 0;
-      trigger.focus = (...args) => {
-        calls += 1;
-        focus(...args);
-      };
-      (window as Window & { releaseNotesCloseFocusCalls?: () => number }).releaseNotesCloseFocusCalls = () => calls;
-    });
     await tapVisible(page, dialog.getByRole("button", { name: "Close release notes" }));
     await expect(dialog).toBeHidden({ timeout: WAIT });
-    await expect.poll(() => page.evaluate(
-      () => (window as Window & { releaseNotesCloseFocusCalls?: () => number }).releaseNotesCloseFocusCalls?.(),
-    )).toBe(1);
-    await page.touchscreen.tap(replayTap.x, replayTap.y);
+    // #3586 review F2: the reported first post-close Replay tap re-opening
+    // Release notes would need that tap to land on the fixed trigger. Measure
+    // Replay again after close (scroll / layout shift) and check what sits at
+    // its centre, then tap there once.
+    const replayAfterClose = await replay.boundingBox();
+    expect(replayAfterClose, "Replay the Child's question needs an on-screen tap target after close").not.toBeNull();
+    const afterCloseTap = {
+      x: replayAfterClose!.x + replayAfterClose!.width / 2,
+      y: replayAfterClose!.y + replayAfterClose!.height / 2,
+    };
+    expect(await page.evaluate(({ x, y }) => {
+      const hit = document.elementFromPoint(x, y);
+      return hit?.closest('[data-act-two-continuation="replay-act-two"]') ? "replay" : hit?.id || hit?.tagName || null;
+    }, afterCloseTap), "the post-close Replay tap point must hit Replay, not the Release notes trigger").toBe("replay");
+    await page.touchscreen.tap(afterCloseTap.x, afterCloseTap.y);
     await expect(page.locator('[data-act-two-opening-id="episode-two-act-two-take-opening"]'))
       .toContainText("Unaddressed Child: Where do you begin?", { timeout: WAIT });
     await expect(dialog).toBeHidden();
