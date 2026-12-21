@@ -3,7 +3,8 @@
  * Call after a persisted-memory line has been rendered.
  */
 export function playRecognitionFeedback(element, { reducedMotion = false } = {}) {
-  if (!element || reducedMotion) return;
+  const audio = playRecognitionCue({ reducedMotion });
+  if (!element || reducedMotion) return audio;
 
   element.animate(
     [
@@ -33,4 +34,42 @@ export function playRecognitionFeedback(element, { reducedMotion = false } = {})
     [{ opacity: 0 }, { opacity: 1, offset: 0.28 }, { opacity: 0 }],
     { duration: 360, easing: 'ease-out' },
   ).finished.finally(() => flash.remove());
+  return audio;
+}
+
+/**
+ * Request a compact, deterministic WebAudio chime without making the
+ * recognition flow depend on audio availability or an unlocked context.
+ */
+export function playRecognitionCue({ reducedMotion = false } = {}) {
+  const result = { requested: !reducedMotion, played: false, unavailable: false };
+  if (reducedMotion || typeof window === 'undefined' || !window.AudioContext) {
+    result.unavailable = !reducedMotion;
+    return result;
+  }
+
+  try {
+    const context = new window.AudioContext();
+    if (context.state !== 'running') {
+      result.unavailable = true;
+      void context.close();
+      return result;
+    }
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(660, context.currentTime);
+    oscillator.frequency.exponentialRampToValueAtTime(990, context.currentTime + 0.12);
+    gain.gain.setValueAtTime(0.0001, context.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.055, context.currentTime + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.16);
+    oscillator.connect(gain).connect(context.destination);
+    oscillator.start();
+    oscillator.stop(context.currentTime + 0.17);
+    oscillator.addEventListener('ended', () => void context.close(), { once: true });
+    result.played = true;
+  } catch {
+    result.unavailable = true;
+  }
+  return result;
 }

@@ -1772,6 +1772,7 @@ const state = {
     //      the e2e io-recognition-dialogue-snippets spec asserts the
     //      shipped tier's numbers against the snippet contract.
     recognitionSnippetFeelCue: null,
+    recognitionAudio: { requested: false, played: false, unavailable: false },
     failureFeedback: {
       ...FAILURE_FEEDBACK,
       active: false,
@@ -2439,7 +2440,9 @@ const syncIoLine = () => {
     state.interaction.recognitionSnippetFeelCue = nextFeelCue;
     applyIoRecognitionFeelCueVars(nextFeelCue);
     if (nextFeelCue) {
-      playRecognitionFeedback(line, { reducedMotion: prefersReducedMotion() });
+      state.interaction.recognitionAudio = playRecognitionFeedback(line, {
+        reducedMotion: prefersReducedMotion(),
+      });
     }
     markStateDirty();
   }

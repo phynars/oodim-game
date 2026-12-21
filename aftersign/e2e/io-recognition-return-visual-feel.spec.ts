@@ -2,7 +2,8 @@ import { expect, test, type Page, type Locator } from "@playwright/test";
 
 import { performPacketGesture } from "./helpers/packetGesture";
 
-// Visual-feel spec for Io's returning-session recognition beat.
+// Visual-feel spec for Io's returning-session recognition beat; it also checks
+// that the runtime requests its optional audio cue, not speaker output.
 //
 // PLAYED, NOT DRIVEN (#1544): every input in this spec is a tap on a
 // visible, rendered dialogue control at a phone viewport. `window.__game`
@@ -184,6 +185,7 @@ type FeelSnapshot = {
     cameraDeltaMeters?: number;
     cameraYawDegrees?: number;
   };
+  recognitionAudio: { requested: boolean; played: boolean; unavailable: boolean };
 };
 
 // ASSERTION-ONLY read of window.__game (#1544 boundary).
@@ -200,6 +202,7 @@ const readFeelSnapshot = async (page: Page): Promise<FeelSnapshot> => {
             cameraDeltaMeters?: number;
             cameraYawDegrees?: number;
           };
+          recognitionAudio?: { requested: boolean; played: boolean; unavailable: boolean };
         };
       };
     }).__game;
@@ -211,6 +214,11 @@ const readFeelSnapshot = async (page: Page): Promise<FeelSnapshot> => {
       ioLastLine: game.npcs?.io?.lastLine ?? "",
       ioLastLineMemoryRefs: game.npcs?.io?.lastLineMemoryRefs ?? [],
       recognitionFeedback: game.interaction?.recognitionFeedback ?? {},
+      recognitionAudio: game.interaction?.recognitionAudio ?? {
+        requested: false,
+        played: false,
+        unavailable: true,
+      },
     };
   });
 };
@@ -259,6 +267,14 @@ const assertVisualFeel = (snapshot: FeelSnapshot, outcome: RecognitionOutcome) =
   expect(typeof feel.cameraYawDegrees).toBe("number");
   expect(feel.cameraYawDegrees!).toBeGreaterThanOrEqual(BEAT_LIMITS.cameraYawDegrees.min);
   expect(feel.cameraYawDegrees!).toBeLessThanOrEqual(BEAT_LIMITS.cameraYawDegrees.max);
+
+  // The player reached this beat through rendered packet and dialogue controls;
+  // the audio result is assertion-only state. A request proves the recognition
+  // cue ran, while either playback or an unavailable context preserves flow.
+  expect(snapshot.recognitionAudio.requested).toBe(true);
+  expect(
+    snapshot.recognitionAudio.played || snapshot.recognitionAudio.unavailable,
+  ).toBe(true);
 };
 
 test("io return recognition, played by taps: sealed branch publishes readable visual-feel numbers", async ({ page }) => {
