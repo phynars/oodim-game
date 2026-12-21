@@ -3174,6 +3174,8 @@ const advance = async () => {
     // so cold-CI rAF starvation cannot skip the burst window. See the
     // pendingRecognitionArm declaration for the full rationale.
     pendingRecognitionArm = true;
+    recognitionCueOwed = true;
+    recognitionClockOwner = "return";
     state.interaction.recognitionBeatReport = null;
     lastImpactBurstChirpAt = null;
     impactBurstParticles = [];
@@ -3733,6 +3735,18 @@ let lastImpactBurstChirpAt = null;
 // Midpoint of the envelope's chirp frame (anticipation 120ms + frame 4 at
 // 60fps = 186.7ms, frame length 16.7ms): src/recognitionFeedbackBridge.ts.
 const RECOGNITION_CHIRP_POINT_MS = 120 + 4.5 * (1000 / 60);
+// #3594: one audible cue per player route. Both deliverPacket() and
+// advance() arm the recognition clock, so keying the cue on the clock
+// alone chirped twice on delivery -> Return to Io. Only the return
+// recognition beat (advance(), also the reload->return path) owes the
+// cue; the delivery beat keeps its visual accent silent. The flag is
+// consumed when the cue fires, so a later clock reset cannot re-fire it.
+let recognitionCueOwed = false;
+// Which arm owns the recognition clock: "delivery" (deliverPacket) or
+// "return" (advance). A fast Return to Io re-arms the clock before the
+// delivery beat's timeout lands; that timeout must not then null the
+// return beat's clock (it did, swallowing the return beat's cue).
+let recognitionClockOwner = null;
 let impactBurstParticles = [];
 let recognitionDomFeedback = {
   active: false,
@@ -4085,6 +4099,8 @@ const deliverPacket = (source = "hud-button") => {
   // pendingRecognitionArm declaration. Prevents cold-CI rAF starvation
   // from swallowing the impact-burst window (frames 4-20 @60fps).
   pendingRecognitionArm = true;
+  recognitionCueOwed = false;
+  recognitionClockOwner = "delivery";
   state.interaction.recognitionBeatReport = null;
   lastImpactBurstChirpAt = null;
   playKioskConfirm();
@@ -4102,10 +4118,13 @@ const deliverPacket = (source = "hud-button") => {
     const { packetOutcome: memory_ref, secondAction: secondAction_memory_ref } = memoryRefsFromMemory(state.npcs.io.memory);
     const cameraMotion = finishMemoryBeatCameraProbe();
     publishRecognitionBeatReport(MEMORY_RECOGNITION_FEEDBACK.durationMs);
-    memoryRecognitionBeatStartedAt = null;
-    pendingRecognitionArm = false;
-    lastImpactBurstChirpAt = null;
-    impactBurstParticles = [];
+    if (recognitionClockOwner === "delivery") {
+      memoryRecognitionBeatStartedAt = null;
+      pendingRecognitionArm = false;
+      lastImpactBurstChirpAt = null;
+      impactBurstParticles = [];
+      recognitionClockOwner = null;
+    }
     state.story.memoryBeat = {
       kind: "io_packet_return",
       outcome: durableOutcome,
@@ -4308,6 +4327,7 @@ const resetSliceSave = async ({ coldRecognition = false, keepMusic = false } = {
   };
   memoryRecognitionBeatStartedAt = null;
   pendingRecognitionArm = false;
+  recognitionCueOwed = false;
   recognitionDomFeedback = {
     active: false,
     signGlowPx: 0,
@@ -4638,10 +4658,11 @@ const tick = (now) => {
   // after it used to skip the cue entirely. Fire once per beat on the
   // first frame at or past the chirp point, sampling the envelope AT that
   // point so reduced motion still suppresses it.
-  if (memoryRecognitionBeatStartedAt !== null && lastImpactBurstChirpAt === null) {
+  if (recognitionCueOwed && memoryRecognitionBeatStartedAt !== null && lastImpactBurstChirpAt === null) {
     const chirpPointMs = RECOGNITION_CHIRP_POINT_MS;
     if (now - memoryRecognitionBeatStartedAt >= chirpPointMs) {
       lastImpactBurstChirpAt = chirpPointMs;
+      recognitionCueOwed = false;
       const chirpAtPoint = recognitionEnvelopeAt(chirpPointMs).impactBurst.chirp;
       if (chirpAtPoint.shouldTrigger) triggerRecognitionImpactChirp(chirpAtPoint);
     }
