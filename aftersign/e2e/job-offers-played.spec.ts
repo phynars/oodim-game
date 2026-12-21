@@ -96,6 +96,15 @@ test.describe("AFTERSIGN computeOfferedJobs — real-tap played divergence", () 
       routeRisk: "low",
     });
     await safeOffer.tap();
+    const safeAcknowledgement = page.locator(
+      '[data-aftersign-job-take-ack="job-safe-delivery"]',
+    );
+    await expect(
+      safeAcknowledgement,
+      "tapping the safe offer must render Io's authored acknowledgement for that selected job",
+    ).toHaveText(
+      "The lit stair, then. Keep the seal closed. Return with it whole; I will know you chose care.",
+    );
     await expect(
       page.locator("#job-offer-job-night-transfer"),
       "completed-set offer should NOT render before any delivery",
@@ -153,6 +162,16 @@ test.describe("AFTERSIGN computeOfferedJobs — real-tap played divergence", () 
       nightTransferOffer,
       "the tapped offer must retain the armed job-take acknowledgment",
     ).toHaveAttribute("data-aftersign-job-take", "armed");
+    const nightTransferAcknowledgement = page.locator(
+      '[data-aftersign-job-take-ack="job-night-transfer"]',
+    );
+    await expect(
+      nightTransferAcknowledgement,
+      "tapping the Night transfer offer must replace the earlier acknowledgement with its authored line",
+    ).toHaveText(
+      "Cross after the bell. Do not mistake the quiet for permission. When you return, I will remember that you chose the dark — and whether you let it choose your way home.",
+    );
+    await expect(safeAcknowledgement).toHaveCount(0);
 
     const signedReceiptOffer = page.locator("#job-offer-job-signed-receipt");
     await expect(
