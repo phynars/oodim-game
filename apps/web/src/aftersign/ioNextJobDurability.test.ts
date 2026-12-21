@@ -16,6 +16,12 @@ const choiceSource = `${mainSource}\n${readFileSync(
   resolve(here, "../../../../aftersign/orchestrators/choice-orchestrator.js"),
   "utf8",
 ).replace(/\bdeps\./g, "")}`;
+// #3568 moved `reloadFromSave` verbatim into the persistence orchestrator,
+// which reads main.js bindings through `deps.`; the reload pin reads both.
+const reloadSource = `${mainSource}\n${readFileSync(
+  resolve(here, "../../../../aftersign/orchestrators/persistence-orchestrator.js"),
+  "utf8",
+).replace(/\bdeps\./g, "")}`;
 const persistenceSource = readFileSync(
   resolve(here, "../../../../aftersign/src/runtime/persistence.js"),
   "utf8",
@@ -56,7 +62,7 @@ describe("io-next-job durability wiring", () => {
 
   it("restores a matching parked stamp back to the next-job beat", () => {
     const reloadBlock = extractBlock(
-      mainSource,
+      reloadSource,
       "const ioNextJobStamp = saved.save && typeof saved.save === \"object\"",
       "// In-page reload of a delivered save must recognize the returning",
     );

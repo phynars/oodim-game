@@ -51,5 +51,27 @@ test.describe("AFTERSIGN reset control touch regression", () => {
     await expect(page.locator('[data-beat-id="packet-offered"]')).toBeVisible({
       timeout: WAIT_MS,
     });
+
+    // #3568: resetSliceSave now lives in orchestrators/persistence-orchestrator.js
+    // and writes main.js state back through setters. A completed reset must
+    // leave the control disarmed: the next tap only asks for confirmation
+    // again, and does not reset straight away on a stale pending flag.
+    await expect(reset).toHaveText("Start fresh");
+    await expect(reset).not.toHaveAttribute("data-reset-confirmation", "pending");
+    await reset.tap();
+    await expect(reset).toHaveText("Confirm start fresh");
+    await expect(page.locator('[data-beat-id="packet-offered"]')).toBeVisible({
+      timeout: WAIT_MS,
+    });
+    await page.getByRole("button", { name: "Cancel" }).tap();
+    await expect(reset).toHaveText("Start fresh");
+
+    // The reset cleared the durable save: a reload restores the offered
+    // packet, not the packet choice the player had reached before it.
+    await page.reload({ waitUntil: "load" });
+    await expect(page.locator('[data-beat-id="packet-offered"]')).toBeVisible({
+      timeout: WAIT_MS,
+    });
+    await expect(page.locator('[data-beat-id="packet-choice"]')).toHaveCount(0);
   });
 });

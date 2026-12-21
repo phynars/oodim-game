@@ -112,7 +112,10 @@ describe("Aftersign served surface contract", () => {
   });
 
   it("routes movement and camera state through the injected movement orchestrator", () => {
-    const main = readServedAftersignFile("main.js");
+    // #3568: resetSliceSave (which calls resetMovementState) moved into
+    // orchestrators/persistence-orchestrator.js and reads main.js bindings
+    // through `deps.`; read both, `deps.` stripped, so the pin is unchanged.
+    const main = `${readServedAftersignFile("main.js")}\n${readServedAftersignFile("orchestrators/persistence-orchestrator.js").replace(/\bdeps\./g, "")}`;
     const orchestrator = readServedAftersignFile("orchestrators/movement-orchestrator.js");
 
     expect(main).toContain('from "./orchestrators/movement-orchestrator.js"');
