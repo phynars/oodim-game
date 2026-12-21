@@ -437,6 +437,31 @@ test("asking what changed retires that button but keeps the red tag takeable (#2
   await expect(page.locator("#packetButton")).toHaveText("Keep the seal");
 });
 
+// #3567: choose lives in aftersign/orchestrators/choice-orchestrator.js and
+// writes Io's second-packet reply back into main.js `let` bindings through
+// setter deps. If a setter were missing or the binding copied by value, the
+// tapped reply would never reach Io's served line or the pointer stamp.
+test("Io's served line speaks the reply to the second-packet choice the player tapped (#3567)", async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize(PHONE_VIEWPORT);
+  const id = `second-packet-reply-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  await playRoute(page, `/aftersign/?slot=${id}&player=${id}`, nextJob("kind"));
+  await waitForVersion(page);
+  await waitForBeat(page, "io-next-job");
+  const askReply =
+    "The red tag opens a door Saint Orra has kept shut. She will tell you what it costs after you carry it there.";
+  await expect(page.locator("#line")).not.toContainText(askReply);
+
+  await tapChoice(page, "ask-what-changed");
+  await expect(page.locator("#line")).toContainText(askReply, { timeout: WAIT_MS });
+
+  await tapChoice(page, "accept-second-packet");
+  await expect(
+    page.locator('[data-aftersign-io-second-packet-pointer="accept-second-packet"]'),
+  ).toBeVisible({ timeout: WAIT_MS });
+  await expect(page.locator("#line")).not.toContainText(askReply);
+});
+
 test("asking what changed then lighting the vigil shows the vigil card with the light on, red tag accepted, and the road onward (#3100, #3545)", async ({ page }) => {
   test.setTimeout(COLD_START_MS);
   await page.setViewportSize(PHONE_VIEWPORT);
