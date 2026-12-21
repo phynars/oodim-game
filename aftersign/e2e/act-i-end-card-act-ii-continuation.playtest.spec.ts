@@ -172,6 +172,56 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
     });
   }
 
+  test("replays Act II once after an overlay tap and closing Release notes at 390x844 (#3586)", async ({ page }) => {
+    test.setTimeout(TEST_TIMEOUT);
+    const id = Date.now();
+    const url = `/aftersign/?slot=act-two-replay-release-notes-${id}&player=e2e-${id}`;
+    await playRoute(page, url, actOneEnd("blunt", "archive-decoy", "keep-official-record", "take"), { inViewport: true });
+    await tap(page, CONTINUE_TO_ACT_TWO);
+    const opening = page.locator('[data-act-two-opening-id="episode-two-act-two-take-opening"]');
+    await tapVisible(page, opening.getByRole("button", { name: /I know where to begin/ }));
+    await tapVisible(page, opening.getByRole("button", { name: "Enter the first door" }));
+
+    const replay = page.locator('[data-episode-two-next-beat="true"]').getByRole("button", { name: "Replay the Child's question (rewinds)" });
+    await replay.scrollIntoViewIfNeeded();
+    const replayBox = await replay.boundingBox();
+    expect(replayBox, "Replay the Child's question needs an on-screen tap target").not.toBeNull();
+    const replayTap = { x: replayBox!.x + replayBox!.width / 2, y: replayBox!.y + replayBox!.height / 2 };
+
+    const trigger = page.getByRole("button", { name: "Release notes", exact: true });
+    await tapVisible(page, trigger);
+    const dialog = page.getByRole("dialog", { name: "Release notes" });
+    await expect(dialog).toBeVisible({ timeout: WAIT });
+    await page.mouse.move(195, 700);
+    await page.mouse.down();
+    await page.mouse.move(195, 300, { steps: 8 });
+    await page.mouse.up();
+    await page.touchscreen.tap(replayTap.x, replayTap.y);
+    await expect(dialog).toBeVisible();
+    await expect(page.locator('[data-act-two-opening-id="episode-two-act-two-take-opening"]')).toHaveCount(0);
+
+    await tapVisible(page, dialog.getByRole("button", { name: "Close release notes" }));
+    await expect(dialog).toBeHidden({ timeout: WAIT });
+    // #3586 review F2: the reported first post-close Replay tap re-opening
+    // Release notes would need that tap to land on the fixed trigger. Measure
+    // Replay again after close (scroll / layout shift) and check what sits at
+    // its centre, then tap there once.
+    const replayAfterClose = await replay.boundingBox();
+    expect(replayAfterClose, "Replay the Child's question needs an on-screen tap target after close").not.toBeNull();
+    const afterCloseTap = {
+      x: replayAfterClose!.x + replayAfterClose!.width / 2,
+      y: replayAfterClose!.y + replayAfterClose!.height / 2,
+    };
+    expect(await page.evaluate(({ x, y }) => {
+      const hit = document.elementFromPoint(x, y);
+      return hit?.closest('[data-act-two-continuation="replay-act-two"]') ? "replay" : hit?.id || hit?.tagName || null;
+    }, afterCloseTap), "the post-close Replay tap point must hit Replay, not the Release notes trigger").toBe("replay");
+    await page.touchscreen.tap(afterCloseTap.x, afterCloseTap.y);
+    await expect(page.locator('[data-act-two-opening-id="episode-two-act-two-take-opening"]'))
+      .toContainText("Unaddressed Child: Where do you begin?", { timeout: WAIT });
+    await expect(dialog).toBeHidden();
+  });
+
   test("keeps Enter the first door retryable when its authoritative save rejects", async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT);
     const id = Date.now();
