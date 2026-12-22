@@ -1176,9 +1176,16 @@ export const createPresentationOrchestrator = ({
               rt.state.player.selectedJobOfferId = offer.id;
               // #3292: picking an offered job is not "Take the second
               // packet". When Io's handoff only armed the red tag, the
-              // chosen errand replaces it, so the packet and its delivery
-              // line name the job the player actually took.
-              if (rt.state.delivery?.id === "red-tag" && rt.state.player.redTagAccepted !== true) {
+              // chosen errand replaces it. #3605: once the red tag has
+              // been delivered, a later board pick must replace it too —
+              // otherwise the board offer executes as the delivered tag.
+              // An accepted but undelivered red tag stays armed.
+              const redTagAlreadyDelivered =
+                rt.aftersignVerticalSlice?.redTagDeliveredToThirdNpc === true;
+              if (
+                rt.state.delivery?.id === "red-tag" &&
+                (rt.state.player.redTagAccepted !== true || redTagAlreadyDelivered)
+              ) {
                 const selectedDelivery = rt.deliveryForAftersignJob(offer.id) ?? {
                   id: "blue-packet",
                   label: "Blue packet",
