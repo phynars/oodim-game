@@ -1,4 +1,4 @@
-export const createPacketOrchestrator = ({
+export const createPacketOfferOrchestrator = ({
   state,
   markStateDirty,
   registerPacketChoice,
@@ -134,4 +134,316 @@ export const createPacketOrchestrator = ({
     setLastOutcomeForFailure: (outcome) => { lastPacketOutcomeForFailure = outcome; },
     getPacketGestureLog: () => packetGestureLog,
   };
+};
+
+
+// Packet delivery and frame runtime extracted from main.js (#3570).
+// All main-module references remain live through the binding object.
+export const createPacketOrchestrator = (deps) => {
+  const deliverPacket = (source = "hud-button") => {
+    deps.triggerKioskFeedback(source);
+    deps.state.packet.delivered = true;
+    deps.state.packet.route = "blue rainline";
+    deps.state.packet.deliveredAt = new Date().toISOString();
+    deps.state.delivery.outcome = deps.state.story.firstPacketInteracted === true
+      ? (deps.state.packet.sealed ? "sealed" : "opened")
+      : "unknown";
+    // #2878: record the first packet's seal once; later packets never overwrite it.
+    if (deps.state.story.firstPacketInteracted === true && typeof deps.state.story.firstPacketSealed !== "boolean") {
+      deps.state.story.firstPacketSealed = deps.state.packet.sealed === true;
+    }
+    // #2446 — when the completing delivery is the red-tag one, flip the
+    // third remembering NPC's `redTagDeliveredToThirdNpc` flag through
+    // the authored recorder. The resulting slice is read by the
+    // `#aftersignRedTagRecipientLine` render block at
+    // `io-return-recognition`, and the flag is mirrored into the save
+    // payload by `createPersistHelpers`' `getRedTagDeliveredToThirdNpc`
+    // thunk (see `aftersign/src/runtime/persistence.js`), so a reload
+    // after delivery re-arms the acknowledgment line.
+    if (
+      deps.state.delivery &&
+      deps.state.delivery.id === "red-tag" &&
+      deps.state.player.redTagAccepted === true
+    ) {
+      deps.aftersignVerticalSlice = deps.recordAftersignThirdNpcRedTagDelivery(
+        deps.aftersignVerticalSlice,
+      );
+    }
+    const { packetOutcomeFact, secondActionFact } = deps.memoryFacts();
+    // #2799: `deps.state.player.secondAction` resets to null for each new packet,
+    // so a later delivery without a route tap mints no route-attention fact.
+    // Replacing memory wholesale then dropped the player's earlier explicit
+    // "I listened", and the missing fact read as "ran early" → "You found
+    // the box anyway". Carry the prior explicit fact forward when this
+    // delivery has none; a fresh tap still overrides it.
+    const priorMemory = Array.isArray(deps.state.npcs.io.memory) ? deps.state.npcs.io.memory : [];
+    const priorRouteAttention = deps.secondActionFromMemory(priorMemory) === deps.SECOND_ACTION.DONE
+      ? deps.SECOND_ACTION.DONE
+      : deps.rememberedSkippedRoute(priorMemory)
+        ? deps.SECOND_ACTION.SKIPPED
+        : null;
+    const priorRouteAttentionFact = priorRouteAttention
+      ? deps.buildSecondActionMemoryFact({ secondAction: priorRouteAttention, sessionId })
+      : null;
+    // #3120: a trusted courier is earned by a STREAK of sealed deliveries
+    // acknowledged at the deps.kiosk — deps.TRUSTED_COURIER_SEALED_STREAK of them, past
+    // the two-delivery sealed+done history that stays on the completed set
+    // (PR #2890 F1). Io's memory is replaced per delivery, so the streak is
+    // carried in its own courier-history fact; an opened packet or a skipped
+    // route resets it. Once minted, trusted-courier survives later replacement.
+    const priorTrusted = priorMemory.some(
+      (fact) => fact?.kind === "courier-history" && fact?.object === "trusted-courier",
+    );
+    const priorStreakFact = priorMemory.find(
+      (fact) => fact?.kind === "courier-history" && fact?.object === "sealed-streak",
+    );
+    const priorWasSealedAcknowledged = priorMemory.some(
+      (fact) => fact?.kind === "delivery-outcome" && fact?.object === "sealed",
+    ) && priorRouteAttention === deps.SECOND_ACTION.DONE;
+    const priorStreak = Number.isFinite(priorStreakFact?.count)
+      ? priorStreakFact.count
+      : (priorWasSealedAcknowledged ? 1 : 0);
+    // A red-tag delivery is a new job. Its route credit must come only from a
+    // choice made on that job, not from the blue packet's remembered choice.
+    const thisDeliveryRouteAttention = deps.state.delivery.id === "red-tag"
+      ? deps.state.player.secondAction
+      : deps.state.player.secondAction ?? priorRouteAttention;
+    const thisDeliverySealedAcknowledged = deps.state.packet.sealed === true
+      && thisDeliveryRouteAttention === deps.SECOND_ACTION.DONE;
+    const sealedStreak = thisDeliverySealedAcknowledged ? priorStreak + 1 : 0;
+    const trustedCourier = priorTrusted || sealedStreak >= deps.TRUSTED_COURIER_SEALED_STREAK;
+    const courierHistoryFact = trustedCourier
+      ? { kind: "courier-history", subject: "player", object: "trusted-courier", sessionId, source: "server" }
+      : sealedStreak >= 2
+        ? { kind: "courier-history", subject: "player", object: "sealed-streak", count: sealedStreak, sessionId, source: "server" }
+        : null;
+    // Each red-tag delivery owns its route fact. Do not reuse the blue packet's
+    // route attention when the player has not made a red-tag route choice.
+    const routeAttentionFact = secondActionFact ?? (
+      deps.state.delivery.id === "red-tag" ? null : priorRouteAttentionFact
+    );
+    deps.state.npcs.io.memory = [
+      packetOutcomeFact,
+      routeAttentionFact,
+      courierHistoryFact,
+    ].filter(Boolean);
+    deps.state.save.revision += 1;
+    deps.state.save.dirty = true;
+    const beatStartedAt = performance.now();
+    deps.startMemoryBeatCameraProbe(beatStartedAt);
+    // #1128: defer recognition-clock arm to the tick loop — see the
+    // deps.pendingRecognitionArm declaration. Prevents cold-CI rAF starvation
+    // from swallowing the impact-burst window (frames 4-20 @60fps).
+    deps.pendingRecognitionArm = true;
+    deps.state.interaction.recognitionBeatReport = null;
+    deps.lastImpactBurstChirpAt = null;
+    deps.playKioskConfirm();
+    deps.markStateDirty();
+    // Delivery ends on the explicit Return to Io control. The recognition
+    // report may finish asynchronously, but it must not replace that control.
+    deps.setBeat("packet-delivered");
+    deps.deliveryRecognitionTimeout = setTimeout(() => {
+      deps.deliveryRecognitionTimeout = null;
+      // Publish recognition deps.state without changing the player-visible beat.
+      // `packet-delivered` remains until the player taps Return to Io.
+      const beatEndedAt = performance.now();
+      const durableOutcome = deps.state.npcs.io.memory.find((fact) => fact.kind === "delivery-outcome")?.object === "opened" ? "opened" : "sealed";
+      const secondAction = deps.secondActionFromMemory(deps.state.npcs.io.memory);
+      const { packetOutcome: memory_ref, secondAction: secondAction_memory_ref } = deps.memoryRefsFromMemory(deps.state.npcs.io.memory);
+      const cameraMotion = deps.finishMemoryBeatCameraProbe();
+      deps.publishRecognitionBeatReport(deps.MEMORY_RECOGNITION_FEEDBACK.durationMs);
+      deps.memoryRecognitionBeatStartedAt = null;
+      deps.pendingRecognitionArm = false;
+      deps.lastImpactBurstChirpAt = null;
+      deps.impactBurstParticles = [];
+      deps.state.story.memoryBeat = {
+        kind: "io_packet_return",
+        outcome: durableOutcome,
+        secondAction,
+        memory_ref,
+        secondAction_memory_ref,
+        save_revision: deps.state.save.revision,
+        startedAt: beatStartedAt,
+        endedAt: beatEndedAt,
+        cameraDeltaMeters: cameraMotion.cameraDeltaMeters,
+        cameraYawDegrees: cameraMotion.cameraYawDegrees,
+        inputLockMs: Math.min(deps.MEMORY_RECOGNITION_FEEDBACK.durationMs, Math.max(0, Math.round(beatEndedAt - beatStartedAt))),
+        lineId: durableOutcome === "sealed"
+          ? "io_return_packet_sealed"
+          : "io_return_packet_opened",
+      };
+      deps.markStateDirty();
+      deps.publishState();
+      void deps.persistAuthoritative({ dirty: true });
+    }, 1180);
+    void deps.persistAuthoritative({ dirty: true });
+  };
+
+  const tick = (now) => {
+    const dt = Math.min((now - deps.last) / 1000, 0.05);
+    deps.last = now;
+    // #1128: consume any pending recognition arm on the first tick that
+    // actually fires. Stamping to rAF's `now` (not wall-clock at the
+    // synchronous input.choose() moment) means the burst window is
+    // measured from the FIRST composited frame — cold-start rAF
+    // starvation can no longer make elapsedMs skip past the 67-333ms
+    // burst window before any tick runs.
+    if (deps.pendingRecognitionArm) {
+      deps.memoryRecognitionBeatStartedAt = now;
+      deps.pendingRecognitionArm = false;
+      deps.framesDuringRecognitionBeat = 0;
+    }
+    deps.stepMovementFixed(dt);
+    const t = now / 1000;
+    const kioskPulse = deps.state.interaction.kioskPulse;
+    const confirmStartedAt = deps.state.interaction.confirmStartedAt;
+    const failureStartedAt = deps.state.interaction.failureStartedAt;
+    const packetIntentSnapshot = deps.state.interaction.packetIntent.active ? deps.packetTick(now) : deps.state.interaction.packetIntent;
+    deps.syncTargetLossFeedback(now, packetIntentSnapshot.active);
+    const packetProgress = packetIntentSnapshot.progress;
+    const confirmEnvelope = confirmStartedAt === null
+      ? deps.interactionConfirmEnvelopeAt(deps.CONFIRM_FEEDBACK.durationMs, deps.CONFIRM_FEEDBACK)
+      : deps.interactionConfirmEnvelopeAt(now - confirmStartedAt, deps.CONFIRM_FEEDBACK);
+    const confirmProgress = confirmEnvelope.progress;
+    const confirmFalloff = confirmEnvelope.falloff;
+    const confirmWobble = confirmEnvelope.wobble;
+    const failureReducedMotion = deps.prefersReducedMotion();
+    const failureEnvelope = failureStartedAt === null
+      ? deps.failureStingEnvelopeAt(deps.FAILURE_FEEDBACK.durationMs, deps.FAILURE_FEEDBACK, {
+          reducedMotion: failureReducedMotion,
+        })
+      : deps.failureStingEnvelopeAt(now - failureStartedAt, deps.FAILURE_FEEDBACK, {
+          reducedMotion: failureReducedMotion,
+        });
+    const failureFalloff = failureEnvelope.falloff;
+    const failureWobble = failureEnvelope.wobble;
+
+    deps.playerMesh.position.set(deps.state.player.x, 0, deps.state.player.z);
+    deps.playerMesh.rotation.y = deps.state.player.facingRadians;
+    deps.kiosk.rotation.y = Math.sin(t * 0.6) * 0.025 + confirmWobble * 0.045;
+    deps.kiosk.scale.setScalar(1 + kioskPulse * 0.018 + confirmFalloff * 0.012);
+    deps.io.position.y = Math.sin(t * 1.7) * 0.025;
+    const recognitionMotion = deps.recognitionMotionAt(now);
+    if (deps.memoryRecognitionBeatStartedAt !== null) deps.framesDuringRecognitionBeat += 1;
+    deps.syncRecognitionDomFeedback(now);
+    deps.impactBurstParticles = recognitionMotion.impactBurst.particles;
+    deps.presentationOrchestrator.syncImpactBurstDom(deps.impactBurstParticles);
+    if (recognitionMotion.impactBurst.chirp.shouldTrigger) {
+      const chirpKey = Math.round((now - deps.memoryRecognitionBeatStartedAt) * 1000) / 1000;
+      if (deps.lastImpactBurstChirpAt !== chirpKey) {
+        deps.lastImpactBurstChirpAt = chirpKey;
+        deps.triggerRecognitionImpactChirp(recognitionMotion.impactBurst.chirp);
+      }
+    }
+    const rig = deps.stepCameraRig(dt);
+    deps.cameraController.render({
+      rig,
+      recognitionDeltaMeters: recognitionMotion.cameraDeltaMeters,
+      recognitionYawDegrees: recognitionMotion.cameraYawDegrees,
+      confirmWobble,
+      confirmKickWorldX: deps.state.interaction.confirmFeedback.cameraKickWorldX,
+      confirmKickDegrees: deps.state.interaction.confirmFeedback.cameraKickDeg,
+      failureWobble,
+      failureKickWorldX: deps.FAILURE_FEEDBACK.cameraKickWorldX,
+      failureKickDegrees: deps.FAILURE_FEEDBACK.cameraKickDeg,
+    });
+    deps.sampleMemoryBeatCameraProbe();
+    deps.feedbackController.renderFrame({
+      confirmEnvelope,
+      failureEnvelope,
+      failureWobble,
+      failureFalloff,
+      failureFeel: deps.FAILURE_FEEDBACK,
+    });
+    screen.material.emissiveIntensity = 1.55 + Math.sin(t * 3.2) * 0.25 + kioskPulse * 1.2 + confirmFalloff * 0.7 + packetProgress * 0.65;
+    deps.slotMesh.material.emissiveIntensity = 0.7 + kioskPulse * 1.5 + confirmFalloff * 0.45 + packetProgress * 0.4;
+    deps.signLight.intensity = 7.4 + Math.sin(t * 2.4) * 0.8 + kioskPulse * 2.4 + confirmFalloff * 1.3 + recognitionMotion.signGlowBoost + packetProgress * 1.1;
+    deps.state.interaction.kioskPulse = Math.max(0, kioskPulse - dt * deps.CONFIRM_FEEDBACK.pulseDecayPerSecond);
+    if (confirmStartedAt !== null) {
+      deps.state.interaction.confirmFeedback.active = confirmProgress < 1;
+      deps.state.interaction.confirmFeedback.remainingMs = Math.max(0, Math.round(deps.CONFIRM_FEEDBACK.durationMs - (now - confirmStartedAt)));
+      // Envelope mirror (#1768 draft 6 — Soren's REQUEST_CHANGES): the
+      // shipped CSS-var stamp at main.js:4159 is
+      //   --confirm-shake-x = confirmEnvelope.hudShakeX - failureWobbleTerm
+      // and a `page.evaluate(() => getComputedStyle(...))` poll races the
+      // 220ms envelope against the CDP round-trip. Mirror the SAME
+      // `hudShakeX` / `hudLiftY` / `reticleScale` values the CSS-var
+      // stamp uses onto `deps.state.interaction.confirmFeedback` on the same
+      // frame `.active` flips, so an in-page rAF sampler can read the
+      // envelope directly from `window.__game.interaction.confirmFeedback`
+      // and kill the render-timing dependency. Sibling e2e
+      // `aftersign/e2e/packet-confirm-feedback-played.spec.ts` reads
+      // these exact keys; it asserts off `reticleScale` (monotonic
+      // `> 1` while active — no zero-crossing), NOT `hudShakeX`
+      // (which is `Math.round(wobble * hudShakePx)` and crosses zero
+      // six times across the 220ms envelope — see draft-7 review).
+      deps.state.interaction.confirmFeedback.hudShakeX = confirmEnvelope.hudShakeX;
+      deps.state.interaction.confirmFeedback.hudLiftY = confirmEnvelope.hudLiftY;
+      deps.state.interaction.confirmFeedback.reticleScale = confirmEnvelope.reticleScale;
+      // ROOT-CAUSE FIX (#1768 draft 8 — Soren's REQUEST_CHANGES on draft 7):
+      // the three mirror writes above mutate `deps.state.interaction.confirmFeedback`
+      // in place but did NOT bump the publish version. `deps.publishState()` at the
+      // tail of this tick then hits its version guard
+      // (`publishedStateVersion === statePublishVersion` — see deps.publishState)
+      // and early-returns the STALE `window.__game`, whose
+      // `interaction.confirmFeedback` clone predates these writes (its
+      // `reticleScale` is still `undefined` from boot). The in-page rAF sampler
+      // in `aftersign/e2e/packet-confirm-feedback-played.spec.ts` reads
+      // `window.__game.interaction.confirmFeedback.reticleScale`, sees
+      // `undefined`, defaults to `1`, and `peakReticleScale > 1` never holds —
+      // CI reds on the core assertion while `everActive`/`everDecayed` pass
+      // (the confirm channel DOES fire; only the mirror never reaches the
+      // published surface). Marking the deps.state dirty on every active confirm
+      // frame forces `deps.publishState()` to re-clone, so the sampler sees the
+      // live monotonic `reticleScale` (1 + falloff*(peak-1) > 1) on the same
+      // frame `.active` is true — no zero-crossing, no CDP round-trip, no
+      // frame-timing race.
+      deps.markStateDirty();
+      if (confirmProgress >= 1) {
+        deps.state.interaction.confirmStartedAt = null;
+      }
+    }
+    if (failureStartedAt !== null) {
+      // Contract (packet-hold-threshold.spec.ts:42-52): failureFeedback is
+      // `InteractionFeedback & { hudDropPx, flashAlpha, wobbleCycles, easing }`
+      // where flashAlpha is the PINNED feel constant (0.34) — asserted with
+      // `.toBe(0.34)`. Merging the full envelope leaks time-varying scaled
+      // amplitudes (falloff * feel.flashAlpha, wobble, vignetteAlpha, …) into
+      // the contract surface and flips the pinned value. Only fold runtime
+      // *lifecycle* fields into deps.state; the render call site already reads
+      // scaled amplitudes off `failureEnvelope` directly (see failureSting
+      // opacity above), so nothing else needs the per-frame values persisted.
+      deps.state.interaction.failureFeedback.active = failureEnvelope.active;
+      deps.state.interaction.failureFeedback.remainingMs = failureEnvelope.remainingMs;
+      if (!failureEnvelope.active) {
+        deps.state.interaction.failureStartedAt = null;
+      }
+    }
+    // Ambient modulation lives on the audio controller (see aftersign/audio.js);
+    // it internally guards on whether startAmbientAudio() has run, so this is a
+    // no-op before the AudioContext unlocks.
+    if (deps.audioController) {
+      deps.audioController.updateAmbient(t);
+    }
+    deps.rain.children.forEach((drop, index) => {
+      drop.position.y -= dt * (4.4 + (index % 5) * 0.38);
+      if (drop.position.y < -2) {
+        drop.position.y = 7.5;
+      }
+    });
+
+    deps.renderText();
+    deps.publishState();
+    deps.composer.render();
+    // Pointer-to-render close-out: any `pointerdown` intent that
+    // came in this frame gets folded into a sample against
+    // `performance.now()` NOW that `deps.composer.render()` has flushed
+    // the pixels. This is the "played, not driven" half of the
+    // feel contract — every real tap the player performs is
+    // measured against the one-frame promise via the same primitive
+    // the harness (bootWindowGame.ts) uses for its synthetic drives.
+    deps.drainPointerIntentsForRenderedFrame(performance.now());
+  };
+
+  return { deliverPacket, tick };
 };
