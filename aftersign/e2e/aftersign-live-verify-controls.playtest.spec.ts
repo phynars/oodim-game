@@ -149,7 +149,13 @@ test.describe("AFTERSIGN live-verify control and save path", () => {
     // A stale armed control must disarm before a later ordinary tap can
     // wipe the durable slice. This fails on main, where no expiry timer
     // is scheduled and the old armed label remains after 10 seconds.
-    await page.waitForTimeout(10_500);
+    // State-quiesced: wait for the expiry timer to restore the label rather
+    // than sleeping a fixed wall-clock interval.
+    await page.waitForFunction(
+      () => document.querySelector("#resetButton")?.textContent?.trim() === "Start fresh",
+      undefined,
+      { timeout: 15_000 },
+    );
     await expect(reset).toHaveText("Start fresh");
     await expect(reset).not.toHaveAttribute("data-reset-confirmation");
     await expect(cancelReset).toBeHidden();
