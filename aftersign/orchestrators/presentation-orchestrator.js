@@ -1377,12 +1377,12 @@ export const createPresentationOrchestrator = ({
       rt.packetButton.disabled = true;
     }
 
-    // #3461: the delivered red-tag job is spent too. On Io's return surface
-    // its old packet control would reopen route/tone choices, so keep it off
-    // those beats only; every other beat renders through the chain below.
+    // The delivered red-tag job is spent too. Its packet control must not sit
+    // beside Return to Io or appear on later return beats, because tapping it
+    // would reopen the already-delivered job's seal decision.
     if (
       rt.state.delivery.id === "red-tag" &&
-      (isReturnRecognitionBeat || isReturnToneChoiceBeat)
+      (isPacketDeliveredBeat || isReturnRecognitionBeat || isReturnToneChoiceBeat)
     ) {
       rt.packetButton.hidden = true;
       rt.packetButton.disabled = true;
