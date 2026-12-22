@@ -16,6 +16,7 @@ import { createPacketOrchestrator } from "./orchestrators/packet-orchestrator.js
 import { createMovementOrchestrator } from "./orchestrators/movement-orchestrator.js";
 import { createPresentationOrchestrator } from "./orchestrators/presentation-orchestrator.js";
 import { createDialogueScrollOrchestrator } from "./orchestrators/dialogue-scroll-orchestrator.js";
+import { createLineOrchestrator } from "./orchestrators/dialogue/line-orchestrator.js";
 import { createEpisodeOrchestrator } from "./orchestrators/episode-orchestrator.js";
 import { createChoiceOrchestrator } from "./orchestrators/choice-orchestrator.js";
 import { resolveIoDialogue } from "./src/ioDialogueResolver.js";
@@ -1991,228 +1992,6 @@ const NIGHT_POST_DOOR_LABELS = {
   "hang-new-sign": "Hang a new sign",
 };
 
-const lineForBeat = () => {
-  const episodeTwoActOne = resolveEpisodeTwoActOneOrchestration({
-    beat: state.scene.beat,
-    story: state.story,
-    delivery: state.delivery,
-  });
-  const dialogueBranch = selectDialogueBranch({
-    episodeTwoActOne,
-    story: state.story,
-  });
-  // #3032 — Act II beat gate runs BEFORE the episodeTwoActOneEnded gate so a
-  // reload that restores an Act II beat renders the opening, not the Act I
-  // ending card (which still has `episodeTwoActOneEnded === true` beneath it).
-  if (dialogueBranch.kind === "act-two-opening") {
-    if (typeof document !== "undefined") {
-      renderEpisodeTwoActOneOrchestration({
-        doc: document,
-        ending: episodeTwoActOne.ending,
-        actTwoOpening: episodeTwoActOne.actTwoOpening,
-        onUnaddressedChildAnswer: async (answerId) => {
-          if (state.story.unaddressedChildAnswer) return;
-          state.story.unaddressedChildAnswer = answerId;
-          markStateDirty();
-          const persisted = await persistAuthoritative({ dirty: true });
-          if (!persisted && state.story.unaddressedChildAnswer === answerId) {
-            state.story.unaddressedChildAnswer = null;
-            markStateDirty();
-          }
-          renderText();
-          publishState();
-        },
-        onReplayActTwo: async () => {
-          state.story.unaddressedChildAnswer = null;
-          state.story.episodeTwoActTwoContinued = false;
-          state.story.episodeTwoFirstDoorStep = null;
-          markStateDirty();
-          await persistAuthoritative({ dirty: true });
-          renderText();
-          publishState();
-        },
-        // #3587 — step through the first door, then choose what to do with
-        // the letter there. Each step is saved authoritatively and rolled
-        // back if the save rejects, so the control stays retryable.
-        onFirstDoorStep: async (step) => {
-          if (!isFirstDoorStep(step)) return;
-          const previous = state.story.episodeTwoFirstDoorStep ?? null;
-          if (step === "through" ? previous !== null : previous !== "through") return;
-          state.story.episodeTwoFirstDoorStep = step;
-          markStateDirty();
-          const persisted = await persistAuthoritative({ dirty: true });
-          if (!persisted && state.story.episodeTwoFirstDoorStep === step) {
-            state.story.episodeTwoFirstDoorStep = previous;
-            markStateDirty();
-          }
-          renderText();
-          publishState();
-        },
-        onContinueBeyondActTwo: async () => {
-          if (state.story.episodeTwoActTwoContinued) return;
-          state.story.episodeTwoActTwoContinued = true;
-          markStateDirty();
-          const persisted = await persistAuthoritative({ dirty: true });
-          if (!persisted && state.story.episodeTwoActTwoContinued) {
-            state.story.episodeTwoActTwoContinued = false;
-            markStateDirty();
-          }
-          renderText();
-          publishState();
-        },
-      });
-      scrollDialogueToNewestSection(document.getElementById("episodeOneEnding"));
-    }
-    state.npcs.io.lastLine = "";
-    return "";
-  }
-  if (dialogueBranch.kind === "act-one-ending") {
-    if (typeof document !== "undefined") {
-      renderEpisodeTwoActOneOrchestration({
-        doc: document,
-        ending: episodeTwoActOne.ending,
-        onContinueToActTwo: () => {
-          advanceToActTwoOpening();
-        },
-      });
-      scrollDialogueToNewestSection(document.getElementById("episodeOneEnding"));
-    }
-    state.npcs.io.lastLine = "";
-    return "";
-  }
-  const nightPostLine = runNightPostBeat({
-    document: typeof document !== "undefined" ? document : undefined,
-    state,
-    renderNightPost,
-    nightPostDoorLabels: NIGHT_POST_DOOR_LABELS,
-    job: episodeTwoActOne.job,
-    markStateDirty,
-    persistAuthoritative,
-    renderText,
-    publishState,
-    scrollDialogueToNewestSection,
-  });
-  if (nightPostLine !== null) return nightPostLine;
-  if (state.player.orraPaybackAction === "leave-name-with-orra") {
-    const resolvedEnding = resolveEpisodeOneEnding({
-      packetSealed: firstPacketSealedForIoFinal() ?? state.packet.sealed,
-      redTagCarried: state.player.redTagAccepted === true,
-      vigilAction: latestOrraRecognitionMemory(state.npcs.orra.memory)?.action,
-    });
-    if (typeof document !== "undefined" && !orraEndingCardIsCurrent(document)) {
-      // PR #3467 F1: `reset` is the snapshot-restore harness fn; as a click
-      // handler it receives a MouseEvent and takes the restore path, so
-      // Replay must call resetSliceSave() directly. #3491: Replay keeps the
-      // player's music choice.
-      document.getElementById("saintOrraReturnNeed")?.remove();
-      renderEpisodeOneEnding(document, resolvedEnding, {
-        onReplayEpisodeOne: () => resetSliceSave({ keepMusic: true }),
-        terminal: {
-          title: "End of Episode 1",
-          line: "The Bell Archive path is closed on this run. Replay Episode 1 to carry the name there.",
-        },
-      });
-      scrollDialogueToNewestSection(document.getElementById("episodeOneEnding"));
-    }
-    publishEpisodeOneEndingToWindowGame(typeof window !== "undefined" ? window : undefined, resolvedEnding);
-    state.npcs.io.lastLine = "";
-    return "";
-  }
-  // Ending cards remain DOM-owned composition concerns.
-  if (dialogueBranch.kind === "maud-ending") {
-    if (
-      typeof document !== "undefined"
-      && !hasLiveMaudChoices(document)
-      && !maudEndingCardIsCurrent(document)
-    ) {
-      renderMaudBellArchive(document, {
-        storedName: state.player.name,
-        endingId: state.story.maudBellArchiveEndingId,
-        endingName: state.story.maudBellArchiveName,
-        doorOpen: state.story.maudBellArchiveDoorOpen === true,
-        doorChoice: state.story.doorChoice,
-        ioFinalDialogue: resolveIoFinalDialogue({
-          packetSealed: firstPacketSealedForIoFinal(),
-          doorChoice: state.story.doorChoice,
-          bellArchiveName: state.story.maudBellArchiveName,
-          bellArchiveEndingId: state.story.maudBellArchiveEndingId,
-        }),
-        onOpenDoor: () => { void choose("open-unlit-door"); },
-        onChooseDoor: (choiceId) => { void choose(choiceId); },
-        onBeginEpisodeTwo: state.story.doorChoice ? beginEpisodeTwo : undefined,
-      });
-    }
-    state.npcs.io.lastLine = "";
-    return "";
-  }
-  if (dialogueBranch.kind === "episode-one-ending") {
-    // The ending names the blue packet: read its recorded seal, not the
-    // live packet (accepting the red tag resets that to sealed).
-    const resolvedEnding = resolveEpisodeOneEnding({
-      packetSealed: firstPacketSealedForIoFinal() ?? state.packet.sealed,
-      redTagCarried: state.player.redTagAccepted === true,
-      vigilAction: latestOrraRecognitionMemory(state.npcs.orra.memory)?.action,
-    });
-    if (typeof document !== "undefined" && !hasLiveMaudChoices(document)) {
-      renderEpisodeOneEnding(document, resolvedEnding);
-      // The ending is appended beneath the completed Act I dialogue. Pin its
-      // bottom into the bounded HUD panel so phone players can read the whole
-      // card without manually swiping.
-      scrollDialogueToNewestSection(document.getElementById("episodeOneEnding"));
-      renderSaintOrraEndingRecall();
-    }
-    publishEpisodeOneEndingToWindowGame(typeof window !== "undefined" ? window : undefined, resolvedEnding);
-    state.npcs.io.lastLine = "";
-    return "";
-  }
-  return resolveIoDialogue({
-    beat: state.scene.beat,
-    packet: state.packet,
-    player: state.player,
-    npcs: state.npcs,
-    deliveryId: state.delivery.id,
-    redTagAccepted: state.player.redTagAccepted === true,
-    firstPacketInteracted: state.story.firstPacketInteracted === true,
-    returningBootLine: ioReturningBootLine,
-    returningBootBeat: ioReturningBootBeat,
-    secondPacketResponseLine: ioSecondPacketResponseLine,
-    breakMode,
-    defaultOfferLine: IO_DEFAULT_OFFER_LINE,
-    // #3513: the red tag is a new job. A route run on the blue packet
-    // must not be narrated as the red tag's route; with no route tapped on
-    // this job, fall back to the red tag's own delivery-complete line.
-    routeOutcomeLine: (routeRisk, lastAction) =>
-      state.delivery.id === "red-tag"
-      && state.player.routeRiskDeliveryId !== "red-tag"
-        ? null
-        : aftersignRouteOutcomeLine(routeRisk, lastAction, state.delivery.id),
-    deliveryCompleteLine: aftersignDeliveryCompleteLine,
-    continueBeats: buildIoContinueBeats,
-    memoryResponseLines: ioMemoryResponseLinesFor,
-    memoryRecallLine: (remembers) => findAftersignNpcMemoryRecallLine({ npcId: "io", remembers })?.line ?? null,
-    nextJobPrompt: servedIoDialogue.nextJobPrompt,
-    secondPacketAcknowledgement: servedIoDialogue.secondPacketAcknowledgement,
-    recognitionDialogue: selectIoRecognitionDialogue,
-    // A completed blue-seal decision is authoritative even if an older save
-    // lacks its Io-memory fact. Never fall back to the pre-decision offer
-    // reminder after that decision. "Decision made" = a delivery is on
-    // record, or the courier already answered Io at the return (the
-    // io-next-job → deliver-packet loop resets packet.delivered, but
-    // returnReason survives). A fresh slot has neither, so it keeps the
-    // default first offer.
-    offerLine: (memory, offers, returnReason) => resolveIoRoundOfferLine({
-      memory,
-      offers,
-      returnReason,
-      packetDelivered: state.packet.delivered,
-      packetSealed: state.packet.sealed,
-    }),
-    jobOffers: selectIoJobOffers,
-    offersMemory: offeredJobsMemoryFromIoMemory,
-    redTagReturnAcknowledgement: servedIoDialogue.redTagReturnAcknowledgement,
-  });
-};
-
 const memoryFacts = () => {
   const outcome = state.packet.sealed ? "sealed" : "opened";
   // A packet outcome is a record of a deliberate blue-packet choice. A fresh
@@ -2265,6 +2044,61 @@ const persistence = createPersistenceOrchestrator({
   onAuthoritativeSaveSuccess,
 });
 const { buildPersistPayload, persist, persistAuthoritative } = persistence;
+
+const lineOrchestrator = createLineOrchestrator({
+    get IO_DEFAULT_OFFER_LINE() { return IO_DEFAULT_OFFER_LINE; },
+    get NIGHT_POST_DOOR_LABELS() { return NIGHT_POST_DOOR_LABELS; },
+    get advanceToActTwoOpening() { return advanceToActTwoOpening; },
+    get aftersignDeliveryCompleteLine() { return aftersignDeliveryCompleteLine; },
+    get aftersignRouteOutcomeLine() { return aftersignRouteOutcomeLine; },
+    get applyIoRecognitionFeelCueVars() { return applyIoRecognitionFeelCueVars; },
+    get beginEpisodeTwo() { return beginEpisodeTwo; },
+    get breakMode() { return breakMode; },
+    get buildIoContinueBeats() { return buildIoContinueBeats; },
+    get choose() { return choose; },
+    get document() { return document; },
+    get feelCueEqual() { return feelCueEqual; },
+    get findAftersignNpcMemoryRecallLine() { return findAftersignNpcMemoryRecallLine; },
+    get firstPacketSealedForIoFinal() { return firstPacketSealedForIoFinal; },
+    get hasLiveMaudChoices() { return hasLiveMaudChoices; },
+    get ioMemoryResponseLinesFor() { return ioMemoryResponseLinesFor; },
+    get ioReturningBootBeat() { return ioReturningBootBeat; },
+    get ioReturningBootLine() { return ioReturningBootLine; },
+    get ioSecondPacketResponseLine() { return ioSecondPacketResponseLine; },
+    get isFirstDoorStep() { return isFirstDoorStep; },
+    get latestOrraRecognitionMemory() { return latestOrraRecognitionMemory; },
+    get line() { return line; },
+    get markStateDirty() { return markStateDirty; },
+    get maudEndingCardIsCurrent() { return maudEndingCardIsCurrent; },
+    get offeredJobsMemoryFromIoMemory() { return offeredJobsMemoryFromIoMemory; },
+    get orraEndingCardIsCurrent() { return orraEndingCardIsCurrent; },
+    get persistAuthoritative() { return persistAuthoritative; },
+    get playRecognitionFeedback() { return playRecognitionFeedback; },
+    get prefersReducedMotion() { return prefersReducedMotion; },
+    get publishEpisodeOneEndingToWindowGame() { return publishEpisodeOneEndingToWindowGame; },
+    get publishState() { return publishState; },
+    get renderEpisodeOneEnding() { return renderEpisodeOneEnding; },
+    get renderEpisodeTwoActOneOrchestration() { return renderEpisodeTwoActOneOrchestration; },
+    get renderMaudBellArchive() { return renderMaudBellArchive; },
+    get renderSaintOrraEndingRecall() { return renderSaintOrraEndingRecall; },
+    get renderText() { return renderText; },
+    get resetSliceSave() { return resetSliceSave; },
+    get resolveEpisodeOneEnding() { return resolveEpisodeOneEnding; },
+    get resolveEpisodeTwoActOneOrchestration() { return resolveEpisodeTwoActOneOrchestration; },
+    get resolveIoDialogue() { return resolveIoDialogue; },
+    get resolveIoFinalDialogue() { return resolveIoFinalDialogue; },
+    get resolveIoRoundOfferLine() { return resolveIoRoundOfferLine; },
+    get runNightPostBeat() { return runNightPostBeat; },
+    get scrollDialogueToNewestSection() { return scrollDialogueToNewestSection; },
+    get selectDialogueBranch() { return selectDialogueBranch; },
+    get selectIoJobOffers() { return selectIoJobOffers; },
+    get selectIoRecognitionDialogue() { return selectIoRecognitionDialogue; },
+    get servedIoDialogue() { return servedIoDialogue; },
+    get state() { return state; },
+    get window() { return window; },
+});
+const lineForBeat = () => lineOrchestrator.lineForBeat();
+const syncIoLine = () => lineOrchestrator.syncIoLine();
 
 // Apply an authored per-tier feel cue (or clear it) as CSS custom
 // properties on documentElement.  These `--io-recognition-*` vars are
@@ -2348,104 +2182,6 @@ const feelCueEqual = (a, b) => {
     && a.lineRevealDurationMs === b.lineRevealDurationMs
     && a.easing === b.easing
   );
-};
-
-const syncIoLine = () => {
-  // At the recognition beat, line / memoryRefs / feelCue are all
-  // minted from the SAME snippet the dialogue module selected — one
-  // source of truth per tier. Deep-recall (both delivery-outcome AND
-  // route-attention remembered) carries two refs; returning carries
-  // one; first-meeting carries zero. Only at this beat does a feelCue
-  // exist; off-beat it's null and the CSS envelope zeroes out.
-  let nextMemoryRefs = [];
-  let nextFeelCue = null;
-  let nextLine;
-  if (state.story.maudBellArchiveEndingId) {
-    // PR #2660 F1: Maud's choice is made (and saved) ON the
-    // io-return-recognition beat, so a restored slot never reaches the
-    // `else` branch below. Check the durable Act II result first so a
-    // fresh context renders the saved card instead of the recognition
-    // line + Maud's choice controls.
-    nextLine = lineForBeat();
-  } else if (state.scene.beat === "io-return-recognition") {
-    const rememberedSealed = state.packet.sealed;
-    const speakAsSealed = breakMode === "wrong-io-line" ? !rememberedSealed : rememberedSealed;
-    // The reset marker is persisted with the replay. Keep the first replay
-    // recognition cold across a reload until the player deliberately answers Io.
-    const freshStartRecognition = state.story.freshStartRecognition === true;
-    const selected = selectIoRecognitionDialogue({
-      playerId: state.player.id,
-      packetSealed: !freshStartRecognition && state.story.firstPacketInteracted === true
-        ? speakAsSealed
-        : null,
-      memory: !freshStartRecognition && state.story.firstPacketInteracted === true
-        ? state.npcs.io.memory
-        : [],
-    });
-    // Red-tag return keeps its OWN recognition line — do NOT append the
-    // red-tag suffix to `selected.line`, because `selected.line` is a
-    // sealed/opened BLUE-ROUTE snippet from `RETURNING_LINES` /
-    // `DEEP_RECALL_LINES` (ioRecognitionDialogue.ts) and leaks "blue
-    // seal" / "blue route" / "broken seal" into `#line` on round-two.
-    // That's the exact bite reviewer AI007 flagged on PR #2205 iter-3:
-    // #line read `"I remember you: blue seal, unbroken… Red tag
-    // delivered to Saint Orra."` on the red-tag return beat.
-    //
-    // Single-source with `lineForBeat()`'s `io-return-recognition`
-    // red-tag branch above — both writers emit the SAME string, so
-    // whichever one lands on `#line` first (via `renderText()` reading
-    // `lineForBeat()` directly, or via the `state.npcs.io.lastLine`
-    // path syncIoLine feeds into) the beat reads identically. This
-    // closes the AI008 two-writers-one-assertion race.
-    nextLine = state.delivery.id === "red-tag" && state.player.redTagAccepted === true
-      ? servedIoDialogue.redTagReturnAcknowledgement(state.player.selectedJobOfferId)
-      : selected.line;
-    // #3447: the last-seen greeting variation renders in its own sibling
-    // (`#ioReturnGreetingLine`, see renderText) so `#line` keeps the
-    // packet-outcome acknowledgment verbatim as the primary fact.
-    nextMemoryRefs = [...selected.memoryRefs];
-    nextFeelCue = { ...selected.feelCue };
-    // Return-tone feel — REAL call site (PR #1205 re-review). The
-    // `applyReturnToneFeel` window seam defined below is now
-    // ACTUALLY INVOKED every time the render path hits the
-    // recognition beat, not just re-exported for the harness. The
-    // posture is a pure projection of durable state already known
-    // at this point:
-    //   • !sealed              → "evasive" (curiosity got the packet
-    //                            opened — a return that ducks the
-    //                            question)
-    //   • sealed + listened    → "kind"    (delivered clean AND
-    //                            acknowledged the route — soft press)
-    //   • sealed + skipped     → "blunt"   (clean handoff, no
-    //                            acknowledgement — defiant press)
-    // Same three-value axis as `AftersignReturnReason` (see
-    // ioVoiceContract.ts + returnToneChoiceFeel.ts), so voice and
-    // feel share one token. Firing the same `window.__game`
-    // property the harness / e2e drive means the shipped page and
-    // the tests can't disagree about what "kind" means on the DOM
-    // surface — the seam is proved runnable, not just defined.
-    // PR #3395: the return-tone feel is owned by the route-button render
-    // (see `syncReturnToneSurfaces`), which stamps only the visible button
-    // for the player's committed reason and clears every other shared
-    // button, so a relabelled control never keeps it.
-  } else {
-    nextLine = lineForBeat();
-  }
-  if (
-    state.npcs.io.lastLine !== nextLine
-    || state.npcs.io.lastLineMemoryRefs.length !== nextMemoryRefs.length
-    || state.npcs.io.lastLineMemoryRefs.some((ref, index) => ref !== nextMemoryRefs[index])
-    || !feelCueEqual(state.interaction.recognitionSnippetFeelCue, nextFeelCue)
-  ) {
-    state.npcs.io.lastLine = nextLine;
-    state.npcs.io.lastLineMemoryRefs = nextMemoryRefs;
-    state.interaction.recognitionSnippetFeelCue = nextFeelCue;
-    applyIoRecognitionFeelCueVars(nextFeelCue);
-    if (nextFeelCue) {
-      playRecognitionFeedback(line, { reducedMotion: prefersReducedMotion() });
-    }
-    markStateDirty();
-  }
 };
 
 const syncPacketIntent = (snapshot = packetIntent.snapshot()) => {

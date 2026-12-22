@@ -39,6 +39,10 @@ const servedRendererSource = readFileSync(
   resolve(here, "../../../../aftersign/main.js"),
   "utf8",
 );
+const lineOrchestratorSource = readFileSync(
+  resolve(here, "../../../../aftersign/orchestrators/dialogue/line-orchestrator.js"),
+  "utf8",
+);
 // #2783: Io's non-terminal beat routing (incl. packet-delivered) moved
 // out of main.js into this resolver; main.js injects the copy lookups.
 const ioDialogueResolverSource = readFileSync(
@@ -124,10 +128,18 @@ describe("served delivery-complete wiring in aftersign/main.js", () => {
     expect(servedRendererSource).toContain(
       'import { resolveIoDialogue } from "./src/ioDialogueResolver.js";',
     );
+    // #3569: this pin spans the composition root and extracted line branch.
+    // It fails if the live frozen-copy binding or packet-delivered arguments
+    // are dropped, renamed, or no longer wired together.
     expect(servedRendererSource).toContain(
-      "deliveryCompleteLine: aftersignDeliveryCompleteLine,",
+      "get aftersignDeliveryCompleteLine() { return aftersignDeliveryCompleteLine; }",
     );
-    expect(servedRendererSource).toContain("deliveryId: state.delivery.id,");
+    expect(servedRendererSource).toContain("const syncIoLine = () => lineOrchestrator.syncIoLine();");
+    expect(lineOrchestratorSource).toContain(
+      "deliveryCompleteLine: deps.aftersignDeliveryCompleteLine,",
+    );
+    expect(lineOrchestratorSource).toContain("deliveryId: deps.state.delivery.id,");
+    expect(lineOrchestratorSource).toContain("const syncIoLine = () => {");
     expect(ioDialogueResolverSource).toContain(
       "return deliveryCompleteLine(deliveryId);",
     );
