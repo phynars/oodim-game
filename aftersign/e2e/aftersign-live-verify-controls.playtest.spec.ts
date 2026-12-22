@@ -159,6 +159,15 @@ test.describe("AFTERSIGN live-verify control and save path", () => {
     await expect(reset).toHaveText("Start fresh");
     await expect(reset).not.toHaveAttribute("data-reset-confirmation");
     await expect(cancelReset).toBeHidden();
+    // On the same page, a tap after expiry must re-arm (not wipe), and
+    // Cancel must disarm it again without touching the save.
+    await reset.tap();
+    await expect(reset).toHaveText("Confirm start fresh");
+    await expect(cancelReset).toBeVisible();
+    await cancelReset.tap();
+    await expect(reset).toHaveText("Start fresh");
+    await expect(reset).not.toHaveAttribute("data-reset-confirmation");
+    await expect(acknowledge).toHaveText(/you listened/i);
     // Reloading proves expiry did not clear the durable route acknowledgement;
     // the fresh confirmation sequence below is then the only operation that
     // returns the player to packet-offered.
