@@ -495,6 +495,10 @@ export const createSavePersistenceOrchestrator = (deps) => {
     };
     deps.state.packet = { delivered: false, route: null, sealed: true, deliveredAt: null };
     deps.state.delivery = { id: "blue-packet", outcome: "unknown" };
+    // #3605: the third-NPC red-tag delivery flag is module state, not part of
+    // `state`. Start fresh must clear it too, or a replayed run's board pick
+    // reads the prior run's delivered red tag and swaps the accepted one.
+    deps.aftersignVerticalSlice = deps.createAftersignVerticalSliceState();
     // The packet button is an imperative visible projection, so restore its
     // blue-packet identity alongside the fresh state instead of letting the
     // previous red-tag DOM label survive the reset.
