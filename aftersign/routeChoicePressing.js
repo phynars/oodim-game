@@ -28,25 +28,17 @@
 // CSS values drift. This module reads the computed values and only
 // carries defensive fallbacks.
 
-const FALLBACK_HOLD_MS = 96;
+import { attachPressEnvelope } from "./pressEnvelope.js";
+
 const FALLBACK_SCALE = 0.972;
 const FALLBACK_LIFT_PX = 1;
 const ROUTE_CHOICE_BUTTON_SELECTOR =
   "#routeChoice button#acknowledgeRouteButton, #routeChoice button#skipRouteButton";
-const attachedButtons = new WeakSet();
 
 function resolvePositiveNumber(button, propertyName, fallback) {
   const raw = getComputedStyle(button).getPropertyValue(propertyName).trim();
   const value = Number.parseFloat(raw);
   return Number.isFinite(value) && value > 0 ? value : fallback;
-}
-
-function resolveHoldMs(button) {
-  return resolvePositiveNumber(
-    button,
-    "--aftersign-route-choice-press-hold-ms",
-    FALLBACK_HOLD_MS,
-  );
 }
 
 function prefersReducedMotion() {
@@ -75,43 +67,20 @@ function stampPressedTransform(button) {
   button.style.transform = `translateY(${liftPx}px) scale(${scale})`;
 }
 
-function armPressing(button) {
-  // Guard: don't re-arm inside an existing hold — the outstanding
-  // setTimeout will still restore at its original deadline, so a
-  // second pointerdown mid-hold would either double-stack the marker
-  // or race the restore. Single press-per-hold is the intended shape.
-  if (button.getAttribute("data-aftersign-route-choice-press") === "pressing") {
-    return;
-  }
-
-  const holdMs = resolveHoldMs(button);
-  button.setAttribute("data-aftersign-route-choice-press", "pressing");
-  stampPressedTransform(button);
-
-  window.setTimeout(() => {
-    // Only clear if we're still the ones holding the marker. A future
-    // handler that stamps a different value inside the hold window
-    // should not be clobbered on restore.
-    if (
-      button.getAttribute("data-aftersign-route-choice-press") === "pressing"
-    ) {
-      button.removeAttribute("data-aftersign-route-choice-press");
-    }
-    // Hand the release back to the authored CSS transition. This must
-    // happen after marker removal so the return path eases from the
-    // actual pressed geometry rather than snapping to identity.
-    button.style.transform = "";
-  }, holdMs);
-}
-
 /** Attach the canonical route-choice press marker to one button. */
 export function attachRouteChoicePressing(button) {
-  if (!(button instanceof HTMLButtonElement) || attachedButtons.has(button)) {
-    return;
-  }
-  attachedButtons.add(button);
-  button.addEventListener("pointerdown", () => armPressing(button), {
-    passive: true,
+  attachPressEnvelope(button, {
+    attribute: "data-aftersign-route-choice-press",
+    holdProperty: "--aftersign-route-choice-press-hold-ms",
+    onPressed: stampPressedTransform,
+    onCleanup: (target) => {
+      // Do not clobber a future state stamped during this hold.
+      if (target.getAttribute("data-aftersign-route-choice-press") === "pressing") {
+        target.removeAttribute("data-aftersign-route-choice-press");
+      }
+      // Hand release back to the authored CSS transition.
+      target.style.transform = "";
+    },
   });
 }
 
