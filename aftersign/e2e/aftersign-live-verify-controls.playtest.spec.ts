@@ -146,15 +146,26 @@ test.describe("AFTERSIGN live-verify control and save path", () => {
     await expect(reset).toHaveText("Confirm start fresh");
     const cancelReset = page.locator("#cancelResetButton");
     await expect(cancelReset).toBeVisible();
-    // allowed: proves the old 10s confirmation expiry is gone — there is no state change to wait for.
+    // A stale armed control must disarm before a later ordinary tap can
+    // wipe the durable slice. This fails on main, where no expiry timer
+    // is scheduled and the old armed label remains after 10 seconds.
     await page.waitForTimeout(10_500);
-    await expect(reset).toHaveText("Confirm start fresh");
-    await cancelReset.tap();
     await expect(reset).toHaveText("Start fresh");
+    await expect(reset).not.toHaveAttribute("data-reset-confirmation");
     await expect(cancelReset).toBeHidden();
+    // Reloading proves expiry did not clear the durable route acknowledgement;
+    // the fresh confirmation sequence below is then the only operation that
+    // returns the player to packet-offered.
+    await page.reload();
+    await expect(acknowledge).toHaveText(/you listened/i);
+    await expect(reset).toHaveText("Start fresh");
     await reset.tap();
     await expect(reset).toHaveText("Confirm start fresh");
     await reset.tap();
+    await expect(
+      page.locator('[data-beat-id="packet-offered"]'),
+      "a second tap in the new confirmation window must reset the slice",
+    ).toBeVisible({ timeout: WAIT_MS });
     await expect(
       page.locator('[data-beat-id="packet-offered"]'),
       "Start fresh must be tappable — slice-save-controls row needs pointer-events: auto",

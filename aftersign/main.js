@@ -4012,6 +4012,7 @@ attachVigilChoiceController({
 });
 movementOrchestrator.attachKeyboardInput(window);
 presentationOrchestrator.wireSoundButton();
+const RESET_CONFIRMATION_TIMEOUT_MS = 10_000;
 let resetConfirmationPending = false;
 let resetConfirmationTimeout = null;
 const clearResetConfirmation = () => {
@@ -4030,6 +4031,10 @@ resetButton.addEventListener("click", () => {
     resetButton.textContent = "Confirm start fresh";
     resetButton.setAttribute("data-reset-confirmation", "pending");
     cancelResetButton.hidden = false;
+    resetConfirmationTimeout = window.setTimeout(
+      clearResetConfirmation,
+      RESET_CONFIRMATION_TIMEOUT_MS,
+    );
     return;
   }
   clearResetConfirmation();
