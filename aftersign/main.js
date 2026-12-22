@@ -12,10 +12,11 @@ import { createKioskScene } from "./src/kioskScene.js";
 import { createSceneOrchestrator } from "./orchestrators/scene-orchestrator.js";
 import { createJobOrchestrator } from "./orchestrators/job-orchestrator.js";
 import { createPublishOrchestrator } from "./orchestrators/publish-orchestrator.js";
-import { createPacketOrchestrator } from "./orchestrators/packet-orchestrator.js";
+import { createPacketOrchestrator, createPacketRuntimeOrchestrator } from "./orchestrators/packet-orchestrator.js";
 import { createMovementOrchestrator } from "./orchestrators/movement-orchestrator.js";
 import { createPresentationOrchestrator } from "./orchestrators/presentation-orchestrator.js";
 import { createDialogueScrollOrchestrator } from "./orchestrators/dialogue-scroll-orchestrator.js";
+import { createLineOrchestrator } from "./orchestrators/dialogue/line-orchestrator.js";
 import { createEpisodeOrchestrator } from "./orchestrators/episode-orchestrator.js";
 import { createChoiceOrchestrator } from "./orchestrators/choice-orchestrator.js";
 import { resolveIoDialogue } from "./src/ioDialogueResolver.js";
@@ -724,7 +725,10 @@ import {
   lastSeenBucketForDate,
   selectIoReturnGreeting,
 } from "./src/ioReturnGreeting.js";
-import { createPersistenceOrchestrator } from "./orchestrators/persistence-orchestrator.js";
+import {
+  createPersistenceOrchestrator,
+  createSavePersistenceOrchestrator,
+} from "./orchestrators/persistence-orchestrator.js";
 import { attachRuntimeInputAdapters } from "./src/runtime/inputAdapters.js";
 import { attachVigilChoiceController } from "./src/vigilChoiceController.js";
 import { readPlayerMemory, selectBootIoMemory, writePlayerMemory } from "./src/runtime/playerMemory.js";
@@ -1988,228 +1992,6 @@ const NIGHT_POST_DOOR_LABELS = {
   "hang-new-sign": "Hang a new sign",
 };
 
-const lineForBeat = () => {
-  const episodeTwoActOne = resolveEpisodeTwoActOneOrchestration({
-    beat: state.scene.beat,
-    story: state.story,
-    delivery: state.delivery,
-  });
-  const dialogueBranch = selectDialogueBranch({
-    episodeTwoActOne,
-    story: state.story,
-  });
-  // #3032 — Act II beat gate runs BEFORE the episodeTwoActOneEnded gate so a
-  // reload that restores an Act II beat renders the opening, not the Act I
-  // ending card (which still has `episodeTwoActOneEnded === true` beneath it).
-  if (dialogueBranch.kind === "act-two-opening") {
-    if (typeof document !== "undefined") {
-      renderEpisodeTwoActOneOrchestration({
-        doc: document,
-        ending: episodeTwoActOne.ending,
-        actTwoOpening: episodeTwoActOne.actTwoOpening,
-        onUnaddressedChildAnswer: async (answerId) => {
-          if (state.story.unaddressedChildAnswer) return;
-          state.story.unaddressedChildAnswer = answerId;
-          markStateDirty();
-          const persisted = await persistAuthoritative({ dirty: true });
-          if (!persisted && state.story.unaddressedChildAnswer === answerId) {
-            state.story.unaddressedChildAnswer = null;
-            markStateDirty();
-          }
-          renderText();
-          publishState();
-        },
-        onReplayActTwo: async () => {
-          state.story.unaddressedChildAnswer = null;
-          state.story.episodeTwoActTwoContinued = false;
-          state.story.episodeTwoFirstDoorStep = null;
-          markStateDirty();
-          await persistAuthoritative({ dirty: true });
-          renderText();
-          publishState();
-        },
-        // #3587 — step through the first door, then choose what to do with
-        // the letter there. Each step is saved authoritatively and rolled
-        // back if the save rejects, so the control stays retryable.
-        onFirstDoorStep: async (step) => {
-          if (!isFirstDoorStep(step)) return;
-          const previous = state.story.episodeTwoFirstDoorStep ?? null;
-          if (step === "through" ? previous !== null : previous !== "through") return;
-          state.story.episodeTwoFirstDoorStep = step;
-          markStateDirty();
-          const persisted = await persistAuthoritative({ dirty: true });
-          if (!persisted && state.story.episodeTwoFirstDoorStep === step) {
-            state.story.episodeTwoFirstDoorStep = previous;
-            markStateDirty();
-          }
-          renderText();
-          publishState();
-        },
-        onContinueBeyondActTwo: async () => {
-          if (state.story.episodeTwoActTwoContinued) return;
-          state.story.episodeTwoActTwoContinued = true;
-          markStateDirty();
-          const persisted = await persistAuthoritative({ dirty: true });
-          if (!persisted && state.story.episodeTwoActTwoContinued) {
-            state.story.episodeTwoActTwoContinued = false;
-            markStateDirty();
-          }
-          renderText();
-          publishState();
-        },
-      });
-      scrollDialogueToNewestSection(document.getElementById("episodeOneEnding"));
-    }
-    state.npcs.io.lastLine = "";
-    return "";
-  }
-  if (dialogueBranch.kind === "act-one-ending") {
-    if (typeof document !== "undefined") {
-      renderEpisodeTwoActOneOrchestration({
-        doc: document,
-        ending: episodeTwoActOne.ending,
-        onContinueToActTwo: () => {
-          advanceToActTwoOpening();
-        },
-      });
-      scrollDialogueToNewestSection(document.getElementById("episodeOneEnding"));
-    }
-    state.npcs.io.lastLine = "";
-    return "";
-  }
-  const nightPostLine = runNightPostBeat({
-    document: typeof document !== "undefined" ? document : undefined,
-    state,
-    renderNightPost,
-    nightPostDoorLabels: NIGHT_POST_DOOR_LABELS,
-    job: episodeTwoActOne.job,
-    markStateDirty,
-    persistAuthoritative,
-    renderText,
-    publishState,
-    scrollDialogueToNewestSection,
-  });
-  if (nightPostLine !== null) return nightPostLine;
-  if (state.player.orraPaybackAction === "leave-name-with-orra") {
-    const resolvedEnding = resolveEpisodeOneEnding({
-      packetSealed: firstPacketSealedForIoFinal() ?? state.packet.sealed,
-      redTagCarried: state.player.redTagAccepted === true,
-      vigilAction: latestOrraRecognitionMemory(state.npcs.orra.memory)?.action,
-    });
-    if (typeof document !== "undefined" && !orraEndingCardIsCurrent(document)) {
-      // PR #3467 F1: `reset` is the snapshot-restore harness fn; as a click
-      // handler it receives a MouseEvent and takes the restore path, so
-      // Replay must call resetSliceSave() directly. #3491: Replay keeps the
-      // player's music choice.
-      document.getElementById("saintOrraReturnNeed")?.remove();
-      renderEpisodeOneEnding(document, resolvedEnding, {
-        onReplayEpisodeOne: () => resetSliceSave({ keepMusic: true }),
-        terminal: {
-          title: "End of Episode 1",
-          line: "The Bell Archive path is closed on this run. Replay Episode 1 to carry the name there.",
-        },
-      });
-      scrollDialogueToNewestSection(document.getElementById("episodeOneEnding"));
-    }
-    publishEpisodeOneEndingToWindowGame(typeof window !== "undefined" ? window : undefined, resolvedEnding);
-    state.npcs.io.lastLine = "";
-    return "";
-  }
-  // Ending cards remain DOM-owned composition concerns.
-  if (dialogueBranch.kind === "maud-ending") {
-    if (
-      typeof document !== "undefined"
-      && !hasLiveMaudChoices(document)
-      && !maudEndingCardIsCurrent(document)
-    ) {
-      renderMaudBellArchive(document, {
-        storedName: state.player.name,
-        endingId: state.story.maudBellArchiveEndingId,
-        endingName: state.story.maudBellArchiveName,
-        doorOpen: state.story.maudBellArchiveDoorOpen === true,
-        doorChoice: state.story.doorChoice,
-        ioFinalDialogue: resolveIoFinalDialogue({
-          packetSealed: firstPacketSealedForIoFinal(),
-          doorChoice: state.story.doorChoice,
-          bellArchiveName: state.story.maudBellArchiveName,
-          bellArchiveEndingId: state.story.maudBellArchiveEndingId,
-        }),
-        onOpenDoor: () => { void choose("open-unlit-door"); },
-        onChooseDoor: (choiceId) => { void choose(choiceId); },
-        onBeginEpisodeTwo: state.story.doorChoice ? beginEpisodeTwo : undefined,
-      });
-    }
-    state.npcs.io.lastLine = "";
-    return "";
-  }
-  if (dialogueBranch.kind === "episode-one-ending") {
-    // The ending names the blue packet: read its recorded seal, not the
-    // live packet (accepting the red tag resets that to sealed).
-    const resolvedEnding = resolveEpisodeOneEnding({
-      packetSealed: firstPacketSealedForIoFinal() ?? state.packet.sealed,
-      redTagCarried: state.player.redTagAccepted === true,
-      vigilAction: latestOrraRecognitionMemory(state.npcs.orra.memory)?.action,
-    });
-    if (typeof document !== "undefined" && !hasLiveMaudChoices(document)) {
-      renderEpisodeOneEnding(document, resolvedEnding);
-      // The ending is appended beneath the completed Act I dialogue. Pin its
-      // bottom into the bounded HUD panel so phone players can read the whole
-      // card without manually swiping.
-      scrollDialogueToNewestSection(document.getElementById("episodeOneEnding"));
-      renderSaintOrraEndingRecall();
-    }
-    publishEpisodeOneEndingToWindowGame(typeof window !== "undefined" ? window : undefined, resolvedEnding);
-    state.npcs.io.lastLine = "";
-    return "";
-  }
-  return resolveIoDialogue({
-    beat: state.scene.beat,
-    packet: state.packet,
-    player: state.player,
-    npcs: state.npcs,
-    deliveryId: state.delivery.id,
-    redTagAccepted: state.player.redTagAccepted === true,
-    firstPacketInteracted: state.story.firstPacketInteracted === true,
-    returningBootLine: ioReturningBootLine,
-    returningBootBeat: ioReturningBootBeat,
-    secondPacketResponseLine: ioSecondPacketResponseLine,
-    breakMode,
-    defaultOfferLine: IO_DEFAULT_OFFER_LINE,
-    // #3513: the red tag is a new job. A route run on the blue packet
-    // must not be narrated as the red tag's route; with no route tapped on
-    // this job, fall back to the red tag's own delivery-complete line.
-    routeOutcomeLine: (routeRisk, lastAction) =>
-      state.delivery.id === "red-tag"
-      && state.player.routeRiskDeliveryId !== "red-tag"
-        ? null
-        : aftersignRouteOutcomeLine(routeRisk, lastAction, state.delivery.id),
-    deliveryCompleteLine: aftersignDeliveryCompleteLine,
-    continueBeats: buildIoContinueBeats,
-    memoryResponseLines: ioMemoryResponseLinesFor,
-    memoryRecallLine: (remembers) => findAftersignNpcMemoryRecallLine({ npcId: "io", remembers })?.line ?? null,
-    nextJobPrompt: servedIoDialogue.nextJobPrompt,
-    secondPacketAcknowledgement: servedIoDialogue.secondPacketAcknowledgement,
-    recognitionDialogue: selectIoRecognitionDialogue,
-    // A completed blue-seal decision is authoritative even if an older save
-    // lacks its Io-memory fact. Never fall back to the pre-decision offer
-    // reminder after that decision. "Decision made" = a delivery is on
-    // record, or the courier already answered Io at the return (the
-    // io-next-job → deliver-packet loop resets packet.delivered, but
-    // returnReason survives). A fresh slot has neither, so it keeps the
-    // default first offer.
-    offerLine: (memory, offers, returnReason) => resolveIoRoundOfferLine({
-      memory,
-      offers,
-      returnReason,
-      packetDelivered: state.packet.delivered,
-      packetSealed: state.packet.sealed,
-    }),
-    jobOffers: selectIoJobOffers,
-    offersMemory: offeredJobsMemoryFromIoMemory,
-    redTagReturnAcknowledgement: servedIoDialogue.redTagReturnAcknowledgement,
-  });
-};
-
 const memoryFacts = () => {
   const outcome = state.packet.sealed ? "sealed" : "opened";
   // A packet outcome is a record of a deliberate blue-packet choice. A fresh
@@ -2262,6 +2044,62 @@ const persistence = createPersistenceOrchestrator({
   onAuthoritativeSaveSuccess,
 });
 const { buildPersistPayload, persist, persistAuthoritative } = persistence;
+
+const lineOrchestrator = createLineOrchestrator({
+    get IO_DEFAULT_OFFER_LINE() { return IO_DEFAULT_OFFER_LINE; },
+    get NIGHT_POST_DOOR_LABELS() { return NIGHT_POST_DOOR_LABELS; },
+    get advanceToActTwoOpening() { return advanceToActTwoOpening; },
+    get aftersignDeliveryCompleteLine() { return aftersignDeliveryCompleteLine; },
+    get aftersignRouteOutcomeLine() { return aftersignRouteOutcomeLine; },
+    get applyIoRecognitionFeelCueVars() { return applyIoRecognitionFeelCueVars; },
+    get beginEpisodeTwo() { return beginEpisodeTwo; },
+    get breakMode() { return breakMode; },
+    get buildIoContinueBeats() { return buildIoContinueBeats; },
+    get choose() { return choose; },
+    get document() { return document; },
+    get feelCueEqual() { return feelCueEqual; },
+    get findAftersignNpcMemoryRecallLine() { return findAftersignNpcMemoryRecallLine; },
+    get firstPacketSealedForIoFinal() { return firstPacketSealedForIoFinal; },
+    get hasLiveMaudChoices() { return hasLiveMaudChoices; },
+    get ioMemoryResponseLinesFor() { return ioMemoryResponseLinesFor; },
+    get ioReturningBootBeat() { return ioReturningBootBeat; },
+    get ioReturningBootLine() { return ioReturningBootLine; },
+    get ioSecondPacketResponseLine() { return ioSecondPacketResponseLine; },
+    get isFirstDoorStep() { return isFirstDoorStep; },
+    get latestOrraRecognitionMemory() { return latestOrraRecognitionMemory; },
+    get line() { return line; },
+    get markStateDirty() { return markStateDirty; },
+    get maudEndingCardIsCurrent() { return maudEndingCardIsCurrent; },
+    get offeredJobsMemoryFromIoMemory() { return offeredJobsMemoryFromIoMemory; },
+    get orraEndingCardIsCurrent() { return orraEndingCardIsCurrent; },
+    get persistAuthoritative() { return persistAuthoritative; },
+    get playRecognitionFeedback() { return playRecognitionFeedback; },
+    get prefersReducedMotion() { return prefersReducedMotion; },
+    get publishEpisodeOneEndingToWindowGame() { return publishEpisodeOneEndingToWindowGame; },
+    get publishState() { return publishState; },
+    get renderEpisodeOneEnding() { return renderEpisodeOneEnding; },
+    get renderEpisodeTwoActOneOrchestration() { return renderEpisodeTwoActOneOrchestration; },
+    get renderMaudBellArchive() { return renderMaudBellArchive; },
+    get renderNightPost() { return renderNightPost; },
+    get renderSaintOrraEndingRecall() { return renderSaintOrraEndingRecall; },
+    get renderText() { return renderText; },
+    get resetSliceSave() { return resetSliceSave; },
+    get resolveEpisodeOneEnding() { return resolveEpisodeOneEnding; },
+    get resolveEpisodeTwoActOneOrchestration() { return resolveEpisodeTwoActOneOrchestration; },
+    get resolveIoDialogue() { return resolveIoDialogue; },
+    get resolveIoFinalDialogue() { return resolveIoFinalDialogue; },
+    get resolveIoRoundOfferLine() { return resolveIoRoundOfferLine; },
+    get runNightPostBeat() { return runNightPostBeat; },
+    get scrollDialogueToNewestSection() { return scrollDialogueToNewestSection; },
+    get selectDialogueBranch() { return selectDialogueBranch; },
+    get selectIoJobOffers() { return selectIoJobOffers; },
+    get selectIoRecognitionDialogue() { return selectIoRecognitionDialogue; },
+    get servedIoDialogue() { return servedIoDialogue; },
+    get state() { return state; },
+    get window() { return window; },
+});
+const lineForBeat = () => lineOrchestrator.lineForBeat();
+const syncIoLine = () => lineOrchestrator.syncIoLine();
 
 // Apply an authored per-tier feel cue (or clear it) as CSS custom
 // properties on documentElement.  These `--io-recognition-*` vars are
@@ -2345,104 +2183,6 @@ const feelCueEqual = (a, b) => {
     && a.lineRevealDurationMs === b.lineRevealDurationMs
     && a.easing === b.easing
   );
-};
-
-const syncIoLine = () => {
-  // At the recognition beat, line / memoryRefs / feelCue are all
-  // minted from the SAME snippet the dialogue module selected — one
-  // source of truth per tier. Deep-recall (both delivery-outcome AND
-  // route-attention remembered) carries two refs; returning carries
-  // one; first-meeting carries zero. Only at this beat does a feelCue
-  // exist; off-beat it's null and the CSS envelope zeroes out.
-  let nextMemoryRefs = [];
-  let nextFeelCue = null;
-  let nextLine;
-  if (state.story.maudBellArchiveEndingId) {
-    // PR #2660 F1: Maud's choice is made (and saved) ON the
-    // io-return-recognition beat, so a restored slot never reaches the
-    // `else` branch below. Check the durable Act II result first so a
-    // fresh context renders the saved card instead of the recognition
-    // line + Maud's choice controls.
-    nextLine = lineForBeat();
-  } else if (state.scene.beat === "io-return-recognition") {
-    const rememberedSealed = state.packet.sealed;
-    const speakAsSealed = breakMode === "wrong-io-line" ? !rememberedSealed : rememberedSealed;
-    // The reset marker is persisted with the replay. Keep the first replay
-    // recognition cold across a reload until the player deliberately answers Io.
-    const freshStartRecognition = state.story.freshStartRecognition === true;
-    const selected = selectIoRecognitionDialogue({
-      playerId: state.player.id,
-      packetSealed: !freshStartRecognition && state.story.firstPacketInteracted === true
-        ? speakAsSealed
-        : null,
-      memory: !freshStartRecognition && state.story.firstPacketInteracted === true
-        ? state.npcs.io.memory
-        : [],
-    });
-    // Red-tag return keeps its OWN recognition line — do NOT append the
-    // red-tag suffix to `selected.line`, because `selected.line` is a
-    // sealed/opened BLUE-ROUTE snippet from `RETURNING_LINES` /
-    // `DEEP_RECALL_LINES` (ioRecognitionDialogue.ts) and leaks "blue
-    // seal" / "blue route" / "broken seal" into `#line` on round-two.
-    // That's the exact bite reviewer AI007 flagged on PR #2205 iter-3:
-    // #line read `"I remember you: blue seal, unbroken… Red tag
-    // delivered to Saint Orra."` on the red-tag return beat.
-    //
-    // Single-source with `lineForBeat()`'s `io-return-recognition`
-    // red-tag branch above — both writers emit the SAME string, so
-    // whichever one lands on `#line` first (via `renderText()` reading
-    // `lineForBeat()` directly, or via the `state.npcs.io.lastLine`
-    // path syncIoLine feeds into) the beat reads identically. This
-    // closes the AI008 two-writers-one-assertion race.
-    nextLine = state.delivery.id === "red-tag" && state.player.redTagAccepted === true
-      ? servedIoDialogue.redTagReturnAcknowledgement(state.player.selectedJobOfferId)
-      : selected.line;
-    // #3447: the last-seen greeting variation renders in its own sibling
-    // (`#ioReturnGreetingLine`, see renderText) so `#line` keeps the
-    // packet-outcome acknowledgment verbatim as the primary fact.
-    nextMemoryRefs = [...selected.memoryRefs];
-    nextFeelCue = { ...selected.feelCue };
-    // Return-tone feel — REAL call site (PR #1205 re-review). The
-    // `applyReturnToneFeel` window seam defined below is now
-    // ACTUALLY INVOKED every time the render path hits the
-    // recognition beat, not just re-exported for the harness. The
-    // posture is a pure projection of durable state already known
-    // at this point:
-    //   • !sealed              → "evasive" (curiosity got the packet
-    //                            opened — a return that ducks the
-    //                            question)
-    //   • sealed + listened    → "kind"    (delivered clean AND
-    //                            acknowledged the route — soft press)
-    //   • sealed + skipped     → "blunt"   (clean handoff, no
-    //                            acknowledgement — defiant press)
-    // Same three-value axis as `AftersignReturnReason` (see
-    // ioVoiceContract.ts + returnToneChoiceFeel.ts), so voice and
-    // feel share one token. Firing the same `window.__game`
-    // property the harness / e2e drive means the shipped page and
-    // the tests can't disagree about what "kind" means on the DOM
-    // surface — the seam is proved runnable, not just defined.
-    // PR #3395: the return-tone feel is owned by the route-button render
-    // (see `syncReturnToneSurfaces`), which stamps only the visible button
-    // for the player's committed reason and clears every other shared
-    // button, so a relabelled control never keeps it.
-  } else {
-    nextLine = lineForBeat();
-  }
-  if (
-    state.npcs.io.lastLine !== nextLine
-    || state.npcs.io.lastLineMemoryRefs.length !== nextMemoryRefs.length
-    || state.npcs.io.lastLineMemoryRefs.some((ref, index) => ref !== nextMemoryRefs[index])
-    || !feelCueEqual(state.interaction.recognitionSnippetFeelCue, nextFeelCue)
-  ) {
-    state.npcs.io.lastLine = nextLine;
-    state.npcs.io.lastLineMemoryRefs = nextMemoryRefs;
-    state.interaction.recognitionSnippetFeelCue = nextFeelCue;
-    applyIoRecognitionFeelCueVars(nextFeelCue);
-    if (nextFeelCue) {
-      playRecognitionFeedback(line, { reducedMotion: prefersReducedMotion() });
-    }
-    markStateDirty();
-  }
 };
 
 const syncPacketIntent = (snapshot = packetIntent.snapshot()) => {
@@ -3263,323 +3003,85 @@ const setLoadFailureNotice = (failed) => {
   }
 };
 
-const forceSave = async () => {
-  if (breakMode === "local-only-save") {
-    // #2715: `persist()` owns the local storage write AND reports a
-    // caught storage error via a `false` return. On failure, preserve
-    // dirty state + surface a non-blocking notice so the player knows
-    // the next save will retry; on success, clear any stale notice.
-    const persisted = persist({ dirty: false });
-    if (!persisted) {
-      state.save.dirty = true;
-      setSaveFailureNotice(true);
-      markStateDirty();
-      renderText();
-      publishState();
-      return false;
-    }
-    setSaveFailureNotice(false);
-    state.save.authority = "local-fallback";
-    state.save.lastLoadProof = {
-      source: "local-fallback",
-      revision: state.save.revision,
-      playerId: state.player.id,
-    };
-    markStateDirty();
-    renderText();
-    publishState();
-    return true;
-  }
+// #3568: deps for the moved persistence handlers, read at call time so
+// bindings declared later in this file raise no TDZ error.
+const savePersistenceOrchestrator = createSavePersistenceOrchestrator({
+  get aftersignVerticalSlice() { return aftersignVerticalSlice; },
+  set aftersignVerticalSlice(value) { aftersignVerticalSlice = value; },
+  get applyIoRecognitionFeelCueVars() { return applyIoRecognitionFeelCueVars; },
+  get applyPacketButtonCopy() { return applyPacketButtonCopy; },
+  get armReturningSessionBootLine() { return armReturningSessionBootLine; },
+  get audioController() { return audioController; },
+  get bootstrapPlayerId() { return bootstrapPlayerId; },
+  get breakMode() { return breakMode; },
+  get camera() { return camera; },
+  get clearAuthoritativeSave() { return clearAuthoritativeSave; },
+  get clearRecognitionDomFeedback() { return clearRecognitionDomFeedback; },
+  get clearVisibleRouteSelections() { return clearVisibleRouteSelections; },
+  get clone() { return clone; },
+  get coerceLastSeenBucket() { return coerceLastSeenBucket; },
+  get coerceOrraRecognitionMemory() { return coerceOrraRecognitionMemory; },
+  get CONFIRM_FEEDBACK() { return CONFIRM_FEEDBACK; },
+  get createAftersignVerticalSliceState() { return createAftersignVerticalSliceState; },
+  get emptySave() { return emptySave; },
+  get FAILURE_FEEDBACK() { return FAILURE_FEEDBACK; },
+  get failureSting() { return failureSting; },
+  get framesDuringRecognitionBeat() { return framesDuringRecognitionBeat; },
+  set framesDuringRecognitionBeat(value) { framesDuringRecognitionBeat = value; },
+  get impactBurstParticles() { return impactBurstParticles; },
+  set impactBurstParticles(value) { impactBurstParticles = value; },
+  get IO_RETURN_TONE_OPTIONS() { return IO_RETURN_TONE_OPTIONS; },
+  get ioSecondPacketPointerChoiceId() { return ioSecondPacketPointerChoiceId; },
+  set ioSecondPacketPointerChoiceId(value) { ioSecondPacketPointerChoiceId = value; },
+  get ioSecondPacketResponseLine() { return ioSecondPacketResponseLine; },
+  set ioSecondPacketResponseLine(value) { ioSecondPacketResponseLine = value; },
+  get lastImpactBurstChirpAt() { return lastImpactBurstChirpAt; },
+  set lastImpactBurstChirpAt(value) { lastImpactBurstChirpAt = value; },
+  get line() { return line; },
+  get lineCopyForOrraLineId() { return lineCopyForOrraLineId; },
+  get markStateDirty() { return markStateDirty; },
+  get MEMORY_RECOGNITION_FEEDBACK() { return MEMORY_RECOGNITION_FEEDBACK; },
+  get memoryRecognitionBeatStartedAt() { return memoryRecognitionBeatStartedAt; },
+  set memoryRecognitionBeatStartedAt(value) { memoryRecognitionBeatStartedAt = value; },
+  get movementOrchestrator() { return movementOrchestrator; },
+  get ORRA_FIRST_CONTACT_LINE_ID() { return ORRA_FIRST_CONTACT_LINE_ID; },
+  get PACKET_OUTCOME() { return PACKET_OUTCOME; },
+  get packetButton() { return packetButton; },
+  get packetIntent() { return packetIntent; },
+  get packetOrchestrator() { return packetOrchestrator; },
+  get pendingRecognitionArm() { return pendingRecognitionArm; },
+  set pendingRecognitionArm(value) { pendingRecognitionArm = value; },
+  get persist() { return persist; },
+  get persistAuthoritative() { return persistAuthoritative; },
+  get presentationOrchestrator() { return presentationOrchestrator; },
+  get publishState() { return publishState; },
+  get readAuthoritativeSave() { return readAuthoritativeSave; },
+  get recognitionDomFeedback() { return recognitionDomFeedback; },
+  set recognitionDomFeedback(value) { recognitionDomFeedback = value; },
+  get recordAftersignThirdNpcRedTagDelivery() { return recordAftersignThirdNpcRedTagDelivery; },
+  get renderText() { return renderText; },
+  get resetButton() { return resetButton; },
+  get resetConfirmationPending() { return resetConfirmationPending; },
+  set resetConfirmationPending(value) { resetConfirmationPending = value; },
+  get resetPacketGestureLog() { return resetPacketGestureLog; },
+  get resetRecognitionAfterReload() { return resetRecognitionAfterReload; },
+  get resetSliceSave() { return resetSliceSave; },
+  get restoreFlagshipBeat() { return restoreFlagshipBeat; },
+  get selectIoReturnGreeting() { return selectIoReturnGreeting; },
+  get selectOrraRecognitionLine() { return selectOrraRecognitionLine; },
+  get setLoadFailureNotice() { return setLoadFailureNotice; },
+  get setSaveFailureNotice() { return setSaveFailureNotice; },
+  get slot() { return slot; },
+  get speaker() { return speaker; },
+  get state() { return state; },
+  get stateReadout() { return stateReadout; },
+  get storageKey() { return storageKey; },
+  get syncPacketIntent() { return syncPacketIntent; },
+});
 
-  const persisted = await persistAuthoritative({ dirty: false });
-  if (!persisted) {
-    state.save.dirty = true;
-    setSaveFailureNotice(true, { authoritative: true });
-    markStateDirty();
-    renderText();
-    publishState();
-    return false;
-  }
-  setSaveFailureNotice(false);
-  state.save.lastLoadProof = {
-    source: "server",
-    revision: state.save.revision,
-    playerId: state.player.id,
-  };
-  markStateDirty();
-  renderText();
-  publishState();
-  return true;
-};
+const forceSave = (...a) => savePersistenceOrchestrator.forceSave(...a);
 
-const reloadFromSave = async ({ clearLocalState = false } = {}) => {
-  // NOTE: intentionally do NOT cancel `deliveryRecognitionTimeout` here.
-  // Its callback is the sole publisher of `state.story.memoryBeat` (and
-  // the transition into `io-return-recognition`), and M2-E1 in
-  // `flagship-surface-contract.spec.ts` depends on that publish surviving
-  // an in-page reload. The #1918 tap-race is covered by the
-  // `RECOGNITION_SETTLE_MS` gate in the `choose-return-tone` branch of
-  // `choose()` above — `recognitionEnteredAt` is stamped in the same
-  // synchronous callback body that sets the beat, so a `pointerup` on
-  // a re-rendered return-tone control within one gesture is rejected
-  // by the settle window without needing to cancel the timer here.
-  const playerId = state.player.id;
-
-  if (clearLocalState) {
-    window.localStorage.removeItem(storageKey);
-  }
-
-  let authoritativeSave = null;
-  if (breakMode !== "local-only-save") {
-    try {
-      authoritativeSave = await readAuthoritativeSave({ slot, playerId });
-    } catch {
-      setLoadFailureNotice(true);
-      renderText();
-      publishState();
-      return;
-    }
-  }
-  setLoadFailureNotice(false);
-  const saved = authoritativeSave;
-
-  if (saved || clearLocalState || breakMode === "local-only-save") {
-    ioSecondPacketResponseLine = null;
-    ioSecondPacketPointerChoiceId = null;
-  }
-
-  if (!saved) {
-    // Two shapes reach this branch:
-    //   (a) cold-boot no-op: caller invoked forceReload() with no
-    //       args and there is nothing saved anywhere. The in-memory
-    //       state is already at boot defaults — do nothing, so we
-    //       stay byte-identical to the pre-#653 behavior and the
-    //       many specs that call forceReload() before any save
-    //       (io-phone-ready, io-recognition-*, memory-reference-
-    //       integrity, npc-memory-line-contract...) keep passing.
-    //   (b) explicit durability-wipe / local-only-save red probe:
-    //       caller passed { clearLocalState: true } OR the runtime
-    //       is in local-only-save break mode. HERE the caller is
-    //       asserting "the durable path should have recovered
-    //       something and did not" — we hard-reset the story/save
-    //       surface so the failing assertions in the harness are
-    //       genuine failures against a zeroed state, not stale
-    //       in-memory state left over from before the wipe.
-    if (!clearLocalState && breakMode !== "local-only-save") {
-      return;
-    }
-    state.story.currentNpcId = null;
-    state.story.memoryBeat = null;
-    state.scene.beat = "packet-offered";
-    // #736: clear the second-action flag too — otherwise a hard
-  // reset could inherit the prior slice's kiosk acknowledgement
-  // and mint a route-attention fact the new player never chose.
-  state.player.secondAction = null;
-  // Match resetSliceSave() shape (line ~1205) so the hard-reset
-    // branch is consistent: `sealed: true` is the boot default and
-    // `delivery.outcome: "unknown"` is what an unstarted slice
-    // reports. The prior draft preserved packet.sealed via spread
-    // while resetting delivery.outcome — Ivy flagged that as an
-    // inconsistency on #675.
-    state.packet = {
-      delivered: false,
-      route: null,
-      sealed: true,
-      deliveredAt: null,
-    };
-    state.delivery = { id: "blue-packet", outcome: "unknown" };
-    // Deliberately DO NOT pre-clear `state.npcs.io.memory` here.
-    // The saved-branch below (~2750) authoritatively re-hydrates it
-    // from `saved.memory` / `saved.npcs.io.memory`, and any code
-    // reached between this point and that assignment
-    // (`markStateDirty`, publishState mirrors, or a `renderText()`
-    // that touches `offeredJobsMemoryFromIoMemory`) must see the
-    // memory the seed carried — not `[]`. Soren pinned this at
-    // aftersign/main.js:2715 on the third PR #1642 review: an
-    // unconditional wipe here made two seeded slots hydrate
-    // identical (empty) offered-action sets at render time.
-    state.save = {
-      ...emptySave(),
-      authority: authoritativeSave ? "server" : "local-fallback",
-      lastLoadProof: {
-        source: null,
-        revision: null,
-        playerId,
-      },
-    };
-    // Hard reset: no delivered save survives, so no returning-session
-    // override may survive either.
-    armReturningSessionBootLine(false);
-    markStateDirty();
-    renderText();
-    publishState();
-    return;
-  }
-
-  state.player = {
-    ...state.player,
-    ...saved.player,
-    flags: {
-      ...state.player.flags,
-      ...(saved.player?.flags ?? {}),
-    },
-  };
-  // A restored mute silences interaction voices; publish it before any
-  // gesture creates the (lazy) audio controller.
-  state._runtime.audio.interactionMuted = state.player.musicMuted === true;
-  state.packet = { ...state.packet, ...saved.packet };
-  state.save.lastSeenBucket = coerceLastSeenBucket(saved.save?.lastSeenBucket);
-  state.npcs.io.returnGreeting = selectIoReturnGreeting(state.save.lastSeenBucket);
-  // #2267: restore `delivery.id` from the save instead of hardcoding
-  // "blue-packet". Before this fix, a reload between `ask-for-next-job`
-  // and the next deliver dropped the red-tag identity, so the packet
-  // button fell back to the idle blue copy and the second-symptom
-  // (post-red-tag-delivery reload) also reverted to round-1 copy.
-  // Fallback chain: (1) the saved id when present (new saves write it
-  // via `deliverySnapshotState`); (2) `secondPacketHandoffAccepted` as
-  // a legacy-save bridge — any save that recorded the handoff accept
-  // but predates the id write still restores to the red-tag identity;
-  // (3) "blue-packet" default for cold / round-1 saves.
-  const savedDeliveryId = typeof saved.delivery?.id === "string"
-    ? saved.delivery.id
-    : null;
-  const restoredDeliveryId = savedDeliveryId
-    ?? (state.player?.secondPacketHandoffAccepted ? "red-tag" : "blue-packet");
-  const hasInteractedWithFirstPacket = state.story.firstPacketInteracted === true;
-  state.delivery = {
-    id: restoredDeliveryId,
-    outcome: saved.delivery?.outcome || (state.packet.delivered && hasInteractedWithFirstPacket
-      ? (state.packet.sealed ? "sealed" : "opened")
-      : "unknown"),
-  };
-  // #3393 AC-4: restoring a red tag preserves the visible sealed action.
-  if (restoredDeliveryId === "red-tag" && packetButton) {
-    packetButton.textContent = "Keep the seal";
-    packetButton.dataset.packetJob = "red-tag";
-  }
-  // #2446 — restore the third-NPC red-tag-delivery flag from the save
-  // through the authored recorder, so a reload after a completed
-  // red-tag delivery re-arms the `#aftersignRedTagRecipientLine`
-  // render block with the acknowledgment line (not the default
-  // greeting). `saved.redTagDeliveredToThirdNpc` is an optional field
-  // written by `encodeAftersignDurableSave`.
-  aftersignVerticalSlice = saved.redTagDeliveredToThirdNpc === true
-    ? recordAftersignThirdNpcRedTagDelivery(createAftersignVerticalSliceState())
-    : createAftersignVerticalSliceState();
-  // Red-guard hook (#653): drop-memory deliberately loses Io's
-  // persisted memory on reload so the harness can prove it would
-  // catch a dropped-memory regression. No-op when breakMode is "".
-  state.npcs.io.memory = breakMode === "drop-memory"
-    ? []
-    : (Array.isArray(saved.memory) && saved.memory.length > 0
-        ? clone(saved.memory)
-        : Array.isArray(saved.npcs?.io?.memory)
-          ? clone(saved.npcs.io.memory)
-          : []);
-  // Red-guard hook (M-ORRA done-gate): deliberately drop Orra memory
-  // on restore so the harness can prove recognition-loss goes red.
-  state.npcs.orra.memory = breakMode === "orra-dropped"
-    ? []
-    : coerceOrraRecognitionMemory(saved.npcs?.orra?.memory);
-  // publishState no longer re-derives Orra's spoken surface per
-  // frame (see the comment above `syncIoLine` in publishState) —
-  // stamp lastLineId/lastLine at every load site so the surface
-  // is consistent by construction, not by frame-loop drift.
-  const orraLineFromSaved = selectOrraRecognitionLine(state.npcs.orra.memory);
-  state.npcs.orra.lastLineId = orraLineFromSaved.lineId;
-  state.npcs.orra.lastLine = lineCopyForOrraLineId(orraLineFromSaved.lineId);
-  state.npcs.orra.lastLineMemoryRefs = orraLineFromSaved.lineId === ORRA_FIRST_CONTACT_LINE_ID
-    ? []
-    : [orraLineFromSaved.lineId];
-  state.save = { ...emptySave(), ...saved.save, dirty: false };
-  state.save.authority = authoritativeSave ? "server" : "local-fallback";
-  state.save.lastLoadProof = {
-    source: authoritativeSave ? "server" : "local-fallback",
-    revision: state.save.revision,
-    playerId: state.player.id,
-  };
-  // A route-return screen is only valid after a delivery. A save made
-  // while the player is still choosing a route can otherwise carry the
-  // older `packet-delivered` beat while its packet remains undelivered;
-  // restoring that contradictory pair projects the later "I ran early"
-  // fork even though the player never chose it. The same guard runs at
-  // the cold-boot path (`page.reload()` lands there, not here) so both
-  // restore sites remap the one invalid persisted shape to
-  // `packet-choice` — see `restoreFlagshipBeat` in
-  // `./flagship-beat-migration.js`.
-  state.scene.beat = restoreFlagshipBeat({
-    savedBeat: saved.beat,
-    packetDelivered: state.packet.delivered,
-  });
-  // #2747: the delivered-but-pre-recognition-save promotion to
-  // `io-return-recognition` lives inside `restoreFlagshipBeat`, so this
-  // path and the cold-boot path stay on one guard.
-
-  // PR #1249 (Soren review) — READ the io-next-job durability stamp
-  // written by `buildIoNextJobDurabilityStamp` at save time. This is
-  // what makes `save.ioNextJob` load-bearing rather than a write-only
-  // ornament: if the stamp says the player parked at `io-next-job`
-  // for this same durable playerId, the restored beat snaps to
-  // `io-next-job` (superseding the canonicalFlagshipBeat fallback
-  // for legacy payloads whose `saved.beat` was migrated away from
-  // the current id), and `returnReason` is re-hydrated from the
-  // stamp when the restored `state.player.returnReason` is missing
-  // (older payloads, or a partial write). Guarded by playerId
-  // equality so a stamp from a different slot / migrated identity
-  // can never leak into this restore.
-  const ioNextJobStamp = saved.save && typeof saved.save === "object"
-    ? saved.save.ioNextJob
-    : null;
-  if (
-    ioNextJobStamp
-    && ioNextJobStamp.parked === true
-    && ioNextJobStamp.beat === "io-next-job"
-    && ioNextJobStamp.playerId === state.player.id
-  ) {
-    state.scene.beat = "io-next-job";
-    if (
-      !state.player.returnReason
-      && typeof ioNextJobStamp.returnReason === "string"
-      && IO_RETURN_TONE_OPTIONS.some((o) => o.id === ioNextJobStamp.returnReason)
-    ) {
-      state.player.returnReason = ioNextJobStamp.returnReason;
-    }
-  }
-
-  // In-page reload of a delivered save must recognize the returning
-  // player exactly like a real page reload does — re-arm the #957
-  // boot override from the restored memory + beat.
-  armReturningSessionBootLine(Boolean(state.packet.delivered));
-
-  // Reset recognition activity synchronously after restore, in the same
-  // tick the reload returns (no RAF race for the flagship reset spec).
-  // `state.interaction.recognitionFeedback` is deliberately LEFT ALONE: it
-  // is amplitude CONFIG for the NEXT beat, not beat activity. Zeroing it
-  // kills the returning-session camera feel (io-recognition-return-visual-
-  // feel floor); re-arming it to the authored values breaks the measured-
-  // vs-canned gate in io-recognition-memory-beat-contract, which zeroes it
-  // and then forceReloads. Preserving it satisfies both.
-  const recognitionReset = resetRecognitionAfterReload({
-    clearDomFeedback: () => clearRecognitionDomFeedback({
-      lineNode: line,
-      speakerNode: speaker,
-      stateReadoutNode: stateReadout,
-    }),
-    clearFeelCueVars: () => applyIoRecognitionFeelCueVars(null),
-  });
-  memoryRecognitionBeatStartedAt = recognitionReset.memoryRecognitionBeatStartedAt;
-  pendingRecognitionArm = recognitionReset.pendingRecognitionArm;
-  lastImpactBurstChirpAt = recognitionReset.lastImpactBurstChirpAt;
-  impactBurstParticles = recognitionReset.impactBurstParticles;
-  framesDuringRecognitionBeat = recognitionReset.framesDuringRecognitionBeat;
-  recognitionDomFeedback = recognitionReset.recognitionDomFeedback;
-  state.interaction.recognitionBeatReport = recognitionReset.recognitionBeatReport;
-  state.interaction.recognitionSnippetFeelCue = recognitionReset.recognitionSnippetFeelCue;
-
-  markStateDirty();
-  renderText();
-  publishState();
-};
+const reloadFromSave = (...a) => savePersistenceOrchestrator.reloadFromSave(...a);
 
 const enableAudio = () => getAudioController().enableAudio();
 const playKioskConfirm = () => getAudioController().playKioskConfirm();
@@ -3987,144 +3489,67 @@ function firstPacketSealedForIoFinal() {
   return null;
 }
 
-const deliverPacket = (source = "hud-button") => {
-  triggerKioskFeedback(source);
-  state.packet.delivered = true;
-  state.packet.route = "blue rainline";
-  state.packet.deliveredAt = new Date().toISOString();
-  state.delivery.outcome = state.story.firstPacketInteracted === true
-    ? (state.packet.sealed ? "sealed" : "opened")
-    : "unknown";
-  // #2878: record the first packet's seal once; later packets never overwrite it.
-  if (state.story.firstPacketInteracted === true && typeof state.story.firstPacketSealed !== "boolean") {
-    state.story.firstPacketSealed = state.packet.sealed === true;
-  }
-  // #2446 — when the completing delivery is the red-tag one, flip the
-  // third remembering NPC's `redTagDeliveredToThirdNpc` flag through
-  // the authored recorder. The resulting slice is read by the
-  // `#aftersignRedTagRecipientLine` render block at
-  // `io-return-recognition`, and the flag is mirrored into the save
-  // payload by `createPersistHelpers`' `getRedTagDeliveredToThirdNpc`
-  // thunk (see `aftersign/src/runtime/persistence.js`), so a reload
-  // after delivery re-arms the acknowledgment line.
-  if (
-    state.delivery &&
-    state.delivery.id === "red-tag" &&
-    state.player.redTagAccepted === true
-  ) {
-    aftersignVerticalSlice = recordAftersignThirdNpcRedTagDelivery(
-      aftersignVerticalSlice,
-    );
-  }
-  const { packetOutcomeFact, secondActionFact } = memoryFacts();
-  // #2799: `state.player.secondAction` resets to null for each new packet,
-  // so a later delivery without a route tap mints no route-attention fact.
-  // Replacing memory wholesale then dropped the player's earlier explicit
-  // "I listened", and the missing fact read as "ran early" → "You found
-  // the box anyway". Carry the prior explicit fact forward when this
-  // delivery has none; a fresh tap still overrides it.
-  const priorMemory = Array.isArray(state.npcs.io.memory) ? state.npcs.io.memory : [];
-  const priorRouteAttention = secondActionFromMemory(priorMemory) === SECOND_ACTION.DONE
-    ? SECOND_ACTION.DONE
-    : rememberedSkippedRoute(priorMemory)
-      ? SECOND_ACTION.SKIPPED
-      : null;
-  const priorRouteAttentionFact = priorRouteAttention
-    ? buildSecondActionMemoryFact({ secondAction: priorRouteAttention, sessionId })
-    : null;
-  // #3120: a trusted courier is earned by a STREAK of sealed deliveries
-  // acknowledged at the kiosk — TRUSTED_COURIER_SEALED_STREAK of them, past
-  // the two-delivery sealed+done history that stays on the completed set
-  // (PR #2890 F1). Io's memory is replaced per delivery, so the streak is
-  // carried in its own courier-history fact; an opened packet or a skipped
-  // route resets it. Once minted, trusted-courier survives later replacement.
-  const priorTrusted = priorMemory.some(
-    (fact) => fact?.kind === "courier-history" && fact?.object === "trusted-courier",
-  );
-  const priorStreakFact = priorMemory.find(
-    (fact) => fact?.kind === "courier-history" && fact?.object === "sealed-streak",
-  );
-  const priorWasSealedAcknowledged = priorMemory.some(
-    (fact) => fact?.kind === "delivery-outcome" && fact?.object === "sealed",
-  ) && priorRouteAttention === SECOND_ACTION.DONE;
-  const priorStreak = Number.isFinite(priorStreakFact?.count)
-    ? priorStreakFact.count
-    : (priorWasSealedAcknowledged ? 1 : 0);
-  // A red-tag delivery is a new job. Its route credit must come only from a
-  // choice made on that job, not from the blue packet's remembered choice.
-  const thisDeliveryRouteAttention = state.delivery.id === "red-tag"
-    ? state.player.secondAction
-    : state.player.secondAction ?? priorRouteAttention;
-  const thisDeliverySealedAcknowledged = state.packet.sealed === true
-    && thisDeliveryRouteAttention === SECOND_ACTION.DONE;
-  const sealedStreak = thisDeliverySealedAcknowledged ? priorStreak + 1 : 0;
-  const trustedCourier = priorTrusted || sealedStreak >= TRUSTED_COURIER_SEALED_STREAK;
-  const courierHistoryFact = trustedCourier
-    ? { kind: "courier-history", subject: "player", object: "trusted-courier", sessionId, source: "server" }
-    : sealedStreak >= 2
-      ? { kind: "courier-history", subject: "player", object: "sealed-streak", count: sealedStreak, sessionId, source: "server" }
-      : null;
-  // Each red-tag delivery owns its route fact. Do not reuse the blue packet's
-  // route attention when the player has not made a red-tag route choice.
-  const routeAttentionFact = secondActionFact ?? (
-    state.delivery.id === "red-tag" ? null : priorRouteAttentionFact
-  );
-  state.npcs.io.memory = [
-    packetOutcomeFact,
-    routeAttentionFact,
-    courierHistoryFact,
-  ].filter(Boolean);
-  state.save.revision += 1;
-  state.save.dirty = true;
-  const beatStartedAt = performance.now();
-  startMemoryBeatCameraProbe(beatStartedAt);
-  // #1128: defer recognition-clock arm to the tick loop — see the
-  // pendingRecognitionArm declaration. Prevents cold-CI rAF starvation
-  // from swallowing the impact-burst window (frames 4-20 @60fps).
-  pendingRecognitionArm = true;
-  state.interaction.recognitionBeatReport = null;
-  lastImpactBurstChirpAt = null;
-  playKioskConfirm();
-  markStateDirty();
-  // Delivery ends on the explicit Return to Io control. The recognition
-  // report may finish asynchronously, but it must not replace that control.
-  setBeat("packet-delivered");
-  deliveryRecognitionTimeout = setTimeout(() => {
-    deliveryRecognitionTimeout = null;
-    // Publish recognition state without changing the player-visible beat.
-    // `packet-delivered` remains until the player taps Return to Io.
-    const beatEndedAt = performance.now();
-    const durableOutcome = state.npcs.io.memory.find((fact) => fact.kind === "delivery-outcome")?.object === "opened" ? "opened" : "sealed";
-    const secondAction = secondActionFromMemory(state.npcs.io.memory);
-    const { packetOutcome: memory_ref, secondAction: secondAction_memory_ref } = memoryRefsFromMemory(state.npcs.io.memory);
-    const cameraMotion = finishMemoryBeatCameraProbe();
-    publishRecognitionBeatReport(MEMORY_RECOGNITION_FEEDBACK.durationMs);
-    memoryRecognitionBeatStartedAt = null;
-    pendingRecognitionArm = false;
-    lastImpactBurstChirpAt = null;
-    impactBurstParticles = [];
-    state.story.memoryBeat = {
-      kind: "io_packet_return",
-      outcome: durableOutcome,
-      secondAction,
-      memory_ref,
-      secondAction_memory_ref,
-      save_revision: state.save.revision,
-      startedAt: beatStartedAt,
-      endedAt: beatEndedAt,
-      cameraDeltaMeters: cameraMotion.cameraDeltaMeters,
-      cameraYawDegrees: cameraMotion.cameraYawDegrees,
-      inputLockMs: Math.min(MEMORY_RECOGNITION_FEEDBACK.durationMs, Math.max(0, Math.round(beatEndedAt - beatStartedAt))),
-      lineId: durableOutcome === "sealed"
-        ? "io_return_packet_sealed"
-        : "io_return_packet_opened",
-    };
-    markStateDirty();
-    publishState();
-    void persistAuthoritative({ dirty: true });
-  }, 1180);
-  void persistAuthoritative({ dirty: true });
-};
+const packetRuntimeBindings = {};
+Object.defineProperties(packetRuntimeBindings, {
+  triggerKioskFeedback: { get: () => triggerKioskFeedback },
+  state: { get: () => state },
+  sessionId: { get: () => sessionId },
+  screen: { get: () => screen },
+  aftersignVerticalSlice: { get: () => aftersignVerticalSlice, set: (value) => { aftersignVerticalSlice = value; } },
+  recordAftersignThirdNpcRedTagDelivery: { get: () => recordAftersignThirdNpcRedTagDelivery },
+  memoryFacts: { get: () => memoryFacts },
+  secondActionFromMemory: { get: () => secondActionFromMemory },
+  SECOND_ACTION: { get: () => SECOND_ACTION },
+  rememberedSkippedRoute: { get: () => rememberedSkippedRoute },
+  buildSecondActionMemoryFact: { get: () => buildSecondActionMemoryFact },
+  TRUSTED_COURIER_SEALED_STREAK: { get: () => TRUSTED_COURIER_SEALED_STREAK },
+  startMemoryBeatCameraProbe: { get: () => startMemoryBeatCameraProbe },
+  pendingRecognitionArm: { get: () => pendingRecognitionArm, set: (value) => { pendingRecognitionArm = value; } },
+  lastImpactBurstChirpAt: { get: () => lastImpactBurstChirpAt, set: (value) => { lastImpactBurstChirpAt = value; } },
+  playKioskConfirm: { get: () => playKioskConfirm },
+  markStateDirty: { get: () => markStateDirty },
+  setBeat: { get: () => setBeat },
+  deliveryRecognitionTimeout: { get: () => deliveryRecognitionTimeout, set: (value) => { deliveryRecognitionTimeout = value; } },
+  memoryRefsFromMemory: { get: () => memoryRefsFromMemory },
+  finishMemoryBeatCameraProbe: { get: () => finishMemoryBeatCameraProbe },
+  publishRecognitionBeatReport: { get: () => publishRecognitionBeatReport },
+  MEMORY_RECOGNITION_FEEDBACK: { get: () => MEMORY_RECOGNITION_FEEDBACK },
+  memoryRecognitionBeatStartedAt: { get: () => memoryRecognitionBeatStartedAt, set: (value) => { memoryRecognitionBeatStartedAt = value; } },
+  impactBurstParticles: { get: () => impactBurstParticles, set: (value) => { impactBurstParticles = value; } },
+  publishState: { get: () => publishState },
+  persistAuthoritative: { get: () => persistAuthoritative },
+  last: { get: () => last, set: (value) => { last = value; } },
+  framesDuringRecognitionBeat: { get: () => framesDuringRecognitionBeat, set: (value) => { framesDuringRecognitionBeat = value; } },
+  stepMovementFixed: { get: () => stepMovementFixed },
+  packetTick: { get: () => packetTick },
+  syncTargetLossFeedback: { get: () => syncTargetLossFeedback },
+  interactionConfirmEnvelopeAt: { get: () => interactionConfirmEnvelopeAt },
+  CONFIRM_FEEDBACK: { get: () => CONFIRM_FEEDBACK },
+  prefersReducedMotion: { get: () => prefersReducedMotion },
+  failureStingEnvelopeAt: { get: () => failureStingEnvelopeAt },
+  FAILURE_FEEDBACK: { get: () => FAILURE_FEEDBACK },
+  playerMesh: { get: () => playerMesh },
+  kiosk: { get: () => kiosk },
+  io: { get: () => io },
+  recognitionMotionAt: { get: () => recognitionMotionAt },
+  syncRecognitionDomFeedback: { get: () => syncRecognitionDomFeedback },
+  presentationOrchestrator: { get: () => presentationOrchestrator },
+  triggerRecognitionImpactChirp: { get: () => triggerRecognitionImpactChirp },
+  stepCameraRig: { get: () => stepCameraRig },
+  cameraController: { get: () => cameraController },
+  sampleMemoryBeatCameraProbe: { get: () => sampleMemoryBeatCameraProbe },
+  feedbackController: { get: () => feedbackController },
+  slotMesh: { get: () => slotMesh },
+  signLight: { get: () => signLight },
+  audioController: { get: () => audioController },
+  rain: { get: () => rain },
+  renderText: { get: () => renderText },
+  composer: { get: () => composer },
+  drainPointerIntentsForRenderedFrame: { get: () => drainPointerIntentsForRenderedFrame },
+});
+const packetRuntimeOrchestrator = createPacketRuntimeOrchestrator(packetRuntimeBindings);
+
+const deliverPacket = (...args) => packetRuntimeOrchestrator.deliverPacket(...args);
 
 const clearVisibleRouteSelections = () => {
   routeMemoryConfirmation = null;
@@ -4144,199 +3569,7 @@ const clearVisibleRouteSelections = () => {
 // (#3099). The harness reset (`__game.resetSliceSave`) is a setup step that
 // places a returning player before the memory-citing dialogue, so it must not
 // suppress recognition of facts minted after it.
-const resetSliceSave = async ({ coldRecognition = false, keepMusic = false } = {}) => {
-  resetConfirmationPending = false;
-  resetButton.textContent = "Start fresh";
-  resetButton.removeAttribute("data-reset-confirmation");
-  const musicMutedBeforeReset = state.player.musicMuted === true;
-  // Start fresh returns music to its cold-boot state: the audio runtime is
-  // stopped and cleared (not just relabelled), so "Enable music" is true.
-  // Replay Episode 1 (#3491) restarts the story, not the player's sound
-  // choice, so it keeps music playing/muted exactly as the player left it.
-  if (keepMusic) {
-    // Leave the audio runtime and the sound button untouched.
-  } else if (audioController) {
-    audioController.resetMusic();
-  } else {
-    presentationOrchestrator.syncMusicButton({ started: false, muted: false });
-    // The lazy audio controller publishes this once it exists; before the
-    // first gesture, Start fresh still carries the player's mute.
-    state._runtime.audio.interactionMuted = musicMutedBeforeReset;
-  }
-  window.localStorage.removeItem(storageKey);
-  await clearAuthoritativeSave({ slot, playerId: state.player.id });
-  packetIntent.reset();
-  resetPacketGestureLog();
-  state.scene.beat = "packet-offered";
-  ioSecondPacketResponseLine = null;
-  ioSecondPacketPointerChoiceId = null;
-  state.story.currentNpcId = null;
-  state.story.memoryBeat = null;
-  // Start fresh must leave the terminal ending: without this, renderText's
-  // endingId early return and lineForBeat's ending branch keep the page
-  // dead on the ending card until a manual reload (Mara PR #2569 F1).
-  state.story.endingId = null;
-  state.story.maudBellArchiveEndingId = null;
-  state.story.maudBellArchiveName = null;
-  state.story.maudBellArchiveDoorOpen = false;
-  // PR #2880 F1: the door choice is saved with the Act II ending, so Start
-  // fresh must clear it too, or a replayed ending renders it already chosen.
-  state.story.doorChoice = null;
-  state.story.firstPacketSealed = null;
-  state.story.firstPacketInteracted = false;
-  // Keep the next return free of prior-run recognition after a player's
-  // confirmed Start fresh. This marker is cleared when the player chooses
-  // Io's return tone.
-  state.story.freshStartRecognition = coldRecognition === true;
-  // PR #2909 F1: Start fresh must leave the Night Post too — otherwise
-  // lineForBeat keeps taking the continuation branch and persistence saves
-  // episodeTwoNightPost:true again.
-  state.story.episodeTwoNightPost = false;
-  state.story.episodeTwoActOneEnded = false;
-  state.story.nikoShortcutAnswer = null;
-  // PR #3053 F1: the accepted Episode 2 job is durable too; without this a
-  // replayed Night Post renders "Accepted" before Accept is tapped.
-  state.story.episodeTwoAcceptedJobId = null;
-  // #3055 — Start fresh must also drop the Unaddressed Child's answer, or
-  // a replayed Act I ending card re-renders the named line before the
-  // question is asked again.
-  state.story.unaddressedChildAnswer = null;
-  // PR #3412 F1: the "Enter the first door" flag is durable too; without this
-  // a replayed Act II opening skips the Unaddressed Child's question and
-  // renders "The First Door" first, and persistence re-saves it.
-  state.story.episodeTwoActTwoContinued = false;
-  state.story.episodeTwoFirstDoorStep = null;
-  // #3046: Start fresh must also clear the visible route selections. The
-  // receipt and reused-button affordances are module/DOM state rather than
-  // durable state, so a fresh run cannot rely on a delivery id changing.
-  clearVisibleRouteSelections();
-  { 
-    const endingHost = document.getElementById("episodeOneEnding");
-    while (endingHost?.firstChild) endingHost.removeChild(endingHost.firstChild);
-    endingHost?.removeAttribute("data-continuation");
-  }
-  state.player = {
-    id: bootstrapPlayerId,
-    // Reset must reproduce the SHAPE of the cold-boot `state.player`
-    // — every field the served-page contract exposes, or downstream
-    // reads land on `undefined` and throw. Missing `flags` was the
-    // load-bearing gap: `publishState()` exposes `state.player` live,
-    // and both `lineForBeat()` and the tap-driven memory-dialogue e2e
-    // (reset-surface-orientation-contract.spec.ts) read
-    // `state.player.flags.io_intro_seen` at the recognition beat.
-    // Without it the reset would leave the returning slice unable to
-    // reach the memory-citing branch (Soren PR #1262 REQUEST_CHANGES).
-    //
-    // `io_intro_seen: true` is intentional here — resetSliceSave is
-    // the "start a fresh RETURNING session" entry point, not a
-    // first-boot mint. The e2e uses it to place the player past
-    // first-meeting so it can drive the memory-citing dialogue on
-    // the shipped page; a cold `false` would branch into the
-    // first-meeting copy and red the walk-through.
-    name: null,
-    flags: {
-      io_intro_seen: true,
-    },
-    x: -1.8,
-    z: 1.15,
-    // Match the cold-boot kiosk-facing pose. Boot uses π so the
-    // player faces the kiosk at -z; reset must not silently rotate
-    // the slice away from the served-page contract.
-    facingRadians: Math.PI,
-    // #736: reset the second-action flag alongside the packet
-    // outcome so a fresh slice cannot silently inherit a prior
-    // player's kiosk acknowledgement.
-    secondAction: null,
-    returnReason: null,
-    selectedJobOfferId: null,
-    // #2732: keep the red-tag record fields in the reset shape so the
-    // first-tap guard in choose() sees `null`, not `undefined`.
-    redTagAccepted: false,
-    redTagFirstTap: null,
-    redTagDeliveredToSaintOrra: false,
-    // M-LOOP route/risk is progression memory. Resetting the slice
-    // must clear it with the rest of the player-input axes; otherwise
-    // a fresh run can inherit the prior route posture.
-    routeRisk: null,
-    routeRiskDeliveryId: null,
-    // #3344: the music mute is a player preference, not slice progress.
-    // The audio controller keeps it across Start fresh, so the rebuilt
-    // record must carry it too or the next save would persist unmuted.
-    ...(musicMutedBeforeReset ? { musicMuted: true } : {}),
-  };
-  state.packet = { delivered: false, route: null, sealed: true, deliveredAt: null };
-  state.delivery = { id: "blue-packet", outcome: "unknown" };
-  // The packet button is an imperative visible projection, so restore its
-  // blue-packet identity alongside the fresh state instead of letting the
-  // previous red-tag DOM label survive the reset.
-  if (packetButton) {
-    packetButton.dataset.packetJob = "blue-packet";
-    applyPacketButtonCopy(packetButton, "idle");
-  }
-  state.npcs.io.memory = [];
-  state.npcs.io.lastLineMemoryRefs = [];
-  state.npcs.orra.memory = [];
-  state.npcs.orra.lastLineId = ORRA_FIRST_CONTACT_LINE_ID;
-  state.npcs.orra.lastLine = lineCopyForOrraLineId(ORRA_FIRST_CONTACT_LINE_ID);
-  state.npcs.orra.lastLineMemoryRefs = [];
-  state.save = emptySave();
-  movementOrchestrator.resetMovementState();
-  state.interaction.lastAction = null;
-  state.interaction.lastPointer = null;
-  state.interaction.kioskPulse = 0;
-  state.interaction.confirmCount = 0;
-  state.interaction.confirmStartedAt = null;
-  state.interaction.failureStartedAt = null;
-  state.interaction.confirmFeedback = {
-    ...CONFIRM_FEEDBACK,
-    active: false,
-    remainingMs: 0,
-  };
-  state.interaction.recognitionFeedback = {
-    ...MEMORY_RECOGNITION_FEEDBACK,
-  };
-  impactBurstParticles = [];
-  lastImpactBurstChirpAt = null;
-  state.interaction.failureFeedback = {
-    ...FAILURE_FEEDBACK,
-    active: false,
-    remainingMs: 0,
-    kind: null,
-  };
-  memoryRecognitionBeatStartedAt = null;
-  pendingRecognitionArm = false;
-  recognitionDomFeedback = {
-    active: false,
-    signGlowPx: 0,
-    sealGlowPx: 0,
-    rainRimAlpha: 0,
-    hapticScale: 1,
-    warmth: 0,
-  };
-  clearRecognitionDomFeedback({
-    lineNode: line,
-    speakerNode: speaker,
-    stateReadoutNode: stateReadout,
-  });
-  packetOrchestrator.setLastOutcomeForFailure(PACKET_OUTCOME.UNKNOWN);
-  markStateDirty();
-  syncPacketIntent();
-  document.documentElement.style.setProperty("--confirm-shake-x", "0px");
-  document.documentElement.style.setProperty("--confirm-shake-y", "0px");
-  document.documentElement.style.setProperty("--confirm-reticle-scale", "1");
-  document.documentElement.style.setProperty("--confirm-reticle-y", "0px");
-  if (failureSting) {
-    failureSting.style.opacity = "0";
-  }
-  camera.position.x = 0;
-  camera.rotation.z = 0;
-  renderText();
-  // A confirmed replay replaces the ending card with the opening scene. Keep
-  // that opening visible rather than retaining the ending card's scroll
-  // offset, which can leave the safe-job control clipped above the viewport.
-  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-  publishState();
-};
+const resetSliceSave = (...a) => savePersistenceOrchestrator.resetSliceSave(...a);
 
 // Harness-only: restore state from a snapshot produced by getSnapshot(),
 // OR (no arg) fall back to resetSliceSave(). Restores the same fields
@@ -4344,86 +3577,7 @@ const resetSliceSave = async ({ coldRecognition = false, keepMusic = false } = {
 // deep clone so the caller's snapshot is not aliased into live state.
 // Runtime-only concerns (audio, transient interaction feedback) are
 // intentionally left as-is; they aren't part of the story-state contract.
-const reset = (snapshot) => {
-  if (!snapshot || typeof snapshot !== "object") {
-    resetSliceSave();
-    return;
-  }
-  ioSecondPacketResponseLine = null;
-  ioSecondPacketPointerChoiceId = null;
-  const restored = clone(snapshot);
-  if (restored.scene && typeof restored.scene.beat === "string") {
-    state.scene.beat = restored.scene.beat;
-  }
-  if (restored.story && typeof restored.story === "object") {
-    state.story.currentNpcId = restored.story.currentNpcId ?? null;
-    state.story.memoryBeat = restored.story.memoryBeat ?? null;
-  }
-  if (restored.player && typeof restored.player === "object") {
-    state.player = { ...state.player, ...restored.player };
-  }
-  if (restored.packet && typeof restored.packet === "object") {
-    state.packet = { ...state.packet, ...restored.packet };
-  }
-  if (restored.delivery && typeof restored.delivery === "object") {
-    // #2267: preserve the restored `delivery.id` (round-1 "blue-packet"
-    // vs round-2 "red-tag"). The same hardcoded-id regression that bit
-    // the full-reload restore above also lived here on the in-page
-    // apply path, so an `applySnapshot` taken at `io-next-job` dropped
-    // the red-tag identity. Falls back to `secondPacketHandoffAccepted`
-    // for legacy snapshots that predate the id write.
-    const restoredDeliveryIdInline = typeof restored.delivery.id === "string"
-      ? restored.delivery.id
-      : (state.player?.secondPacketHandoffAccepted ? "red-tag" : "blue-packet");
-    state.delivery = {
-      id: restoredDeliveryIdInline,
-      outcome: restored.delivery.outcome || "unknown",
-    };
-    if (restoredDeliveryIdInline === "red-tag" && packetButton) {
-      packetButton.textContent = "Keep the seal";
-      packetButton.dataset.packetJob = "red-tag";
-    }
-  }
-  if (restored.npcs && restored.npcs.io) {
-    state.npcs.io.memory = Array.isArray(restored.npcs.io.memory)
-      ? clone(restored.npcs.io.memory)
-      : [];
-    state.npcs.io.lastLine = restored.npcs.io.lastLine ?? null;
-    state.npcs.io.lastLineMemoryRefs = Array.isArray(restored.npcs.io.lastLineMemoryRefs)
-      ? clone(restored.npcs.io.lastLineMemoryRefs)
-      : [];
-  }
-  if (restored.npcs && restored.npcs.orra) {
-    state.npcs.orra.memory = coerceOrraRecognitionMemory(restored.npcs.orra.memory);
-    // Fall back to deriving lastLine/lastLineId from the restored
-    // memory if the persisted payload predates them (or the payload
-    // was hand-shaped by a test) — the memory is the source of truth
-    // for which line Orra should speak, per the pure-logic contract.
-    // publishState no longer re-derives per frame (see its comment),
-    // so a fallback that lands on first-contact when memory would
-    // pick recognition would strand the surface out of sync.
-    const orraLineFromRestored = selectOrraRecognitionLine(state.npcs.orra.memory);
-    state.npcs.orra.lastLineId = typeof restored.npcs.orra.lastLineId === "string"
-      ? restored.npcs.orra.lastLineId
-      : orraLineFromRestored.lineId;
-    state.npcs.orra.lastLine = typeof restored.npcs.orra.lastLine === "string"
-      ? restored.npcs.orra.lastLine
-      : lineCopyForOrraLineId(orraLineFromRestored.lineId);
-    // #1173 done-gate: keep lastLineMemoryRefs in lockstep with lastLineId so
-    // the served page exposes Orra's citation on restore just like on mint.
-    state.npcs.orra.lastLineMemoryRefs = Array.isArray(restored.npcs.orra.lastLineMemoryRefs)
-      ? restored.npcs.orra.lastLineMemoryRefs.filter((entry) => typeof entry === "string")
-      : (state.npcs.orra.lastLineId === ORRA_FIRST_CONTACT_LINE_ID
-          ? []
-          : [state.npcs.orra.lastLineId]);
-  }
-  if (restored.save && typeof restored.save === "object") {
-    state.save = { ...emptySave(), ...restored.save };
-  }
-  markStateDirty();
-  renderText();
-  publishState();
-};
+const reset = (...a) => savePersistenceOrchestrator.reset(...a);
 
 const {
   scene,
@@ -4581,170 +3735,6 @@ publishState();
 resize();
 
 let last = performance.now();
-const tick = (now) => {
-  const dt = Math.min((now - last) / 1000, 0.05);
-  last = now;
-  // #1128: consume any pending recognition arm on the first tick that
-  // actually fires. Stamping to rAF's `now` (not wall-clock at the
-  // synchronous input.choose() moment) means the burst window is
-  // measured from the FIRST composited frame — cold-start rAF
-  // starvation can no longer make elapsedMs skip past the 67-333ms
-  // burst window before any tick runs.
-  if (pendingRecognitionArm) {
-    memoryRecognitionBeatStartedAt = now;
-    pendingRecognitionArm = false;
-    framesDuringRecognitionBeat = 0;
-  }
-  stepMovementFixed(dt);
-  const t = now / 1000;
-  const kioskPulse = state.interaction.kioskPulse;
-  const confirmStartedAt = state.interaction.confirmStartedAt;
-  const failureStartedAt = state.interaction.failureStartedAt;
-  const packetIntentSnapshot = state.interaction.packetIntent.active ? packetTick(now) : state.interaction.packetIntent;
-  syncTargetLossFeedback(now, packetIntentSnapshot.active);
-  const packetProgress = packetIntentSnapshot.progress;
-  const confirmEnvelope = confirmStartedAt === null
-    ? interactionConfirmEnvelopeAt(CONFIRM_FEEDBACK.durationMs, CONFIRM_FEEDBACK)
-    : interactionConfirmEnvelopeAt(now - confirmStartedAt, CONFIRM_FEEDBACK);
-  const confirmProgress = confirmEnvelope.progress;
-  const confirmFalloff = confirmEnvelope.falloff;
-  const confirmWobble = confirmEnvelope.wobble;
-  const failureReducedMotion = prefersReducedMotion();
-  const failureEnvelope = failureStartedAt === null
-    ? failureStingEnvelopeAt(FAILURE_FEEDBACK.durationMs, FAILURE_FEEDBACK, {
-        reducedMotion: failureReducedMotion,
-      })
-    : failureStingEnvelopeAt(now - failureStartedAt, FAILURE_FEEDBACK, {
-        reducedMotion: failureReducedMotion,
-      });
-  const failureFalloff = failureEnvelope.falloff;
-  const failureWobble = failureEnvelope.wobble;
-
-  playerMesh.position.set(state.player.x, 0, state.player.z);
-  playerMesh.rotation.y = state.player.facingRadians;
-  kiosk.rotation.y = Math.sin(t * 0.6) * 0.025 + confirmWobble * 0.045;
-  kiosk.scale.setScalar(1 + kioskPulse * 0.018 + confirmFalloff * 0.012);
-  io.position.y = Math.sin(t * 1.7) * 0.025;
-  const recognitionMotion = recognitionMotionAt(now);
-  if (memoryRecognitionBeatStartedAt !== null) framesDuringRecognitionBeat += 1;
-  syncRecognitionDomFeedback(now);
-  impactBurstParticles = recognitionMotion.impactBurst.particles;
-  presentationOrchestrator.syncImpactBurstDom(impactBurstParticles);
-  if (recognitionMotion.impactBurst.chirp.shouldTrigger) {
-    const chirpKey = Math.round((now - memoryRecognitionBeatStartedAt) * 1000) / 1000;
-    if (lastImpactBurstChirpAt !== chirpKey) {
-      lastImpactBurstChirpAt = chirpKey;
-      triggerRecognitionImpactChirp(recognitionMotion.impactBurst.chirp);
-    }
-  }
-  const rig = stepCameraRig(dt);
-  cameraController.render({
-    rig,
-    recognitionDeltaMeters: recognitionMotion.cameraDeltaMeters,
-    recognitionYawDegrees: recognitionMotion.cameraYawDegrees,
-    confirmWobble,
-    confirmKickWorldX: state.interaction.confirmFeedback.cameraKickWorldX,
-    confirmKickDegrees: state.interaction.confirmFeedback.cameraKickDeg,
-    failureWobble,
-    failureKickWorldX: FAILURE_FEEDBACK.cameraKickWorldX,
-    failureKickDegrees: FAILURE_FEEDBACK.cameraKickDeg,
-  });
-  sampleMemoryBeatCameraProbe();
-  feedbackController.renderFrame({
-    confirmEnvelope,
-    failureEnvelope,
-    failureWobble,
-    failureFalloff,
-    failureFeel: FAILURE_FEEDBACK,
-  });
-  screen.material.emissiveIntensity = 1.55 + Math.sin(t * 3.2) * 0.25 + kioskPulse * 1.2 + confirmFalloff * 0.7 + packetProgress * 0.65;
-  slotMesh.material.emissiveIntensity = 0.7 + kioskPulse * 1.5 + confirmFalloff * 0.45 + packetProgress * 0.4;
-  signLight.intensity = 7.4 + Math.sin(t * 2.4) * 0.8 + kioskPulse * 2.4 + confirmFalloff * 1.3 + recognitionMotion.signGlowBoost + packetProgress * 1.1;
-  state.interaction.kioskPulse = Math.max(0, kioskPulse - dt * CONFIRM_FEEDBACK.pulseDecayPerSecond);
-  if (confirmStartedAt !== null) {
-    state.interaction.confirmFeedback.active = confirmProgress < 1;
-    state.interaction.confirmFeedback.remainingMs = Math.max(0, Math.round(CONFIRM_FEEDBACK.durationMs - (now - confirmStartedAt)));
-    // Envelope mirror (#1768 draft 6 — Soren's REQUEST_CHANGES): the
-    // shipped CSS-var stamp at main.js:4159 is
-    //   --confirm-shake-x = confirmEnvelope.hudShakeX - failureWobbleTerm
-    // and a `page.evaluate(() => getComputedStyle(...))` poll races the
-    // 220ms envelope against the CDP round-trip. Mirror the SAME
-    // `hudShakeX` / `hudLiftY` / `reticleScale` values the CSS-var
-    // stamp uses onto `state.interaction.confirmFeedback` on the same
-    // frame `.active` flips, so an in-page rAF sampler can read the
-    // envelope directly from `window.__game.interaction.confirmFeedback`
-    // and kill the render-timing dependency. Sibling e2e
-    // `aftersign/e2e/packet-confirm-feedback-played.spec.ts` reads
-    // these exact keys; it asserts off `reticleScale` (monotonic
-    // `> 1` while active — no zero-crossing), NOT `hudShakeX`
-    // (which is `Math.round(wobble * hudShakePx)` and crosses zero
-    // six times across the 220ms envelope — see draft-7 review).
-    state.interaction.confirmFeedback.hudShakeX = confirmEnvelope.hudShakeX;
-    state.interaction.confirmFeedback.hudLiftY = confirmEnvelope.hudLiftY;
-    state.interaction.confirmFeedback.reticleScale = confirmEnvelope.reticleScale;
-    // ROOT-CAUSE FIX (#1768 draft 8 — Soren's REQUEST_CHANGES on draft 7):
-    // the three mirror writes above mutate `state.interaction.confirmFeedback`
-    // in place but did NOT bump the publish version. `publishState()` at the
-    // tail of this tick then hits its version guard
-    // (`publishedStateVersion === statePublishVersion` — see publishState)
-    // and early-returns the STALE `window.__game`, whose
-    // `interaction.confirmFeedback` clone predates these writes (its
-    // `reticleScale` is still `undefined` from boot). The in-page rAF sampler
-    // in `aftersign/e2e/packet-confirm-feedback-played.spec.ts` reads
-    // `window.__game.interaction.confirmFeedback.reticleScale`, sees
-    // `undefined`, defaults to `1`, and `peakReticleScale > 1` never holds —
-    // CI reds on the core assertion while `everActive`/`everDecayed` pass
-    // (the confirm channel DOES fire; only the mirror never reaches the
-    // published surface). Marking the state dirty on every active confirm
-    // frame forces `publishState()` to re-clone, so the sampler sees the
-    // live monotonic `reticleScale` (1 + falloff*(peak-1) > 1) on the same
-    // frame `.active` is true — no zero-crossing, no CDP round-trip, no
-    // frame-timing race.
-    markStateDirty();
-    if (confirmProgress >= 1) {
-      state.interaction.confirmStartedAt = null;
-    }
-  }
-  if (failureStartedAt !== null) {
-    // Contract (packet-hold-threshold.spec.ts:42-52): failureFeedback is
-    // `InteractionFeedback & { hudDropPx, flashAlpha, wobbleCycles, easing }`
-    // where flashAlpha is the PINNED feel constant (0.34) — asserted with
-    // `.toBe(0.34)`. Merging the full envelope leaks time-varying scaled
-    // amplitudes (falloff * feel.flashAlpha, wobble, vignetteAlpha, …) into
-    // the contract surface and flips the pinned value. Only fold runtime
-    // *lifecycle* fields into state; the render call site already reads
-    // scaled amplitudes off `failureEnvelope` directly (see failureSting
-    // opacity above), so nothing else needs the per-frame values persisted.
-    state.interaction.failureFeedback.active = failureEnvelope.active;
-    state.interaction.failureFeedback.remainingMs = failureEnvelope.remainingMs;
-    if (!failureEnvelope.active) {
-      state.interaction.failureStartedAt = null;
-    }
-  }
-  // Ambient modulation lives on the audio controller (see aftersign/audio.js);
-  // it internally guards on whether startAmbientAudio() has run, so this is a
-  // no-op before the AudioContext unlocks.
-  if (audioController) {
-    audioController.updateAmbient(t);
-  }
-  rain.children.forEach((drop, index) => {
-    drop.position.y -= dt * (4.4 + (index % 5) * 0.38);
-    if (drop.position.y < -2) {
-      drop.position.y = 7.5;
-    }
-  });
-
-  renderText();
-  publishState();
-  composer.render();
-  // Pointer-to-render close-out: any `pointerdown` intent that
-  // came in this frame gets folded into a sample against
-  // `performance.now()` NOW that `composer.render()` has flushed
-  // the pixels. This is the "played, not driven" half of the
-  // feel contract — every real tap the player performs is
-  // measured against the one-frame promise via the same primitive
-  // the harness (bootWindowGame.ts) uses for its synthetic drives.
-  drainPointerIntentsForRenderedFrame(performance.now());
-};
+const tick = (...args) => packetRuntimeOrchestrator.tick(...args);
 
 startRuntimeLoop({ onFrame: tick });

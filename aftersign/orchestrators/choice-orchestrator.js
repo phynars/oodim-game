@@ -46,9 +46,12 @@ export const createChoiceOrchestrator = (deps) => {
       // starts the red tag. #3292: a job offer tapped AFTER this, on the
       // packet-offered tray, swaps an unaccepted red tag for the chosen
       // errand's blue packet (see the job-offer tap handler).
+      // #3605: ask-for-next-job disarms a red tag that was just delivered;
+      // a durable redTagAccepted from that earlier job must not re-arm it.
       deps.state.delivery = {
-        id: deps.state.player.redTagAccepted === true
-          || deps.state.player.secondPacketHandoffAccepted
+        id: deps.state.delivery?.id !== "blue-packet"
+          && (deps.state.player.redTagAccepted === true
+            || deps.state.player.secondPacketHandoffAccepted)
           ? "red-tag"
           : "blue-packet",
         outcome: "unknown",
@@ -377,11 +380,25 @@ export const createChoiceOrchestrator = (deps) => {
     // #2577: this arming is NOT an acceptance. The Episode 1 ending
     // reads only `state.player.redTagAccepted`, which is set solely by
     // the visible "Take the second packet" (`accept-second-packet`) tap.
-    deps.state.player.secondPacketHandoffAccepted = true;
-    deps.state.delivery = { id: "red-tag", outcome: "unknown" };
-    if (deps.packetButton) {
-      deps.packetButton.textContent = "Keep the seal";
-      deps.packetButton.dataset.packetJob = "red-tag";
+    // #3605: when the delivery just completed WAS the red tag, the next
+    // board must not re-arm it — otherwise its packet and "Deliver packet"
+    // replay "Red tag delivered to Saint Orra" for a job already done.
+    const redTagJustDelivered = deps.state.delivery?.id === "red-tag"
+      && deps.state.packet?.delivered === true;
+    if (redTagJustDelivered) {
+      deps.state.player.secondPacketHandoffAccepted = false;
+      deps.state.delivery = { id: "blue-packet", outcome: "unknown" };
+      if (deps.packetButton) {
+        deps.packetButton.textContent = "Blue packet";
+        deps.packetButton.dataset.packetJob = "blue-packet";
+      }
+    } else {
+      deps.state.player.secondPacketHandoffAccepted = true;
+      deps.state.delivery = { id: "red-tag", outcome: "unknown" };
+      if (deps.packetButton) {
+        deps.packetButton.textContent = "Keep the seal";
+        deps.packetButton.dataset.packetJob = "red-tag";
+      }
     }
     deps.setBeat("io-next-job");
     await deps.forceSave();

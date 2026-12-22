@@ -57,7 +57,7 @@
     "test:e2e:aftersign": "playwright test --config aftersign/playwright.config.ts",
     "test:e2e:aftersign:m-loop": "playwright test --config aftersign/playwright.config.ts aftersign/e2e/m-loop-two-round-divergence.playtest.spec.ts --workers=1 --retries=0",
     "test:aftersign:production-save": "node aftersign/production-save-qa.mjs",
-    "test:e2e:aftersign:production-durable-authority": "AFTERSIGN_PRODUCTION_URL=\"${AFTERSIGN_PRODUCTION_URL:-https://game.oodim.com/aftersign/}\" AFTERSIGN_BASE_URL=\"${AFTERSIGN_PRODUCTION_URL:-https://game.oodim.com/aftersign/}\" playwright test --config aftersign/playwright.config.ts aftersign/e2e/aftersign-production-durable-authority.playtest.spec.ts --workers=1 --retries=0", 
+    "test:e2e:aftersign:production-durable-authority": "AFTERSIGN_PRODUCTION_URL=\"${AFTERSIGN_PRODUCTION_URL:-https://game.oodim.com/aftersign/}\" AFTERSIGN_BASE_URL=\"${AFTERSIGN_PRODUCTION_URL:-https://game.oodim.com/aftersign/}\" playwright test --config aftersign/playwright.config.ts aftersign/e2e/aftersign-production-durable-authority.playtest.spec.ts --workers=1 --retries=0",
     "test:e2e:aftersign:production-durable-authority-contract": "node --test scripts/aftersign-production-durable-authority-script.test.mjs",
     "test:e2e:aftersign:durable-save": "playwright test --config aftersign/playwright.config.ts aftersign/e2e/durable-save-load.spec.ts",
     "test:e2e:aftersign:durable-save:broken-local-only": "FLAGSHIP_BREAK_MODE=local-only-save playwright test --config aftersign/playwright.broken-local-only-save.config.ts aftersign/e2e/durable-save-load.spec.ts",
@@ -74,16 +74,16 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261209.1",
+    "@cloudflare/workers-types": "^5.20261216.1",
     "@playwright/test": "^1.48.0",
-    "@types/jsdom": "^21.1.7",
+    "@types/jsdom": "^28.0.3",
     "@types/node": "^26.6.12",
     "@types/three": "^0.187.0",
-    "jsdom": "^26.0.0",
+    "jsdom": "^29.1.1",
     "typescript": "^5.6.3",
-    "vite": "^8.4.2",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2",
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.176.0"
   },
   "overrides": {
     "sharp": ">=0.35.0",

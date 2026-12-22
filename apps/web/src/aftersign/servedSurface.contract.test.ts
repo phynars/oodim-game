@@ -32,6 +32,12 @@ const readServedAftersignInputAdaptersSource = () =>
 // #3544: renderText moved into orchestrators/presentation-orchestrator.js, where
 // it reads main.js bindings through `rt.`. Render pins read the served source
 // (main.js plus that orchestrator, `rt.` stripped) so they still pin the same code.
+// #3570: the frame tick and deliverPacket moved into the packet runtime in
+// orchestrators/packet-orchestrator.js with `deps.` bindings. Pins that read
+// that moved text read main.js plus the packet runtime with `deps.` stripped.
+const readServedPacketRuntimeSource = (): string =>
+  `${readServedAftersignFile("main.js")}\n${readServedAftersignFile("orchestrators/packet-orchestrator.js").replace(/\bdeps\./g, "")}`;
+
 const readServedRenderSource = (): string =>
   `${readServedAftersignFile("main.js")}\n${readServedAftersignFile("orchestrators/presentation-orchestrator.js").replace(/\brt\./g, "")}`;
 
@@ -44,11 +50,12 @@ describe("Aftersign served surface contract", () => {
 
   it("routes presentation wiring through the injected presentation orchestrator", () => {
     const main = readServedAftersignFile("main.js");
+    const packetRuntime = readServedPacketRuntimeSource();
     const orchestrator = readServedAftersignFile("orchestrators/presentation-orchestrator.js");
 
     expect(main).toContain('from "./orchestrators/presentation-orchestrator.js"');
     expect(main).toContain("createPresentationOrchestrator({");
-    expect(main).toContain("presentationOrchestrator.syncImpactBurstDom(impactBurstParticles)");
+    expect(packetRuntime).toContain("presentationOrchestrator.syncImpactBurstDom(impactBurstParticles)");
     expect(main).toContain("presentationOrchestrator.observeHudClearance()");
     expect(main).toContain("presentationOrchestrator.wireSoundButton()");
     expect(orchestrator).toContain("export const createPresentationOrchestrator");
@@ -117,7 +124,10 @@ describe("Aftersign served surface contract", () => {
 
     expect(main).toContain('from "./orchestrators/movement-orchestrator.js"');
     expect(main).toContain("createMovementOrchestrator({");
-    expect(main).toContain("movementOrchestrator.resetMovementState()");
+    // #3568: resetSliceSave (the caller) moved to persistence-orchestrator.js.
+    expect(
+      `${main}\n${readServedAftersignFile("orchestrators/persistence-orchestrator.js").replace(/\bdeps\./g, "")}`,
+    ).toContain("movementOrchestrator.resetMovementState()");
     expect(main).toContain("movementOrchestrator.attachMobileMovePad(");
     expect(main).toContain("movementOrchestrator.attachKeyboardInput(window)");
     expect(main).toContain("stepMovementFixed, stepCameraRig } = movementOrchestrator");
@@ -481,7 +491,7 @@ describe("Aftersign served surface contract", () => {
     expect(inputAdaptersForPointer).toContain(
       'document.addEventListener(\n    "pointerdown"',
     );
-    expect(main).toContain("drainPointerIntentsForRenderedFrame(performance.now())");
+    expect(readServedPacketRuntimeSource()).toContain("drainPointerIntentsForRenderedFrame(performance.now())");
   });
 
   it("renders the route/risk memory choice on the shipped surface (#1372, M-LOOP-E1)", () => {

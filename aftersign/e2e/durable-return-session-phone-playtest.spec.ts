@@ -165,6 +165,9 @@ test.describe("AFTERSIGN durable save/load phone playtest", () => {
     // instead, so no "Return to Io" shows and then vanishes.
     await expect(page.locator("#deliverButton")).toHaveText(/^(Io is reading the packet…|Return to Io)$/);
     const delivered = await snapshot(page);
+    // A touch on the visible delivery control must still enter the packet
+    // runtime's delivered beat through main.js's delegate.
+    expect(delivered.scene.beat).toBe("packet-delivered");
     expect(delivered.delivery.outcome).toBe("sealed");
     expect(delivered.npcs.io.memory.length).toBeGreaterThan(0);
 
