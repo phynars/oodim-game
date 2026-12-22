@@ -2080,6 +2080,7 @@ const lineOrchestrator = createLineOrchestrator({
     get renderEpisodeOneEnding() { return renderEpisodeOneEnding; },
     get renderEpisodeTwoActOneOrchestration() { return renderEpisodeTwoActOneOrchestration; },
     get renderMaudBellArchive() { return renderMaudBellArchive; },
+    get renderNightPost() { return renderNightPost; },
     get renderSaintOrraEndingRecall() { return renderSaintOrraEndingRecall; },
     get renderText() { return renderText; },
     get resetSliceSave() { return resetSliceSave; },
