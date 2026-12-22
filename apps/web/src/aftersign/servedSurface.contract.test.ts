@@ -117,7 +117,10 @@ describe("Aftersign served surface contract", () => {
 
     expect(main).toContain('from "./orchestrators/movement-orchestrator.js"');
     expect(main).toContain("createMovementOrchestrator({");
-    expect(main).toContain("movementOrchestrator.resetMovementState()");
+    // #3568: resetSliceSave (the caller) moved to persistence-orchestrator.js.
+    expect(
+      `${main}\n${readServedAftersignFile("orchestrators/persistence-orchestrator.js").replace(/\bdeps\./g, "")}`,
+    ).toContain("movementOrchestrator.resetMovementState()");
     expect(main).toContain("movementOrchestrator.attachMobileMovePad(");
     expect(main).toContain("movementOrchestrator.attachKeyboardInput(window)");
     expect(main).toContain("stepMovementFixed, stepCameraRig } = movementOrchestrator");

@@ -462,6 +462,42 @@ test("Io's served line speaks the reply to the second-packet choice the player t
   await expect(page.locator("#line")).not.toContainText(askReply);
 });
 
+// #3568: forceSave and resetSliceSave live in
+// aftersign/orchestrators/persistence-orchestrator.js and reach main.js state
+// only through deps. If the accept tap's forceSave lost its binding the
+// accepted red tag would not survive a reload; if Start fresh's resetSliceSave
+// did, the page would stay on Io's next-job beat instead of the opening packet.
+test("an accepted red tag survives a reload, and Start fresh then returns to the opening blue packet (#3568)", async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize(PHONE_VIEWPORT);
+  const id = `persist-reset-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  const saves = recordSaveRequests(page);
+  await playRoute(page, `/aftersign/?slot=${id}&player=${id}`, nextJob("kind"));
+  await waitForVersion(page);
+  await waitForBeat(page, "io-next-job");
+
+  await tapChoice(page, "accept-second-packet");
+  await expect(
+    page.locator('[data-aftersign-io-second-packet-pointer="accept-second-packet"]'),
+  ).toBeVisible({ timeout: WAIT_MS });
+
+  await page.reload({ waitUntil: "load" });
+  await waitForVersion(page);
+  await waitForBeat(page, "io-next-job");
+  await expect(page.locator("#packetButton")).toHaveText("Keep the seal", { timeout: WAIT_MS });
+
+  const reset = page.locator("#resetButton");
+  await expect(reset).toBeVisible({ timeout: WAIT_MS });
+  const clearsBefore = saves.landedClears;
+  await reset.click();
+  await expect(reset).toHaveText("Confirm start fresh");
+  await reset.click();
+  await waitForLandedClear(page, saves, clearsBefore, WAIT_MS);
+  await expect(page.locator('[data-beat-id="io-next-job"]')).toHaveCount(0, { timeout: WAIT_MS });
+  await expect(page.locator("#packetButton")).toHaveAttribute("data-packet-job", "blue-packet", { timeout: WAIT_MS });
+  await expect(page.locator("#packetButton")).toContainText("Blue packet");
+});
+
 test("asking what changed then lighting the vigil shows the vigil card with the light on, red tag accepted, and the road onward (#3100, #3545)", async ({ page }) => {
   test.setTimeout(COLD_START_MS);
   await page.setViewportSize(PHONE_VIEWPORT);
