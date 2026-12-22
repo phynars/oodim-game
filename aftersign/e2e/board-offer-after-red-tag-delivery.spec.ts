@@ -31,9 +31,10 @@ import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 //      is the only durable mark; ask-for-next-job must disarm it, and
 //      the board offer must NOT execute the red tag.
 //   b) Durable-acceptance path — "Take the second packet" was tapped
-//      before the red-tag delivery, so `redTagAccepted === true`
-//      persists after the delivery. The board offer must STILL replace
-//      the delivered red tag's delivery id.
+//      before the red-tag delivery, so `redTagAccepted === true`. A board
+//      pick before delivery keeps the accepted red tag armed; after its
+//      delivery Io moves on to the Bell Archive, not a job board that
+//      could replay the delivered tag.
 
 const PHONE_VIEWPORT = { width: 390, height: 844 } as const;
 const WAIT_MS = 15_000;
@@ -118,11 +119,14 @@ test.describe("AFTERSIGN — board offer after a completed red-tag delivery (#36
     await expect(redTagDelivery).toContainText("Deliver red tag");
     await redTagDelivery.tap();
 
-    await returnToIoAfterDelivery(page);
-    await waitForBeat(page, "io-return-recognition");
+    // The delivery line is shown at packet-delivered; Io's recognition
+    // line that follows replaces it.
+    await waitForBeat(page, "packet-delivered");
     await expect(page.locator("#line")).toContainText(
       "Red tag delivered to Saint Orra",
     );
+    await returnToIoAfterDelivery(page);
+    await waitForBeat(page, "io-return-recognition");
 
     // Round 3 — the regression path.
     await page
@@ -146,7 +150,8 @@ test.describe("AFTERSIGN — board offer after a completed red-tag delivery (#36
     // Fix (2): the board offer tap must take, not re-execute the red tag.
     await page.locator("#deliverButton").tap();
     await waitForBeat(page, "packet-offered");
-    const safeDelivery = page.locator("#job-offer-job-safe-delivery");
+    // The post-red-tag board offers Night transfer / Signed receipt.
+    const safeDelivery = page.locator("#job-offer-job-signed-receipt");
     await expect(safeDelivery).toBeVisible();
     await safeDelivery.tap();
 
@@ -169,7 +174,7 @@ test.describe("AFTERSIGN — board offer after a completed red-tag delivery (#36
     );
   });
 
-  test("durably accepted red tag: board offer after delivery replaces the red tag", async ({
+  test("durably accepted red tag: board pick keeps it armed, delivery leads to the Bell Archive not the board", async ({
     page,
   }) => {
     test.setTimeout(180_000);
@@ -182,9 +187,10 @@ test.describe("AFTERSIGN — board offer after a completed red-tag delivery (#36
     // The explicit "Take the second packet" tap is the ONLY input that
     // sets `state.player.redTagAccepted = true` (choice-orchestrator
     // `accept-second-packet`). Taking this branch here is what the
-    // review on #3606 demanded this spec cover: without it, the
+    // review on #3606 demanded this spec cover: it exercises the
     // `redTagAccepted === true || redTagAlreadyDelivered` guard in
-    // presentation-orchestrator's job-offer handler is never exercised.
+    // presentation-orchestrator's job-offer handler (accepted, undelivered:
+    // the red tag stays armed).
     await tapChoice(page, "accept-second-packet");
 
     const packetButton = page.locator("#packetButton");
@@ -214,47 +220,18 @@ test.describe("AFTERSIGN — board offer after a completed red-tag delivery (#36
       "Night transfer reached Saint Orra",
     );
 
-    // Round 3 — the durable-acceptance regression path. redTagAccepted
-    // is still true from the accept-second-packet tap above, so without
-    // the fix, ask-for-next-job + a board pick would re-execute the
-    // delivered red tag.
-    await page
-      .locator('button[data-return-reason="blunt"]:not([disabled])')
-      .tap();
-    await waitForBeat(page, "return-tone-choice");
-    await tapChoice(page, "ask-for-next-job");
-    await waitForBeat(page, "io-next-job");
-
-    // Fix (1): ask-for-next-job disarms a just-delivered red tag even
-    // when redTagAccepted is durably true.
-    await expect(packetButton).toHaveAttribute(
-      "data-packet-job",
-      "blue-packet",
-    );
-
-    await page.locator("#deliverButton").tap();
-    await waitForBeat(page, "packet-offered");
-    const secondBoardOffer = page.locator("#job-offer-job-safe-delivery");
-    await expect(secondBoardOffer).toBeVisible();
-    await secondBoardOffer.tap();
-
-    // Fix (2) — the durable-acceptance branch: the job-offer handler
-    // in presentation-orchestrator swaps a delivered red tag even when
-    // `state.player.redTagAccepted === true`, via the
-    // `redTagAlreadyDelivered` (slice flag) term in the guard.
-    await expect(packetButton).toHaveAttribute(
-      "data-packet-job",
-      "blue-packet",
-    );
-
-    await packetButton.tap();
-    await waitForBeat(page, "packet-choice");
-    await tapChoice(page, "acknowledge-kiosk");
-    await tapChoice(page, "deliver-packet");
-    await returnToIoAfterDelivery(page);
-    await waitForBeat(page, "io-return-recognition");
-    await expect(page.locator("#line")).not.toContainText(
-      "Red tag delivered to Saint Orra",
+    // Durable-acceptance path: with `redTagAccepted === true` the board
+    // pick above (Night transfer) kept the red tag armed — the delivery
+    // button still targeted Saint Orra. Once delivered, the accepted red
+    // tag does not loop back to a job board: Io's next step is the Bell
+    // Archive payback, so no board offer can re-execute the delivered tag.
+    await expect(
+      page.locator(
+        'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])',
+      ),
+    ).toBeVisible({ timeout: WAIT_MS });
+    await expect(page.locator("#deliverButton")).not.toHaveText(
+      "Deliver red tag to Saint Orra",
     );
   });
 });
