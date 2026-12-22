@@ -27,47 +27,20 @@
 // re-renders the packet button, mirror `jobOfferPressing.js`'s inFlight
 // map (see comments there).
 
-const FALLBACK_HOLD_MS = 96;
-const attachedButtons = new WeakSet();
-
-function resolveHoldMs(button) {
-  // Read from the computed CSS (--aftersign-packet-press-hold-ms is
-  // authored on :root in index.html). getPropertyValue on inline style
-  // returns "" for :root vars; use getComputedStyle so the cascade
-  // resolves it.
-  const raw = getComputedStyle(button)
-    .getPropertyValue("--aftersign-packet-press-hold-ms")
-    .trim();
-  const holdMs = Number.parseFloat(raw);
-  return Number.isFinite(holdMs) && holdMs > 0 ? holdMs : FALLBACK_HOLD_MS;
-}
-
-function armPressing(button) {
-  // Guard: don't re-arm inside an existing hold — the outstanding
-  // setTimeout will still restore the attribute at its original
-  // deadline, so a second pointerdown mid-hold would either double-
-  // stack the marker or race the restore. A single press-per-hold is
-  // the intended shape.
-  if (button.getAttribute("data-aftersign-packet-press") === "pressing") return;
-
-  const holdMs = resolveHoldMs(button);
-  button.setAttribute("data-aftersign-packet-press", "pressing");
-
-  window.setTimeout(() => {
-    // Only clear if we're still the ones holding the marker. A future
-    // handler that stamps a different value inside the hold window
-    // (e.g. an "armed" state) should not be clobbered on restore.
-    if (button.getAttribute("data-aftersign-packet-press") === "pressing") {
-      button.removeAttribute("data-aftersign-packet-press");
-    }
-  }, holdMs);
-}
+import { attachPressEnvelope } from "./pressEnvelope.js";
 
 /** Attach the canonical packet-press marker to `#packetButton`. */
 export function attachPacketOfferPressing(button) {
-  if (!(button instanceof HTMLButtonElement) || attachedButtons.has(button)) return;
-  attachedButtons.add(button);
-  button.addEventListener("pointerdown", () => armPressing(button), { passive: true });
+  attachPressEnvelope(button, {
+    attribute: "data-aftersign-packet-press",
+    holdProperty: "--aftersign-packet-press-hold-ms",
+    onCleanup: (target) => {
+      // Do not clobber a future state stamped during this hold.
+      if (target.getAttribute("data-aftersign-packet-press") === "pressing") {
+        target.removeAttribute("data-aftersign-packet-press");
+      }
+    },
+  });
 }
 
 function attachMounted() {

@@ -5,7 +5,7 @@ import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 
 // #3250 — the daily playtest's path: first job with "I listened" and a
 // route-risk pick, deliver, Return to Io, Evasive return, Ask for next job,
-// View next jobs, Deliver packet, then tap the red tag. The new job's route
+// View next jobs, then tap the red tag. The new job's route
 // choice must start clean: no "Selected route: …" receipt carried from the
 // first job, and "I listened" not pressed.
 
@@ -55,12 +55,13 @@ test.describe("AFTERSIGN next job clears the first job's route selection (#3250)
     await tapVisible(page, "#deliverButton");
     await waitForBeat(page, "io-next-job");
 
-    // View next jobs → Deliver packet → tap the red tag.
+    // View next jobs → tap the red tag. (#3615: "Deliver packet" here
+    // delivers the red tag outright, after which its spent seal control is
+    // hidden; the new job's route choice is opened by tapping the tag first.)
     await expect(page.locator("#deliverButton")).toHaveText("View next jobs");
     await tapVisible(page, "#deliverButton");
     await waitForBeat(page, "packet-offered");
     await expect(page.locator("#deliverButton")).toHaveText("Deliver packet");
-    await tapVisible(page, "#deliverButton");
     // pacing: player-speed gap before the red-tag tap, as in the reported phone playtest
     await page.waitForTimeout(800);
     await expect(page.locator("#packetButton")).toHaveText("Keep the seal");

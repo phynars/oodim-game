@@ -146,6 +146,20 @@ test.describe("AFTERSIGN red-tag round-two confirmation (#2829, #2356)", () => {
     await expect(page.getByText("You listened", { exact: true })).toHaveCount(0);
   });
 
+  // #3615: once the red tag has been delivered, only Return to Io may remain
+  // actionable. This served regression asserts the reported visible symptom:
+  // the spent Keep the seal control must not appear beside that return action.
+  test("red-tag delivery hides the spent seal choice beside Return to Io", async ({ page }) => {
+    await reachRoundTwoRedTag(page, "red-tag-spent-seal");
+    await tap(page, "#packetButton");
+    await waitForBeat(page, "packet-choice");
+    await tap(page, "#deliverButton");
+    await waitForBeat(page, "packet-delivered");
+
+    await expect(page.getByRole("button", { name: "Return to Io" })).toBeVisible();
+    await expect(page.locator("#packetButton")).toBeHidden();
+  });
+
   // #3068 — the playtest path: tap "I listened" on the blue packet, then at
   // Io's next job touch the red tag directly (no "Deliver next packet").
   // Main carried round one's route choice into the red-tag tray, so it

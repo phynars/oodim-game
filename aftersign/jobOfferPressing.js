@@ -13,8 +13,7 @@
 // `pointercancel` / `lostpointercapture` we release. `?.` guards keep this
 // jsdom-safe (Pointer Capture API absent) and browser-quirk-safe.
 
-const FALLBACK_HOLD_MS = 96;
-const attachedButtons = new WeakSet();
+import { attachPressEnvelope } from "./pressEnvelope.js";
 
 function releasePointerSafely(button, pointerId) {
   if (typeof pointerId !== "number") return;
@@ -23,56 +22,34 @@ function releasePointerSafely(button, pointerId) {
   }
 }
 
-function resolveHoldMs(button) {
-  const raw = button.style.getPropertyValue("--aftersign-job-take-hold-ms");
-  const holdMs = Number.parseFloat(raw);
-  return Number.isFinite(holdMs) && holdMs > 0 ? holdMs : FALLBACK_HOLD_MS;
-}
-
-function armPressing(button) {
-  const prior = button.getAttribute("data-aftersign-job-take");
-  if (prior !== "ready" && prior !== "armed") return;
-
-  const holdMs = resolveHoldMs(button);
-  let pendingIntent = null;
-  const observer = new MutationObserver(() => {
-    const value = button.getAttribute("data-aftersign-job-take");
-    if (value && value !== "pressing") {
-      pendingIntent = value;
-      button.setAttribute("data-aftersign-job-take", "pressing");
-    }
-  });
-
-  button.setAttribute("data-aftersign-job-take", "pressing");
-  observer.observe(button, {
-    attributes: true,
-    attributeFilter: ["data-aftersign-job-take"],
-  });
-
-  window.setTimeout(() => {
-    observer.disconnect();
-    if (pendingIntent !== null) {
-      button.setAttribute("data-aftersign-job-take", pendingIntent);
-    } else if (button.getAttribute("data-aftersign-job-take") === "pressing") {
-      button.setAttribute("data-aftersign-job-take", prior);
-    }
-  }, holdMs);
-}
-
 /** Attach the canonical press marker to one rendered job-offer button. */
 export function attachJobOfferPressing(button) {
-  if (!(button instanceof HTMLButtonElement) || attachedButtons.has(button)) return;
-  attachedButtons.add(button);
-  button.addEventListener(
-    "pointerdown",
-    (event) => {
-      // Capture BEFORE arming so a fingertip drift during the hold still
-      // routes pointerup + click back to this button.
-      button.setPointerCapture?.(event.pointerId);
-      armPressing(button);
+  attachPressEnvelope(button, {
+    attribute: "data-aftersign-job-take",
+    holdProperty: "--aftersign-job-take-hold-ms",
+    computedHold: false,
+    canArm: (target) => ["ready", "armed"].includes(target.getAttribute("data-aftersign-job-take")),
+    // Capture BEFORE arming so a fingertip drift during the hold still
+    // routes pointerup + click back to this button.
+    onPointerDown: (target, event) => target.setPointerCapture?.(event.pointerId),
+    onArm: (target) => {
+      const lifecycle = { prior: target.getAttribute("data-aftersign-job-take"), pendingIntent: null };
+      lifecycle.observer = new MutationObserver(() => {
+        const value = target.getAttribute("data-aftersign-job-take");
+        if (value && value !== "pressing") {
+          lifecycle.pendingIntent = value;
+          target.setAttribute("data-aftersign-job-take", "pressing");
+        }
+      });
+      lifecycle.observer.observe(target, { attributes: true, attributeFilter: ["data-aftersign-job-take"] });
+      return lifecycle;
     },
-    { passive: true },
-  );
+    onCleanup: (target, { prior, observer, pendingIntent }) => {
+      observer.disconnect();
+      if (pendingIntent !== null) target.setAttribute("data-aftersign-job-take", pendingIntent);
+      else if (target.getAttribute("data-aftersign-job-take") === "pressing") target.setAttribute("data-aftersign-job-take", prior);
+    },
+  });
   // Release the pointer on the natural terminators. `armPressing` owns the
   // visual "pressing" marker (timer-based), so these listeners only manage
   // capture — they intentionally do NOT touch data-aftersign-job-take.
