@@ -1,4 +1,4 @@
-export const createPacketOfferOrchestrator = ({
+export const createPacketOrchestrator = ({
   state,
   markStateDirty,
   registerPacketChoice,
@@ -139,7 +139,7 @@ export const createPacketOfferOrchestrator = ({
 
 // Packet delivery and frame runtime extracted from main.js (#3570).
 // All main-module references remain live through the binding object.
-export const createPacketOrchestrator = (deps) => {
+export const createPacketRuntimeOrchestrator = (deps) => {
   const deliverPacket = (source = "hud-button") => {
     deps.triggerKioskFeedback(source);
     deps.state.packet.delivered = true;
@@ -183,7 +183,7 @@ export const createPacketOrchestrator = (deps) => {
         ? deps.SECOND_ACTION.SKIPPED
         : null;
     const priorRouteAttentionFact = priorRouteAttention
-      ? deps.buildSecondActionMemoryFact({ secondAction: priorRouteAttention, sessionId })
+      ? deps.buildSecondActionMemoryFact({ secondAction: priorRouteAttention, sessionId: deps.sessionId })
       : null;
     // #3120: a trusted courier is earned by a STREAK of sealed deliveries
     // acknowledged at the deps.kiosk — deps.TRUSTED_COURIER_SEALED_STREAK of them, past
@@ -213,9 +213,9 @@ export const createPacketOrchestrator = (deps) => {
     const sealedStreak = thisDeliverySealedAcknowledged ? priorStreak + 1 : 0;
     const trustedCourier = priorTrusted || sealedStreak >= deps.TRUSTED_COURIER_SEALED_STREAK;
     const courierHistoryFact = trustedCourier
-      ? { kind: "courier-history", subject: "player", object: "trusted-courier", sessionId, source: "server" }
+      ? { kind: "courier-history", subject: "player", object: "trusted-courier", sessionId: deps.sessionId, source: "server" }
       : sealedStreak >= 2
-        ? { kind: "courier-history", subject: "player", object: "sealed-streak", count: sealedStreak, sessionId, source: "server" }
+        ? { kind: "courier-history", subject: "player", object: "sealed-streak", count: sealedStreak, sessionId: deps.sessionId, source: "server" }
         : null;
     // Each red-tag delivery owns its route fact. Do not reuse the blue packet's
     // route attention when the player has not made a red-tag route choice.
@@ -355,7 +355,7 @@ export const createPacketOrchestrator = (deps) => {
       failureFalloff,
       failureFeel: deps.FAILURE_FEEDBACK,
     });
-    screen.material.emissiveIntensity = 1.55 + Math.sin(t * 3.2) * 0.25 + kioskPulse * 1.2 + confirmFalloff * 0.7 + packetProgress * 0.65;
+    deps.screen.material.emissiveIntensity = 1.55 + Math.sin(t * 3.2) * 0.25 + kioskPulse * 1.2 + confirmFalloff * 0.7 + packetProgress * 0.65;
     deps.slotMesh.material.emissiveIntensity = 0.7 + kioskPulse * 1.5 + confirmFalloff * 0.45 + packetProgress * 0.4;
     deps.signLight.intensity = 7.4 + Math.sin(t * 2.4) * 0.8 + kioskPulse * 2.4 + confirmFalloff * 1.3 + recognitionMotion.signGlowBoost + packetProgress * 1.1;
     deps.state.interaction.kioskPulse = Math.max(0, kioskPulse - dt * deps.CONFIRM_FEEDBACK.pulseDecayPerSecond);

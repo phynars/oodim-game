@@ -12,7 +12,7 @@ import { createKioskScene } from "./src/kioskScene.js";
 import { createSceneOrchestrator } from "./orchestrators/scene-orchestrator.js";
 import { createJobOrchestrator } from "./orchestrators/job-orchestrator.js";
 import { createPublishOrchestrator } from "./orchestrators/publish-orchestrator.js";
-import { createPacketOfferOrchestrator, createPacketOrchestrator } from "./orchestrators/packet-orchestrator.js";
+import { createPacketOrchestrator, createPacketRuntimeOrchestrator } from "./orchestrators/packet-orchestrator.js";
 import { createMovementOrchestrator } from "./orchestrators/movement-orchestrator.js";
 import { createPresentationOrchestrator } from "./orchestrators/presentation-orchestrator.js";
 import { createDialogueScrollOrchestrator } from "./orchestrators/dialogue-scroll-orchestrator.js";
@@ -2486,7 +2486,7 @@ const sceneOrchestrator = createSceneOrchestrator({
 });
 const setBeat = sceneOrchestrator.setBeat;
 
-const packetOrchestrator = createPacketOfferOrchestrator({
+const packetOrchestrator = createPacketOrchestrator({
   state,
   markStateDirty,
   registerPacketChoice,
@@ -3493,6 +3493,8 @@ const packetRuntimeBindings = {};
 Object.defineProperties(packetRuntimeBindings, {
   triggerKioskFeedback: { get: () => triggerKioskFeedback },
   state: { get: () => state },
+  sessionId: { get: () => sessionId },
+  screen: { get: () => screen },
   aftersignVerticalSlice: { get: () => aftersignVerticalSlice, set: (value) => { aftersignVerticalSlice = value; } },
   recordAftersignThirdNpcRedTagDelivery: { get: () => recordAftersignThirdNpcRedTagDelivery },
   memoryFacts: { get: () => memoryFacts },
@@ -3545,7 +3547,7 @@ Object.defineProperties(packetRuntimeBindings, {
   composer: { get: () => composer },
   drainPointerIntentsForRenderedFrame: { get: () => drainPointerIntentsForRenderedFrame },
 });
-const packetRuntimeOrchestrator = createPacketOrchestrator(packetRuntimeBindings);
+const packetRuntimeOrchestrator = createPacketRuntimeOrchestrator(packetRuntimeBindings);
 
 const deliverPacket = (...args) => packetRuntimeOrchestrator.deliverPacket(...args);
 
