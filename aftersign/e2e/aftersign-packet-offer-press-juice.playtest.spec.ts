@@ -47,13 +47,13 @@ test.describe("AFTERSIGN packet-offer press juice", () => {
         attributeFilter: ["data-aftersign-packet-press"],
       });
     });
-    await page.mouse.move(base.x + base.width / 2, base.y + base.height / 2);
-    await page.mouse.down();
+    // A real touch on the visible button. The observer keeps the arm even
+    // after the hold timer clears the marker.
+    await packet.tap();
     await expect.poll(() => page.evaluate(
       () => (window as unknown as { __packetPressRecord?: { armed: boolean } }).__packetPressRecord?.armed,
     )).toBe(true);
 
-    await page.mouse.up();
     await waitForBeat(page, "packet-choice");
     await page.waitForTimeout(PRESS_FEEL.recoveryMs); // pacing
   });
