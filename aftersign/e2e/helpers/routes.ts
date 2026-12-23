@@ -76,6 +76,7 @@ export const doorJourney = (
   through: DoorJourneyStop = "episode-two-begun",
 ): DoorJourneyStep[] => {
   const end = DOOR_JOURNEY.findIndex(([stop]) => stop === through);
+  if (end < 0) throw new Error(`doorJourney: unknown stop "${through}"`);
   return DOOR_JOURNEY.slice(0, end + 1).map(([, step]) => step(choices));
 };
 
