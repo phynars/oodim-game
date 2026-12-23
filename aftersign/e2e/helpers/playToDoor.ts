@@ -99,7 +99,7 @@ async function playDoorJourneyStep(page: Page, step: DoorJourneyStep, door: Door
 /** Drives rendered Episode 1 controls to a selected Unlit Door outcome. */
 export async function playToDoor(page: Page, door: DoorChoice, options: DoorJourneyOptions = {}): Promise<void> {
   const { route = "direct", advance = tapAdvance, deliverAndReturnToIo, assertShortcutEnabled = false } = options;
-  for (const step of doorJourney("blunt", "archive-decoy", door, route)) {
+  for (const step of doorJourney({ reason: "blunt", maud: "archive-decoy", door, journey: route })) {
     await playDoorJourneyStep(page, step, door, advance, deliverAndReturnToIo, assertShortcutEnabled);
   }
 }
