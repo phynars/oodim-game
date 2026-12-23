@@ -235,6 +235,8 @@ export const createPacketRuntimeOrchestrator = (deps) => {
     // deps.pendingRecognitionArm declaration. Prevents cold-CI rAF starvation
     // from swallowing the impact-burst window (frames 4-20 @60fps).
     deps.pendingRecognitionArm = true;
+    deps.recognitionCueOwed = false;
+    deps.recognitionClockOwner = "delivery";
     deps.state.interaction.recognitionBeatReport = null;
     deps.lastImpactBurstChirpAt = null;
     deps.playKioskConfirm();
@@ -252,10 +254,13 @@ export const createPacketRuntimeOrchestrator = (deps) => {
       const { packetOutcome: memory_ref, secondAction: secondAction_memory_ref } = deps.memoryRefsFromMemory(deps.state.npcs.io.memory);
       const cameraMotion = deps.finishMemoryBeatCameraProbe();
       deps.publishRecognitionBeatReport(deps.MEMORY_RECOGNITION_FEEDBACK.durationMs);
-      deps.memoryRecognitionBeatStartedAt = null;
-      deps.pendingRecognitionArm = false;
-      deps.lastImpactBurstChirpAt = null;
-      deps.impactBurstParticles = [];
+      if (deps.recognitionClockOwner === "delivery") {
+        deps.memoryRecognitionBeatStartedAt = null;
+        deps.pendingRecognitionArm = false;
+        deps.lastImpactBurstChirpAt = null;
+        deps.impactBurstParticles = [];
+        deps.recognitionClockOwner = null;
+      }
       deps.state.story.memoryBeat = {
         kind: "io_packet_return",
         outcome: durableOutcome,
@@ -328,11 +333,17 @@ export const createPacketRuntimeOrchestrator = (deps) => {
     deps.syncRecognitionDomFeedback(now);
     deps.impactBurstParticles = recognitionMotion.impactBurst.particles;
     deps.presentationOrchestrator.syncImpactBurstDom(deps.impactBurstParticles);
-    if (recognitionMotion.impactBurst.chirp.shouldTrigger) {
-      const chirpKey = Math.round((now - deps.memoryRecognitionBeatStartedAt) * 1000) / 1000;
-      if (deps.lastImpactBurstChirpAt !== chirpKey) {
-        deps.lastImpactBurstChirpAt = chirpKey;
-        deps.triggerRecognitionImpactChirp(recognitionMotion.impactBurst.chirp);
+    // #3594: the recognition beat's one audible cue. The envelope's chirp
+    // window is a single 60fps frame (~16.7ms), so a frame that lands just
+    // after it used to skip the cue entirely. Fire once per beat on the
+    // first frame at or past the chirp point, sampling the envelope AT that
+    // point so reduced motion still suppresses it.
+    if (deps.recognitionCueOwed && deps.memoryRecognitionBeatStartedAt !== null && deps.lastImpactBurstChirpAt === null) {
+      if (now - deps.memoryRecognitionBeatStartedAt >= deps.RECOGNITION_CHIRP_POINT_MS) {
+        deps.lastImpactBurstChirpAt = deps.RECOGNITION_CHIRP_POINT_MS;
+        deps.recognitionCueOwed = false;
+        const chirpAtPoint = deps.recognitionEnvelopeAt(deps.RECOGNITION_CHIRP_POINT_MS).impactBurst.chirp;
+        if (chirpAtPoint.shouldTrigger) deps.triggerRecognitionImpactChirp(chirpAtPoint);
       }
     }
     const rig = deps.stepCameraRig(dt);

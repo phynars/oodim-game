@@ -538,6 +538,7 @@ export const createSavePersistenceOrchestrator = (deps) => {
     };
     deps.memoryRecognitionBeatStartedAt = null;
     deps.pendingRecognitionArm = false;
+    deps.recognitionCueOwed = false;
     deps.recognitionDomFeedback = {
       active: false,
       signGlowPx: 0,

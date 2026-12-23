@@ -2914,6 +2914,8 @@ const advance = async () => {
     // so cold-CI rAF starvation cannot skip the burst window. See the
     // pendingRecognitionArm declaration for the full rationale.
     pendingRecognitionArm = true;
+    recognitionCueOwed = true;
+    recognitionClockOwner = "return";
     state.interaction.recognitionBeatReport = null;
     lastImpactBurstChirpAt = null;
     impactBurstParticles = [];
@@ -3051,6 +3053,8 @@ const savePersistenceOrchestrator = createSavePersistenceOrchestrator({
   get packetOrchestrator() { return packetOrchestrator; },
   get pendingRecognitionArm() { return pendingRecognitionArm; },
   set pendingRecognitionArm(value) { pendingRecognitionArm = value; },
+  get recognitionCueOwed() { return recognitionCueOwed; },
+  set recognitionCueOwed(value) { recognitionCueOwed = value; },
   get persist() { return persist; },
   get persistAuthoritative() { return persistAuthoritative; },
   get presentationOrchestrator() { return presentationOrchestrator; },
@@ -3232,6 +3236,21 @@ const publishRecognitionBeatReport = (durationMs) => {
 // tail lands after inputLockMs anyway.
 let pendingRecognitionArm = false;
 let lastImpactBurstChirpAt = null;
+// Midpoint of the envelope's chirp frame (anticipation 120ms + frame 4 at
+// 60fps = 186.7ms, frame length 16.7ms): src/recognitionFeedbackBridge.ts.
+const RECOGNITION_CHIRP_POINT_MS = 120 + 4.5 * (1000 / 60);
+// #3594: one audible cue per player route. Both deliverPacket() and
+// advance() arm the recognition clock, so keying the cue on the clock
+// alone chirped twice on delivery -> Return to Io. Only the return
+// recognition beat (advance(), also the reload->return path) owes the
+// cue; the delivery beat keeps its visual accent silent. The flag is
+// consumed when the cue fires, so a later clock reset cannot re-fire it.
+let recognitionCueOwed = false;
+// Which arm owns the recognition clock: "delivery" (deliverPacket) or
+// "return" (advance). A fast Return to Io re-arms the clock before the
+// delivery beat's timeout lands; that timeout must not then null the
+// return beat's clock (it did, swallowing the return beat's cue).
+let recognitionClockOwner = null;
 let impactBurstParticles = [];
 let recognitionDomFeedback = {
   active: false,
@@ -3505,6 +3524,10 @@ Object.defineProperties(packetRuntimeBindings, {
   TRUSTED_COURIER_SEALED_STREAK: { get: () => TRUSTED_COURIER_SEALED_STREAK },
   startMemoryBeatCameraProbe: { get: () => startMemoryBeatCameraProbe },
   pendingRecognitionArm: { get: () => pendingRecognitionArm, set: (value) => { pendingRecognitionArm = value; } },
+  recognitionCueOwed: { get: () => recognitionCueOwed, set: (value) => { recognitionCueOwed = value; } },
+  recognitionClockOwner: { get: () => recognitionClockOwner, set: (value) => { recognitionClockOwner = value; } },
+  RECOGNITION_CHIRP_POINT_MS: { get: () => RECOGNITION_CHIRP_POINT_MS },
+  recognitionEnvelopeAt: { get: () => recognitionEnvelopeAt },
   lastImpactBurstChirpAt: { get: () => lastImpactBurstChirpAt, set: (value) => { lastImpactBurstChirpAt = value; } },
   playKioskConfirm: { get: () => playKioskConfirm },
   markStateDirty: { get: () => markStateDirty },
