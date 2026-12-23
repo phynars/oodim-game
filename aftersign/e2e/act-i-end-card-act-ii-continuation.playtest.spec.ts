@@ -45,7 +45,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       const completion = opening.locator('[data-act-two-continuation="content-complete"]');
       await expect(completion).toHaveText("Episode 2, Act II is complete.");
       const continued = opening.locator('[data-act-two-continuation="to-be-continued"]');
-      await expect(continued).toHaveText("No further Episode 2 story is available yet. Enter the first door to view the current end.");
+      await expect(continued).toHaveText("This is the end of Episode 2 for now. No further story is available yet; your progress is saved, and a future episode will continue from here.");
       await expectVisibleInViewport(page, continued);
       const endCard = opening.locator('[data-act-two-end-card="true"]');
       await expect(endCard).toContainText(`Shortcut answer: ${answer}`);
@@ -59,9 +59,9 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await tapVisible(page, continueBeyondActTwo);
       const nextBeat = page.locator('[data-episode-two-next-beat="true"]');
       await expect(nextBeat).toContainText("End of Episode 2, Act II");
-      await expect(nextBeat).toContainText("end of the currently available Episode 2 story");
+      await expect(nextBeat).toContainText("end of Episode 2 for now; no further story is available yet");
       await expect(nextBeat.locator('[data-episode-two-continuation-outcome="entered-first-door"]'))
-        .toHaveText("You enter the first door. More Episode 2 story is to be continued.");
+        .toHaveText("You enter the first door. Your progress is saved, and a future episode will continue from here.");
       // A new browser context has no in-memory game state, so this distinguishes
       // slot restoration from reusing the original page's in-memory state.
       // The fresh context proves restore from the server slot; the first page's
@@ -78,9 +78,9 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await restoredPage.goto(`/aftersign/?slot=act-two-${answer}-${id}&player=e2e-${id}`, { waitUntil: "load" });
       const restoredNextBeat = restoredPage.locator('[data-episode-two-next-beat="true"]');
       await expect(restoredNextBeat).toContainText("End of Episode 2, Act II", { timeout: WAIT });
-      await expect(restoredNextBeat).toContainText("end of the currently available Episode 2 story");
+      await expect(restoredNextBeat).toContainText("end of Episode 2 for now; no further story is available yet");
       await expect(restoredNextBeat.locator('[data-episode-two-continuation-outcome="entered-first-door"]'))
-        .toHaveText("You enter the first door. More Episode 2 story is to be continued.");
+        .toHaveText("You enter the first door. Your progress is saved, and a future episode will continue from here.");
       // #3587 — the door end must offer a forward, non-rewinding step, not
       // only replay / Start fresh.
       const stepThrough = restoredNextBeat.getByRole("button", { name: "Step through the first door" });
@@ -113,10 +113,21 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await expect(reloadedNextBeat.locator(`[data-first-door-letter-response="${letterStep}"]`))
         .toContainText(answer === "take" ? "Now you know who is waiting." : "Some names should arrive before they are read.", { timeout: WAIT });
       await expect(reloadedNextBeat.locator('[data-episode-two-progress-kept="true"]'))
-        .toContainText("You have reached the current end of Episode 2");
+        .toHaveText("Your choice at the first door is saved. This is the end of Episode 2 for now; no further story is available yet. A future episode will continue from here.");
+      await expect(reloadedNextBeat.locator('[data-episode-two-progress-kept="true"]')).not.toContainText("picks up");
       await expect(reloadedNextBeat.locator('[data-episode-two-ending-title="true"]'))
         .toHaveText("End of available Episode 2");
       await expect(reloadedNextBeat.locator("[data-first-door-letter]")).toHaveCount(0);
+      // #3632 F2 — at the reported terminal state, arming Start fresh must
+      // warn before erasing; cancel keeps the run so the replay check below holds.
+      await expect(restoredPage.locator("#resetWarning")).toBeHidden();
+      await tapVisible(restoredPage, restoredPage.locator("#resetButton"));
+      await expect(restoredPage.locator("#resetButton")).toHaveText("Confirm start fresh");
+      await expect(restoredPage.locator("#resetWarning")).toHaveText("This erases your progress");
+      await expectVisibleInViewport(restoredPage, restoredPage.locator("#resetWarning"));
+      await tapVisible(restoredPage, restoredPage.locator("#cancelResetButton"));
+      await expect(restoredPage.locator("#resetWarning")).toBeHidden();
+      await expect(reloadedNextBeat.locator('[data-episode-two-progress-kept="true"]')).toBeVisible();
       const replayQuestion = reloadedNextBeat.getByRole("button", { name: "Replay the Child's question (rewinds)" });
       await expectVisibleInViewport(restoredPage, replayQuestion);
       await replayQuestion.tap({ timeout: WAIT });

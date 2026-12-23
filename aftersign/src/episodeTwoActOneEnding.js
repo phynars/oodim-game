@@ -131,7 +131,9 @@ export const renderEpisodeTwoNextBeat = (doc, { answer, firstDoorStep }, onRepla
       endingTitle.textContent = "End of available Episode 2";
       const end = doc.createElement("p");
       end.setAttribute("data-episode-two-progress-kept", "true");
-      end.textContent = "Your choice at the first door is saved. You have reached the current end of Episode 2; the next part picks up with this letter.";
+      // #3632 F1 — this is the terminal screen: say plainly the story ends
+      // here for now, rather than implying a next part is playable.
+      end.textContent = "Your choice at the first door is saved. This is the end of Episode 2 for now; no further story is available yet. A future episode will continue from here.";
       card.append(response, endingTitle, end, replay);
     }
     host.append(card);
@@ -141,10 +143,10 @@ export const renderEpisodeTwoNextBeat = (doc, { answer, firstDoorStep }, onRepla
   const title = doc.createElement("strong");
   title.textContent = "End of Episode 2, Act II";
   const copy = doc.createElement("p");
-  copy.textContent = "The Unaddressed Child leads you to a door with no name. This is the end of the currently available Episode 2 story.";
+  copy.textContent = "The Unaddressed Child leads you to a door with no name. This is the end of Episode 2 for now; no further story is available yet.";
   const outcome = doc.createElement("p");
   outcome.setAttribute("data-episode-two-continuation-outcome", "entered-first-door");
-  outcome.textContent = "You enter the first door. More Episode 2 story is to be continued.";
+  outcome.textContent = "You enter the first door. Your progress is saved, and a future episode will continue from here.";
   // #3587 — a forward, non-destructive, saved step past the door so the
   // player is not left with only rewind / wipe controls.
   const forward = makeButton(
@@ -223,7 +225,7 @@ export const renderEpisodeTwoActTwoOpening = (
     completion.textContent = "Episode 2, Act II is complete.";
     const continued = doc.createElement("p");
     continued.setAttribute("data-act-two-continuation", "to-be-continued");
-    continued.textContent = "No further Episode 2 story is available yet. Enter the first door to view the current end.";
+    continued.textContent = "This is the end of Episode 2 for now. No further story is available yet; your progress is saved, and a future episode will continue from here.";
     const continueButton = doc.createElement("button");
     continueButton.type = "button";
     continueButton.textContent = "Enter the first door";

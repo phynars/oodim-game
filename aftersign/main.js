@@ -963,6 +963,7 @@ const deliverButton = document.querySelector("#deliverButton");
 const soundButton = document.querySelector("#soundButton");
 const resetButton = document.querySelector("#resetButton");
 const cancelResetButton = document.querySelector("#cancelResetButton");
+const resetWarning = document.querySelector("#resetWarning");
 const movePad = document.querySelector("#movePad");
 const movePadKnob = document.querySelector("#movePadKnob");
 const impactBurstOverlay = document.querySelector("#recognitionImpactBurst");
@@ -3707,6 +3708,7 @@ const clearResetConfirmation = () => {
   resetButton.textContent = "Start fresh";
   resetButton.removeAttribute("data-reset-confirmation");
   cancelResetButton.hidden = true;
+  if (resetWarning) resetWarning.hidden = true;
 };
 resetButton.addEventListener("click", () => {
   if (!resetConfirmationPending) {
@@ -3714,6 +3716,8 @@ resetButton.addEventListener("click", () => {
     resetButton.textContent = "Confirm start fresh";
     resetButton.setAttribute("data-reset-confirmation", "pending");
     cancelResetButton.hidden = false;
+    // #3632: warn before the confirming tap erases the run.
+    if (resetWarning) resetWarning.hidden = false;
     resetConfirmationTimeout = window.setTimeout(
       clearResetConfirmation,
       RESET_CONFIRMATION_TIMEOUT_MS,
