@@ -53,7 +53,7 @@ const need = <T>(value: T | undefined, name: string): T => {
 };
 
 // THE one owned Episode 1 progression through the Unlit Door. The route DSL
-// (journeyRouteSteps, below) and playToDoor both consume it; nothing else
+// (journeyRoute, below) and playToDoor both consume it; nothing else
 // restates these taps. Each entry is tagged with the stop it completes.
 const DOOR_JOURNEY: Array<[DoorJourneyStop | null, (c: DoorJourneyChoices) => DoorJourneyStep]> = [
   ["first-delivery", (c) => ({ action: "deliver", jobId: "job-safe-delivery", journey: c.journey ?? "direct" })],
