@@ -67,11 +67,14 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
     const opening = page.locator('[data-act-two-opening-id="episode-two-act-two-take-opening"]');
     await tapVisible(page, opening.getByRole("button", { name: /I know where to begin/ }));
     await tapVisible(page, opening.getByRole("button", { name: "Enter the first door" }));
-    await expect(page.locator('[data-episode-two-next-beat="true"]')).toContainText("End of Episode 2, Act II", { timeout: WAIT });
+    const ending = page.locator('[data-episode-two-next-beat="true"]');
+    await expect(ending).toContainText("End of Episode 2, Act II", { timeout: WAIT });
+    await expect(ending).toContainText("end of Episode 2 for now");
 
     const clearsBefore = saves.landedClears;
-    await tap(page, "#resetButton");
-    await expect(page.locator("#resetButton")).toHaveText("Confirm start fresh");
+    await tapVisible(page, page.locator("#resetButton"));
+    await expect(page.locator("#resetButton")).toHaveText("Confirm start fresh — this erases your progress");
+    expect(saves.landedClears, "arming Start fresh must not erase progress").toBe(clearsBefore);
     await tap(page, "#resetButton");
     await waitForLandedClear(page, saves, clearsBefore);
     await expect(page.locator('[data-episode-two-next-beat="true"]')).toHaveCount(0, { timeout: WAIT });

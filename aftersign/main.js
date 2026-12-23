@@ -3711,7 +3711,7 @@ const clearResetConfirmation = () => {
 resetButton.addEventListener("click", () => {
   if (!resetConfirmationPending) {
     resetConfirmationPending = true;
-    resetButton.textContent = "Confirm start fresh";
+    resetButton.textContent = "Confirm start fresh — this erases your progress";
     resetButton.setAttribute("data-reset-confirmation", "pending");
     cancelResetButton.hidden = false;
     resetConfirmationTimeout = window.setTimeout(
