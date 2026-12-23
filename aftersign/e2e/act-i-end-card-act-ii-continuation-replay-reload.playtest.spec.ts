@@ -73,7 +73,9 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
 
     const clearsBefore = saves.landedClears;
     await tapVisible(page, page.locator("#resetButton"));
-    await expect(page.locator("#resetButton")).toHaveText("Confirm start fresh — this erases your progress");
+    await expect(page.locator("#resetButton")).toHaveText("Confirm start fresh");
+    await expect(page.locator("#resetWarning")).toHaveText("This erases your progress");
+    await expectVisibleInViewport(page, page.locator("#resetWarning"));
     expect(saves.landedClears, "arming Start fresh must not erase progress").toBe(clearsBefore);
     await tap(page, "#resetButton");
     await waitForLandedClear(page, saves, clearsBefore);

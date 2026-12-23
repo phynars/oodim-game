@@ -859,6 +859,15 @@
         pointer-events: auto;
       }
 
+      .slice-save-controls .reset-warning {
+        font-size: 12px;
+        color: rgba(255, 196, 168, 0.95);
+      }
+
+      .slice-save-controls .reset-warning[hidden] {
+        display: none;
+      }
+
       /* Inline label (no full-width row) so the separated section adds no
          height to the HUD panel — a taller panel covers #movePad. */
       .slice-save-controls::before {
@@ -1614,6 +1623,9 @@
         <div class="slice-save-controls" aria-label="Slice save">
           <button id="resetButton" type="button">Start fresh</button>
           <button id="cancelResetButton" type="button" hidden>Cancel</button>
+          <!-- #3632: armed-state warning, kept outside #resetButton so its
+               label stays "Confirm start fresh". -->
+          <span id="resetWarning" class="reset-warning" role="alert" hidden>This erases your progress</span>
         </div>
       </div>
     </section>
