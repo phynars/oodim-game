@@ -2,6 +2,21 @@
 // Main-module bindings are injected through deps getters/setters so the composition root
 // retains its initialization order while this orchestrator reads live runtime state.
 export const createLineOrchestrator = (deps) => {
+  // All Act II controls use this optimistic authoritative-save lifecycle so a
+  // rejected save returns the visible branch to its prior durable state.
+  const persistActTwoTransition = async ({ snapshot, mutate, restore, isCurrent }) => {
+    const previous = snapshot();
+    mutate();
+    deps.markStateDirty();
+    const persisted = await deps.persistAuthoritative({ dirty: true });
+    if (!persisted && isCurrent()) {
+      restore(previous);
+      deps.markStateDirty();
+    }
+    deps.renderText();
+    deps.publishState();
+  };
+
   const lineForBeat = () => {
   const episodeTwoActOne = deps.resolveEpisodeTwoActOneOrchestration({
     beat: deps.state.scene.beat,
@@ -23,24 +38,35 @@ export const createLineOrchestrator = (deps) => {
         actTwoOpening: episodeTwoActOne.actTwoOpening,
         onUnaddressedChildAnswer: async (answerId) => {
           if (deps.state.story.unaddressedChildAnswer) return;
-          deps.state.story.unaddressedChildAnswer = answerId;
-          deps.markStateDirty();
-          const persisted = await deps.persistAuthoritative({ dirty: true });
-          if (!persisted && deps.state.story.unaddressedChildAnswer === answerId) {
-            deps.state.story.unaddressedChildAnswer = null;
-            deps.markStateDirty();
-          }
-          deps.renderText();
-          deps.publishState();
+          await persistActTwoTransition({
+            snapshot: () => deps.state.story.unaddressedChildAnswer,
+            mutate: () => { deps.state.story.unaddressedChildAnswer = answerId; },
+            restore: (previous) => { deps.state.story.unaddressedChildAnswer = previous; },
+            isCurrent: () => deps.state.story.unaddressedChildAnswer === answerId,
+          });
         },
         onReplayActTwo: async () => {
-          deps.state.story.unaddressedChildAnswer = null;
-          deps.state.story.episodeTwoActTwoContinued = false;
-          deps.state.story.episodeTwoFirstDoorStep = null;
-          deps.markStateDirty();
-          await deps.persistAuthoritative({ dirty: true });
-          deps.renderText();
-          deps.publishState();
+          await persistActTwoTransition({
+            snapshot: () => ({
+              unaddressedChildAnswer: deps.state.story.unaddressedChildAnswer,
+              episodeTwoActTwoContinued: deps.state.story.episodeTwoActTwoContinued,
+              episodeTwoFirstDoorStep: deps.state.story.episodeTwoFirstDoorStep,
+            }),
+            mutate: () => {
+              deps.state.story.unaddressedChildAnswer = null;
+              deps.state.story.episodeTwoActTwoContinued = false;
+              deps.state.story.episodeTwoFirstDoorStep = null;
+            },
+            restore: (previous) => {
+              deps.state.story.unaddressedChildAnswer = previous.unaddressedChildAnswer;
+              deps.state.story.episodeTwoActTwoContinued = previous.episodeTwoActTwoContinued;
+              deps.state.story.episodeTwoFirstDoorStep = previous.episodeTwoFirstDoorStep;
+            },
+            isCurrent: () =>
+              deps.state.story.unaddressedChildAnswer === null
+              && deps.state.story.episodeTwoActTwoContinued === false
+              && deps.state.story.episodeTwoFirstDoorStep === null,
+          });
         },
         // #3587 — step through the first door, then choose what to do with
         // the letter there. Each step is saved authoritatively and rolled
@@ -49,27 +75,21 @@ export const createLineOrchestrator = (deps) => {
           if (!deps.isFirstDoorStep(step)) return;
           const previous = deps.state.story.episodeTwoFirstDoorStep ?? null;
           if (step === "through" ? previous !== null : previous !== "through") return;
-          deps.state.story.episodeTwoFirstDoorStep = step;
-          deps.markStateDirty();
-          const persisted = await deps.persistAuthoritative({ dirty: true });
-          if (!persisted && deps.state.story.episodeTwoFirstDoorStep === step) {
-            deps.state.story.episodeTwoFirstDoorStep = previous;
-            deps.markStateDirty();
-          }
-          deps.renderText();
-          deps.publishState();
+          await persistActTwoTransition({
+            snapshot: () => previous,
+            mutate: () => { deps.state.story.episodeTwoFirstDoorStep = step; },
+            restore: (prior) => { deps.state.story.episodeTwoFirstDoorStep = prior; },
+            isCurrent: () => deps.state.story.episodeTwoFirstDoorStep === step,
+          });
         },
         onContinueBeyondActTwo: async () => {
           if (deps.state.story.episodeTwoActTwoContinued) return;
-          deps.state.story.episodeTwoActTwoContinued = true;
-          deps.markStateDirty();
-          const persisted = await deps.persistAuthoritative({ dirty: true });
-          if (!persisted && deps.state.story.episodeTwoActTwoContinued) {
-            deps.state.story.episodeTwoActTwoContinued = false;
-            deps.markStateDirty();
-          }
-          deps.renderText();
-          deps.publishState();
+          await persistActTwoTransition({
+            snapshot: () => deps.state.story.episodeTwoActTwoContinued,
+            mutate: () => { deps.state.story.episodeTwoActTwoContinued = true; },
+            restore: (previous) => { deps.state.story.episodeTwoActTwoContinued = previous; },
+            isCurrent: () => deps.state.story.episodeTwoActTwoContinued === true,
+          });
         },
       });
       deps.scrollDialogueToNewestSection(deps.document.getElementById("episodeOneEnding"));
