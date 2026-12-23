@@ -12,6 +12,7 @@ const TAKE_BUTTON_TEXT: Record<string, string> = {
   "i-know-where-to-begin": "I know where to begin by the quiet door.",
 };
 const ACT_TWO_TAKE = '[data-act-two-opening-id="episode-two-act-two-take-opening"]';
+const ACT_TWO_REFUSE = '[data-act-two-opening-id="episode-two-act-two-refuse-opening"]';
 test.use({ viewport: PHONE_VIEWPORT, hasTouch: true, isMobile: true });
 
 async function tap(page: Page, selector: string) {
@@ -27,10 +28,14 @@ async function reachChild(page: Page, slot: string, player: string) {
 }
 
 async function chooseNikoTakeAndContinue(page: Page) {
-  await tap(page, 'button[data-niko-shortcut-choice="take"]');
+  await chooseNikoShortcutAndContinue(page, "take", ACT_TWO_TAKE);
+}
+
+async function chooseNikoShortcutAndContinue(page: Page, answer: "take" | "refuse", opening: string) {
+  await tap(page, `button[data-niko-shortcut-choice="${answer}"]`);
   await expect(page.locator('[data-ending-id="episode-two-act-one"]')).toBeVisible({ timeout: WAIT_MS });
   await tap(page, '[data-episode-two-next-step="act-two-continuation"]');
-  await expect(page.locator(ACT_TWO_TAKE)).toBeVisible({ timeout: WAIT_MS });
+  await expect(page.locator(opening)).toBeVisible({ timeout: WAIT_MS });
 }
 
 async function fresh(browser: Browser, slot: string, player: string) {
@@ -106,6 +111,28 @@ test.describe("Unaddressed Child answer (#3055, moved to Act II by #3067)", () =
         const card = restored.locator('[data-act-two-end-card="true"]');
         await expect(card).toBeVisible({ timeout: WAIT_MS });
         await expect(card).toContainText("Your answer: I know where to begin.");
+      } finally { await context.close(); }
+    }).toPass({ timeout: 90_000, intervals: [1_000, 2_000, 5_000] });
+  });
+
+  test("recalls the refuse-branch confident answer on the Act II end card and after fresh-context restore", async ({ page, browser }) => {
+    test.setTimeout(300_000);
+    const { slot, player } = ids("refuse-confident");
+    await reachChild(page, slot, player);
+    await chooseNikoShortcutAndContinue(page, "refuse", ACT_TWO_REFUSE);
+    const answer = page.locator(`${ACT_TWO_REFUSE} button[data-unaddressed-child-answer="i-know-where-to-begin"]`);
+    await expect(answer).toHaveText("I know where to begin the long way.");
+    await tap(page, `${ACT_TWO_REFUSE} button[data-unaddressed-child-answer="i-know-where-to-begin"]`);
+    const expected = ["Shortcut answer: refuse", "Where do you begin?", "Your answer: I know where to begin."];
+    const card = page.locator('[data-act-two-end-card="true"]');
+    await expect(card).toBeVisible({ timeout: WAIT_MS });
+    for (const text of expected) await expect(card).toContainText(text);
+    await expect(async () => {
+      const { context, page: restored } = await fresh(browser, slot, player);
+      try {
+        const restoredCard = restored.locator('[data-act-two-end-card="true"]');
+        await expect(restoredCard).toBeVisible({ timeout: WAIT_MS });
+        for (const text of expected) await expect(restoredCard).toContainText(text);
       } finally { await context.close(); }
     }).toPass({ timeout: 90_000, intervals: [1_000, 2_000, 5_000] });
   });
