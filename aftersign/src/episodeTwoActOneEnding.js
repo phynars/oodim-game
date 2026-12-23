@@ -131,7 +131,9 @@ export const renderEpisodeTwoNextBeat = (doc, { answer, firstDoorStep }, onRepla
       endingTitle.textContent = "End of available Episode 2";
       const end = doc.createElement("p");
       end.setAttribute("data-episode-two-progress-kept", "true");
-      end.textContent = "Your choice at the first door is saved. You have reached the current end of Episode 2; the next part picks up with this letter.";
+      // #3632 F1 — this is the terminal screen: say plainly the story ends
+      // here for now, rather than implying a next part is playable.
+      end.textContent = "Your choice at the first door is saved. This is the end of Episode 2 for now; no further story is available yet. A future episode will continue from here.";
       card.append(response, endingTitle, end, replay);
     }
     host.append(card);
