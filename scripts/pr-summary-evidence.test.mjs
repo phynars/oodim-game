@@ -22,6 +22,18 @@ test("permits quoted or code mentions of the phrase when CI succeeded", () => {
   assert.equal(summaryEvidenceVerdict("Tests were not run. Also “quoted”.", { e2e: "success" }).ok, false);
 });
 
+test("permits reported unavailable-CI claims but rejects direct denials when CI succeeded", () => {
+  assert.deepEqual(
+    summaryEvidenceVerdict(
+      "That body's summary claimed CI had not run on the new commit, while the CI record showed success.",
+      { e2e: "success" },
+    ),
+    { ok: true, reason: null },
+  );
+  assert.equal(summaryEvidenceVerdict("CI has not run on the new commit yet.", { e2e: "success" }).ok, false);
+  assert.equal(summaryEvidenceVerdict("Tests not run.", { e2e: "success" }).ok, false);
+});
+
 test("permits unrelated not-run prose even when CI succeeded", () => {
   assert.deepEqual(summaryEvidenceVerdict("The migration was not run in production.", { e2e: "success" }), { ok: true, reason: null });
 });
