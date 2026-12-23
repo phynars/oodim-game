@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { returnToIoAfterDelivery } from "./returnToIo";
+import { doorJourney, type DoorChoice, type DoorJourneyStep } from "./routes";
 
 const WAIT = 15_000;
 
@@ -61,20 +62,44 @@ async function deliverOffered(
   await beat(page, "io-return-recognition");
 }
 
+async function playDoorJourneyStep(page: Page, step: DoorJourneyStep, door: DoorChoice, advance: Advance, deliver: DeliveryReturn | undefined, assertShortcutEnabled: boolean): Promise<void> {
+  switch (step.action) {
+    case "deliver":
+      await deliverOffered(page, step.jobId, step.journey, advance, deliver, assertShortcutEnabled && step.jobId === "job-safe-delivery");
+      return;
+    case "return-reason":
+      await advance(page, `button[data-return-reason="${step.reason}"]:not([disabled])`, '[data-beat-id="return-tone-choice"]');
+      await beat(page, "return-tone-choice");
+      return;
+    case "choice": {
+      const selectors = {
+        "ask-for-next-job": ['button[data-choice-id="ask-for-next-job"]', '[data-beat-id="io-next-job"]'],
+        "accept-second-packet": ['button[data-choice-id="accept-second-packet"]', '#line[data-beat-id="io-next-job"]:has-text("what you are willing to owe")'],
+        "deliver-packet": ['button[data-choice-id="deliver-packet"]', '[data-beat-id="packet-offered"]'],
+        "open-unlit-door": ['button[data-choice-id="open-unlit-door"]', `button[data-choice-id="${door}"]`],
+        "begin-episode-two": ["#beginEpisodeTwo", "#episodeTwoJob"],
+      } as const;
+      const [selector, expected] = selectors[step.id];
+      await advance(page, selector, expected);
+      if (step.id === "ask-for-next-job") await beat(page, "io-next-job");
+      return;
+    }
+    case "orra-payback":
+      await advance(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]', '[data-maud-name-choice="archive-decoy"]');
+      return;
+    case "maud-choice":
+      await advance(page, `[data-maud-name-choice="${step.choice}"]`, '[data-choice-id="open-unlit-door"]');
+      return;
+    case "door-choice":
+      await advance(page, `button[data-choice-id="${step.choice}"]`, "#beginEpisodeTwo");
+      return;
+  }
+}
+
 /** Drives rendered Episode 1 controls to a selected Unlit Door outcome. */
-export async function playToDoor(page: Page, door: string, options: DoorJourneyOptions = {}): Promise<void> {
+export async function playToDoor(page: Page, door: DoorChoice, options: DoorJourneyOptions = {}): Promise<void> {
   const { route = "direct", advance = tapAdvance, deliverAndReturnToIo, assertShortcutEnabled = false } = options;
-  await deliverOffered(page, "job-safe-delivery", route, advance, deliverAndReturnToIo, assertShortcutEnabled);
-  await advance(page, 'button[data-return-reason="blunt"]:not([disabled])', '[data-beat-id="return-tone-choice"]');
-  await beat(page, "return-tone-choice");
-  await advance(page, 'button[data-choice-id="ask-for-next-job"]', '[data-beat-id="io-next-job"]');
-  await beat(page, "io-next-job");
-  await advance(page, 'button[data-choice-id="accept-second-packet"]', '#line[data-beat-id="io-next-job"]:has-text("what you are willing to owe")');
-  await advance(page, 'button[data-choice-id="deliver-packet"]', '[data-beat-id="packet-offered"]');
-  await deliverOffered(page, "job-night-transfer", "direct", advance, deliverAndReturnToIo, false);
-  await advance(page, 'button[data-orra-payback-action="carry-name-to-bell-archive"]', '[data-maud-name-choice="archive-decoy"]');
-  await advance(page, 'button[data-maud-name-choice="archive-decoy"]', '[data-choice-id="open-unlit-door"]');
-  await advance(page, 'button[data-choice-id="open-unlit-door"]', `button[data-choice-id="${door}"]`);
-  await advance(page, `button[data-choice-id="${door}"]`, "#beginEpisodeTwo");
-  await advance(page, "#beginEpisodeTwo", "#episodeTwoJob");
+  for (const step of doorJourney({ reason: "blunt", maud: "archive-decoy", door, journey: route })) {
+    await playDoorJourneyStep(page, step, door, advance, deliverAndReturnToIo, assertShortcutEnabled);
+  }
 }

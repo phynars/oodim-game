@@ -17,6 +17,69 @@ export type VigilChoice = "light-vigil" | "spare-vigil";
 export type M6Journey = "safe" | "risky";
 type DeliveryJourney = "direct" | M6Journey;
 
+/**
+ * The shared Episode 1 journey which ends after starting Episode 2. Consumers
+ * perform these operations with their own tap/postcondition adapters when the
+ * route needs injected delivery behavior or additional visibility assertions.
+ */
+export type DoorJourneyStep =
+  | { action: "deliver"; jobId: "job-safe-delivery" | "job-night-transfer"; journey: DeliveryJourney }
+  | { action: "return-reason"; reason: ReturnReason }
+  | { action: "choice"; id: "ask-for-next-job" | "accept-second-packet" | "deliver-packet" | "open-unlit-door" | "begin-episode-two" }
+  | { action: "orra-payback" }
+  | { action: "maud-choice"; choice: MaudChoice }
+  | { action: "door-choice"; choice: DoorChoice };
+
+/** Where a prefix of the door journey stops (inclusive). */
+export type DoorJourneyStop =
+  | "first-delivery"
+  | "next-job"
+  | "night-delivery"
+  | "bell-archive"
+  | "door-choices"
+  | "door-decided"
+  | "episode-two-begun";
+
+export type DoorJourneyChoices = {
+  reason?: ReturnReason;
+  maud?: MaudChoice;
+  door?: DoorChoice;
+  journey?: DeliveryJourney;
+};
+
+const need = <T>(value: T | undefined, name: string): T => {
+  if (value === undefined) throw new Error(`doorJourney: this prefix needs a ${name}`);
+  return value;
+};
+
+// THE one owned Episode 1 progression through the Unlit Door. The route DSL
+// (journeyRoute, below) and playToDoor both consume it; nothing else
+// restates these taps. Each entry is tagged with the stop it completes.
+const DOOR_JOURNEY: Array<[DoorJourneyStop | null, (c: DoorJourneyChoices) => DoorJourneyStep]> = [
+  ["first-delivery", (c) => ({ action: "deliver", jobId: "job-safe-delivery", journey: c.journey ?? "direct" })],
+  [null, (c) => ({ action: "return-reason", reason: need(c.reason, "reason") })],
+  ["next-job", () => ({ action: "choice", id: "ask-for-next-job" })],
+  [null, () => ({ action: "choice", id: "accept-second-packet" })],
+  [null, () => ({ action: "choice", id: "deliver-packet" })],
+  ["night-delivery", () => ({ action: "deliver", jobId: "job-night-transfer", journey: "direct" })],
+  [null, () => ({ action: "orra-payback" })],
+  ["bell-archive", (c) => ({ action: "maud-choice", choice: need(c.maud, "maud choice") })],
+  ["door-choices", () => ({ action: "choice", id: "open-unlit-door" })],
+  ["door-decided", (c) => ({ action: "door-choice", choice: need(c.door, "door choice") })],
+  ["episode-two-begun", () => ({ action: "choice", id: "begin-episode-two" })],
+];
+
+/** The canonical Episode 1 progression through the Unlit Door, up to and
+ *  including `through` (default: Begin Episode 2 tapped). */
+export const doorJourney = (
+  choices: DoorJourneyChoices,
+  through: DoorJourneyStop = "episode-two-begun",
+): DoorJourneyStep[] => {
+  const end = DOOR_JOURNEY.findIndex(([stop]) => stop === through);
+  if (end < 0) throw new Error(`doorJourney: unknown stop "${through}"`);
+  return DOOR_JOURNEY.slice(0, end + 1).map(([, step]) => step(choices));
+};
+
 const deliveryChoice = (journey: DeliveryJourney): RouteStep[] =>
   journey === "direct"
     ? []
@@ -27,94 +90,113 @@ const deliveryChoice = (journey: DeliveryJourney): RouteStep[] =>
           : []),
       ];
 
-const toPacketChoice = (journey: DeliveryJourney = "direct"): RouteStep[] => [
+const toOfferedPacketChoice = (
+  jobId: string,
+  journey: DeliveryJourney = "direct",
+): RouteStep[] => [
   beat("packet-offered"),
-  tap('#offeredJobs button[data-offered-job-id="job-safe-delivery"]'),
+  tap(`#offeredJobs button[data-offered-job-id="${jobId}"]`),
   tap("#packetButton"),
   beat("packet-choice"),
   ...deliveryChoice(journey),
 ];
 
-const toReturnTone = (journey: DeliveryJourney = "direct"): RouteStep[] => [
-  ...toPacketChoice(journey),
-  choice("acknowledge-kiosk"),
-  choice("deliver-packet"),
-  beat("packet-delivered"),
-  choice("return-to-io"),
-  beat("io-return-recognition"),
-];
+const toPacketChoice = (journey: DeliveryJourney = "direct"): RouteStep[] =>
+  toOfferedPacketChoice("job-safe-delivery", journey);
+
+/** The route DSL's rendering of one shared door-journey step: the taps plus
+ *  the beat/see each one lands on. */
+const journeyStepRoute = (step: DoorJourneyStep): RouteStep[] => {
+  switch (step.action) {
+    case "deliver":
+      return [
+        ...toOfferedPacketChoice(step.jobId, step.journey),
+        choice("acknowledge-kiosk"),
+        choice("deliver-packet"),
+        beat("packet-delivered"),
+        choice("return-to-io"),
+        beat("io-return-recognition"),
+      ];
+    case "return-reason":
+      return [
+        tap(`button[data-return-reason="${step.reason}"]:not([disabled])`),
+        beat("return-tone-choice"),
+      ];
+    case "choice":
+      switch (step.id) {
+        case "ask-for-next-job":
+          return [choice(step.id), beat("io-next-job")];
+        case "open-unlit-door":
+          return [
+            choice(step.id),
+            see('button[data-choice-id="keep-official-record"]:not([disabled])'),
+          ];
+        case "begin-episode-two":
+          return [tap("#beginEpisodeTwo")];
+        default:
+          return [choice(step.id)];
+      }
+    case "orra-payback":
+      return [
+        tap(
+          'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])',
+        ),
+      ];
+    case "maud-choice":
+      return [
+        tap(`button[data-maud-name-choice="${step.choice}"]`),
+        see('[data-ending-id^="maud-bell-archive"]'),
+      ];
+    case "door-choice":
+      return [choice(step.choice), see("#beginEpisodeTwo")];
+  }
+};
+
+/** Route steps for the shared door journey up to `through`. */
+const journeyRoute = (
+  choices: DoorJourneyChoices,
+  through: DoorJourneyStop,
+): RouteStep[] => doorJourney(choices, through).flatMap(journeyStepRoute);
+
+const toReturnTone = (journey: DeliveryJourney = "direct"): RouteStep[] =>
+  journeyRoute({ journey }, "first-delivery");
 
 const firstDelivery = (
   reason: ReturnReason,
   journey: DeliveryJourney = "direct",
-): RouteStep[] => [
-  ...toReturnTone(journey),
-  tap(`button[data-return-reason="${reason}"]:not([disabled])`),
-  beat("return-tone-choice"),
-  choice("ask-for-next-job"),
-  beat("io-next-job"),
-];
+): RouteStep[] => journeyRoute({ reason, journey }, "next-job");
 
 // The night transfer delivered and back at Io: "Carry the name" is offered.
 const toBellArchiveOffer = (
   reason: ReturnReason,
   journey: DeliveryJourney = "direct",
-): RouteStep[] => [
-  ...firstDelivery(reason, journey),
-  choice("accept-second-packet"),
-  choice("deliver-packet"),
-  beat("packet-offered"),
-  tap('#offeredJobs button[data-offered-job-id="job-night-transfer"]'),
-  tap("#packetButton"),
-  beat("packet-choice"),
-  choice("acknowledge-kiosk"),
-  choice("deliver-packet"),
-  beat("packet-delivered"),
-  choice("return-to-io"),
-  beat("io-return-recognition"),
-];
+): RouteStep[] => journeyRoute({ reason, journey }, "night-delivery");
 
 const toBellArchive = (
   reason: ReturnReason,
   maud: MaudChoice,
   journey: DeliveryJourney = "direct",
-): RouteStep[] => [
-  ...toBellArchiveOffer(reason, journey),
-  tap(
-    'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])',
-  ),
-  tap(`button[data-maud-name-choice="${maud}"]`),
-  see('[data-ending-id^="maud-bell-archive"]'),
-];
+): RouteStep[] => journeyRoute({ reason, maud, journey }, "bell-archive");
 
 const toDoorChoices = (
   reason: ReturnReason,
   maud: MaudChoice,
   journey: DeliveryJourney = "direct",
-): RouteStep[] => [
-  ...toBellArchive(reason, maud, journey),
-  choice("open-unlit-door"),
-  see('button[data-choice-id="keep-official-record"]:not([disabled])'),
-];
+): RouteStep[] => journeyRoute({ reason, maud, journey }, "door-choices");
 
 const toBeginEpisodeTwo = (
   reason: ReturnReason,
   maud: MaudChoice,
   door: DoorChoice,
   journey: DeliveryJourney = "direct",
-): RouteStep[] => [
-  ...toDoorChoices(reason, maud, journey),
-  choice(door),
-  see("#beginEpisodeTwo"),
-];
+): RouteStep[] => journeyRoute({ reason, maud, door, journey }, "door-decided");
 
 const toEpisodeTwoJob = (
   reason: ReturnReason,
   maud: MaudChoice,
   door: DoorChoice,
 ): RouteStep[] => [
-  ...toBeginEpisodeTwo(reason, maud, door),
-  tap("#beginEpisodeTwo"),
+  ...journeyRoute({ reason, maud, door }, "episode-two-begun"),
   tap("#acceptEpisodeTwoJob:not([disabled])"),
   see('button[data-niko-shortcut-choice="take"]'),
 ];
@@ -141,8 +223,7 @@ const m6ActOneEndRoute = (
   return {
     name: `m6-act-one-end--${journey}--${door}--${niko}`,
     steps: [
-      ...toBeginEpisodeTwo(reason, maud, door, journey),
-      tap("#beginEpisodeTwo"),
+      ...journeyRoute({ reason, maud, door, journey }, "episode-two-begun"),
       see(`#episodeTwoJob[data-episode-two-job-id="${jobId}"]`),
       tap("#acceptEpisodeTwoJob:not([disabled])"),
       tap(`button[data-niko-shortcut-choice="${niko}"]`),
