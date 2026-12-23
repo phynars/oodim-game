@@ -14,7 +14,10 @@ export function assertedProse(summary) {
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/`[^`\n]*`/g, " ")
     .replace(/“[^”\n]*”/g, " ")
-    .replace(/"[^"\n]*"/g, " ");
+    .replace(/"[^"\n]*"/g, " ")
+    .replace(/[^.!?\n]*(?:\b(?:body|summary|claim|report)\b[^.!?\n]{0,80}\b(?:claimed|said|stated|reported)\b)[^.!?\n]*/gi, (sentence) => (
+      unavailable.test(sentence) ? " " : sentence
+    ));
 }
 
 export function summaryEvidenceVerdict(summary, { e2e } = {}) {

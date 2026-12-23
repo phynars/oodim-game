@@ -122,7 +122,9 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await expect(reloadedNextBeat.locator(`[data-first-door-letter-response="${letterStep}"]`))
         .toContainText(answer === "take" ? "Now you know who is waiting." : "Some names should arrive before they are read.", { timeout: WAIT });
       await expect(reloadedNextBeat.locator('[data-episode-two-progress-kept="true"]'))
-        .toContainText("Your choice at the first door is saved.");
+        .toContainText("You have reached the current end of Episode 2");
+      await expect(reloadedNextBeat.locator('[data-episode-two-ending-title="true"]'))
+        .toHaveText("End of available Episode 2");
       await expect(reloadedNextBeat.locator("[data-first-door-letter]")).toHaveCount(0);
       const replayQuestion = reloadedNextBeat.getByRole("button", { name: "Replay the Child's question (rewinds)" });
       await expectVisibleInViewport(restoredPage, replayQuestion);
@@ -277,6 +279,25 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
     await expect(page.locator('[data-episode-two-next-beat="true"]')).toHaveCount(0);
     await expect(opening).toContainText("Unaddressed Child: Where do you begin?");
     await expectVisibleInViewport(page, opening.getByRole("button", { name: /I know where to begin/ }));
+  });
+
+  test("keeps completed Act II choices visible when Replay Act II choices cannot save", async ({ page }) => {
+    test.setTimeout(TEST_TIMEOUT);
+    const id = Date.now();
+    await playRoute(page, `/aftersign/?slot=act-two-replay-retry-${id}&player=e2e-${id}`, actOneEnd("blunt", "archive-decoy", "keep-official-record", "take"), { inViewport: true });
+    await tap(page, CONTINUE_TO_ACT_TWO);
+    const opening = page.locator('[data-act-two-opening-id="episode-two-act-two-take-opening"]');
+    await tapVisible(page, opening.getByRole("button", { name: /I know where to begin/ }));
+    const response = opening.locator('[data-unaddressed-child-response="true"]');
+    await expect(response).toContainText("Then show me the first door.");
+    const saveRoute = "**/aftersign/save/**";
+    await page.route(saveRoute, async (route) => {
+      if (route.request().method() === "PUT") await route.abort("failed");
+      else await route.continue();
+    });
+    await tapVisible(page, opening.getByRole("button", { name: "Replay Act II choices" }));
+    await expect(response).toContainText("Then show me the first door.");
+    await expect(opening.getByRole("button", { name: "Enter the first door" })).toBeVisible();
   });
 
   for (const answer of ["take", "refuse"] as const) {

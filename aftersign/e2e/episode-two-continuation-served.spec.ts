@@ -82,6 +82,9 @@ test.describe("Episode 2 continuation — served phone flow", () => {
   test("enters the Night Post after tapping Begin Episode 2", async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT);
     await runToEnding(page, "enter");
+    // #3569: lineForBeat lives in orchestrators/dialogue/line-orchestrator.js
+    // and reaches renderNightPost only through a main.js deps getter; a missing
+    // getter leaves the Night Post card and Io's door line below unrendered.
     // The player-visible episode transition must be enabled before its real
     // phone pointer tap; this guards the extracted beginEpisodeTwo callback.
     const beginEpisodeTwo = page.locator("#beginEpisodeTwo");

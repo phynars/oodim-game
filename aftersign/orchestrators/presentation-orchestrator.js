@@ -1176,9 +1176,16 @@ export const createPresentationOrchestrator = ({
               rt.state.player.selectedJobOfferId = offer.id;
               // #3292: picking an offered job is not "Take the second
               // packet". When Io's handoff only armed the red tag, the
-              // chosen errand replaces it, so the packet and its delivery
-              // line name the job the player actually took.
-              if (rt.state.delivery?.id === "red-tag" && rt.state.player.redTagAccepted !== true) {
+              // chosen errand replaces it. #3605: once the red tag has
+              // been delivered, a later board pick must replace it too —
+              // otherwise the board offer executes as the delivered tag.
+              // An accepted but undelivered red tag stays armed.
+              const redTagAlreadyDelivered =
+                rt.aftersignVerticalSlice?.redTagDeliveredToThirdNpc === true;
+              if (
+                rt.state.delivery?.id === "red-tag" &&
+                (rt.state.player.redTagAccepted !== true || redTagAlreadyDelivered)
+              ) {
                 const selectedDelivery = rt.deliveryForAftersignJob(offer.id) ?? {
                   id: "blue-packet",
                   label: "Blue packet",
@@ -1356,27 +1363,13 @@ export const createPresentationOrchestrator = ({
         button.disabled = false;
       }
     }
-    // The first packet's seal decision is spent once delivery commits. Keep
-    // its control off the delivery and Io-return surfaces: leaving it visible
-    // there reads as an unfinished "Tap or hold" decision. On later beats the
-    // existing hand-back above restores only a control this guard had hidden.
-    // Scoped to the first (blue) packet: round two reuses the packet-delivered
-    // beat with Io's red tag as the live control the player must still tap.
-    if (
-      rt.state.delivery.id !== "red-tag" &&
-      (isPacketDeliveredBeat || isReturnRecognitionBeat || isReturnToneChoiceBeat)
-    ) {
-      rt.packetButton.hidden = true;
-      rt.packetButton.disabled = true;
-    }
-
-    // #3461: the delivered red-tag job is spent too. On Io's return surface
-    // its old packet control would reopen route/tone choices, so keep it off
-    // those beats only; every other beat renders through the chain below.
-    if (
-      rt.state.delivery.id === "red-tag" &&
-      (isReturnRecognitionBeat || isReturnToneChoiceBeat)
-    ) {
+    // A packet's seal decision is spent once its delivery commits, for the
+    // blue packet and Io's red tag alike (#3461, #3615). Keep the control off
+    // the delivery and Io-return surfaces: beside Return to Io it reads as an
+    // unfinished "Tap or hold" decision, and tapping it would reopen the
+    // already-delivered job's seal choice. On later beats the hand-back above
+    // restores only a control this guard had hidden.
+    if (isPacketDeliveredBeat || isReturnRecognitionBeat || isReturnToneChoiceBeat) {
       rt.packetButton.hidden = true;
       rt.packetButton.disabled = true;
     }
