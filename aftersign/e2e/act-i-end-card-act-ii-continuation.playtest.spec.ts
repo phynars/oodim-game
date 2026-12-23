@@ -122,7 +122,9 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await expect(reloadedNextBeat.locator(`[data-first-door-letter-response="${letterStep}"]`))
         .toContainText(answer === "take" ? "Now you know who is waiting." : "Some names should arrive before they are read.", { timeout: WAIT });
       await expect(reloadedNextBeat.locator('[data-episode-two-progress-kept="true"]'))
-        .toContainText("Your choice at the first door is saved.");
+        .toContainText("You have reached the current end of Episode 2");
+      await expect(reloadedNextBeat.locator('[data-episode-two-ending-title="true"]'))
+        .toHaveText("End of available Episode 2");
       await expect(reloadedNextBeat.locator("[data-first-door-letter]")).toHaveCount(0);
       const replayQuestion = reloadedNextBeat.getByRole("button", { name: "Replay the Child's question (rewinds)" });
       await expectVisibleInViewport(restoredPage, replayQuestion);

@@ -126,10 +126,13 @@ export const renderEpisodeTwoNextBeat = (doc, { answer, firstDoorStep }, onRepla
       const response = doc.createElement("p");
       response.setAttribute("data-first-door-letter-response", step);
       response.textContent = FIRST_DOOR_LETTER_RESPONSE[step];
+      const endingTitle = doc.createElement("h2");
+      endingTitle.setAttribute("data-episode-two-ending-title", "true");
+      endingTitle.textContent = "End of available Episode 2";
       const end = doc.createElement("p");
       end.setAttribute("data-episode-two-progress-kept", "true");
-      end.textContent = "Your choice at the first door is saved. This is the end of the Episode 2 story so far; the next part picks up with this letter.";
-      card.append(response, end, replay);
+      end.textContent = "Your choice at the first door is saved. You have reached the current end of Episode 2; the next part picks up with this letter.";
+      card.append(response, endingTitle, end, replay);
     }
     host.append(card);
     doc.getElementById("line")?.replaceChildren();
