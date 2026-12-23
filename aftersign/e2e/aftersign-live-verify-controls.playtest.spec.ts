@@ -179,11 +179,8 @@ test.describe("AFTERSIGN live-verify control and save path", () => {
     await reset.tap();
     await expect(
       page.locator('[data-beat-id="packet-offered"]'),
-      "a second tap in the new confirmation window must reset the slice",
-    ).toBeVisible({ timeout: WAIT_MS });
-    await expect(
-      page.locator('[data-beat-id="packet-offered"]'),
-      "Start fresh must be tappable — slice-save-controls row needs pointer-events: auto",
+      "a second tap in the new confirmation window must reset the slice " +
+        "(Start fresh must be tappable — slice-save-controls row needs pointer-events: auto)",
     ).toBeVisible({ timeout: WAIT_MS });
     await expect(
       sound,
