@@ -17,6 +17,34 @@ export type VigilChoice = "light-vigil" | "spare-vigil";
 export type M6Journey = "safe" | "risky";
 type DeliveryJourney = "direct" | M6Journey;
 
+/**
+ * The shared Episode 1 journey which ends after starting Episode 2. Consumers
+ * perform these operations with their own tap/postcondition adapters when the
+ * route needs injected delivery behavior or additional visibility assertions.
+ */
+export type DoorJourneyStep =
+  | { action: "deliver"; jobId: "job-safe-delivery" | "job-night-transfer"; journey: DeliveryJourney }
+  | { action: "return-reason"; reason: ReturnReason }
+  | { action: "choice"; id: "ask-for-next-job" | "accept-second-packet" | "deliver-packet" | "open-unlit-door" | "begin-episode-two" }
+  | { action: "orra-payback" }
+  | { action: "maud-choice"; choice: MaudChoice }
+  | { action: "door-choice"; choice: DoorChoice };
+
+/** The canonical direct Episode 1 progression through the Unlit Door. */
+export const doorJourney = (reason: ReturnReason, maud: MaudChoice, door: DoorChoice, journey: DeliveryJourney = "direct"): DoorJourneyStep[] => [
+  { action: "deliver", jobId: "job-safe-delivery", journey },
+  { action: "return-reason", reason },
+  { action: "choice", id: "ask-for-next-job" },
+  { action: "choice", id: "accept-second-packet" },
+  { action: "choice", id: "deliver-packet" },
+  { action: "deliver", jobId: "job-night-transfer", journey: "direct" },
+  { action: "orra-payback" },
+  { action: "maud-choice", choice: maud },
+  { action: "choice", id: "open-unlit-door" },
+  { action: "door-choice", choice: door },
+  { action: "choice", id: "begin-episode-two" },
+];
+
 const deliveryChoice = (journey: DeliveryJourney): RouteStep[] =>
   journey === "direct"
     ? []
