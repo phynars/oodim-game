@@ -339,6 +339,7 @@ const assertVisualFeel = (snapshot: FeelSnapshot, outcome: RecognitionOutcome) =
 const RECOGNITION_WINDOW_SETTLE_MS = 2_000;
 const assertRecognitionCuePlayed = async (page: Page) => {
   await expect.poll(() => recognitionChirpVoices(page), { timeout: WAIT_MS }).toBeGreaterThanOrEqual(1);
+  // allowed: negative-assertion window — proves no SECOND chirp lands in the beat envelope; no state predicate can signal an absent event
   await page.waitForTimeout(RECOGNITION_WINDOW_SETTLE_MS);
   expect(
     await recognitionChirpVoices(page),
