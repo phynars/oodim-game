@@ -121,6 +121,32 @@ test.describe("served Orra recognition lane", () => {
   // at phone size — same pattern as aftersign-audio-runtime.playtest.spec.ts.
   test.use({ viewport: PHONE_VIEWPORT, hasTouch: true, isMobile: true });
 
+  test("confirmed Start fresh makes Saint Orra's first-contact control tappable again (#3637)", async ({ page }) => {
+    test.setTimeout(COLD_START_MS);
+    const slot = `orra-fresh-${Date.now()}`;
+    await page.goto(`/aftersign/?slot=${slot}`, { waitUntil: "load" });
+    await waitForVersion(page);
+    await runIoBeats(page);
+    await tapMeetOrra(page);
+    const completedControl = page.locator("#meetOrraButton");
+    await expect(completedControl).toBeDisabled();
+    await expect(completedControl).toHaveText("Saint Orra heard you. Next: View next jobs.");
+
+    const reset = page.locator("#resetButton");
+    await reset.tap();
+    await expect(reset).toHaveText("Confirm start fresh");
+    await reset.tap();
+    await waitForBeat(page, "packet-offered");
+
+    await runIoBeats(page);
+    await openVigilTray(page, WAIT_MS);
+    const freshControl = page.locator("#meetOrraButton");
+    await expect(freshControl).toBeEnabled();
+    await expect(freshControl).toHaveText("Meet Saint Orra — talk first; Episode 1 continues");
+    await freshControl.tap();
+    await expect(freshControl).toBeDisabled();
+  });
+
   test("M-ORRA-E1 served flow: visible first contact and vigil recognition survive reload", async ({ page }) => {
     test.setTimeout(COLD_START_MS);
     const breakMode = currentBreakMode();
