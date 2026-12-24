@@ -45,9 +45,7 @@ export const createPacketOrchestrator = ({
             // The second-packet red tag remains on the established packet
             // gesture path, but its result must be visible rather than silently
             // re-rendering the same destination label.
-            packetButton.textContent = copy === "idle"
-              ? "Keep the seal"
-              : "Red tag — Saint Orra · Keep the seal";
+            packetButton.textContent = "Red tag — Saint Orra · Keep the seal";
             packetButton.dataset.packetJob = "red-tag";
             packetButton.dataset.packetButtonCopyState = copy;
             return;

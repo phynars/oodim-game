@@ -173,7 +173,7 @@ test.describe("AFTERSIGN red-tag second packet — four-surface round-2 contract
     // Set by `commitPacketOutcome` in `aftersign/main.js` when
     // `state.delivery.id === "red-tag"` (PR #2199).
     const packetButton = page.locator("#packetButton");
-    await expect(packetButton).toHaveText("Keep the seal");
+    await expect(packetButton).toHaveText("Red tag — Saint Orra · Keep the seal");
 
     // SURFACE 2 — Route literal in the offer tray. `#offeredJobs`
     // speaks the trusted row's `route` string

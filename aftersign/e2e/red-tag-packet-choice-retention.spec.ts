@@ -77,7 +77,7 @@ test.describe("AFTERSIGN red-tag packet retention (#2201, #2258)", () => {
     await waitForBeat(page, "packet-offered");
 
     const packetButton = page.locator("#packetButton");
-    await expect(packetButton).toHaveText("Keep the seal");
+    await expect(packetButton).toHaveText("Red tag — Saint Orra · Keep the seal");
     await packetButton.tap();
     await waitForBeat(page, "packet-choice");
     // #2829 / #3393 AC-4 — the retained red-tag label names the sealed action.
@@ -107,7 +107,7 @@ test.describe("AFTERSIGN red-tag packet retention (#2201, #2258)", () => {
     await reachNextJob(page);
 
     const packetButton = page.locator("#packetButton");
-    await expect(packetButton).toHaveText("Keep the seal");
+    await expect(packetButton).toHaveText("Red tag — Saint Orra · Keep the seal");
     await packetButton.tap();
     await waitForBeat(page, "packet-choice");
     await expect(packetButton).toHaveText("Red tag — Saint Orra · Keep the seal");

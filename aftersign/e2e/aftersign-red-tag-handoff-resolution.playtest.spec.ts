@@ -44,7 +44,7 @@ test.describe("AFTERSIGN red-tag handoff", () => {
 
     // Keep the seal, then deliver without picking a listen option or route.
     const packet = page.locator("#packetButton:not([disabled])");
-    await expect(packet).toHaveText("Keep the seal");
+    await expect(packet).toHaveText("Red tag — Saint Orra · Keep the seal");
     await packet.tap();
     await waitForBeat(page, "packet-choice");
     const delivery = page.locator('button[data-choice-id="deliver-packet"]:not([disabled])');

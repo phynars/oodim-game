@@ -1818,7 +1818,7 @@ const state = {
 // #3393 AC-4: a red-tag packet exposes the same visible sealed action on
 // fresh and restored paths; the post-tap receipt names that action.
 if (state.delivery.id === "red-tag" && packetButton) {
-  packetButton.textContent = "Keep the seal";
+  packetButton.textContent = "Red tag — Saint Orra · Keep the seal";
   packetButton.dataset.packetJob = "red-tag";
 }
 
