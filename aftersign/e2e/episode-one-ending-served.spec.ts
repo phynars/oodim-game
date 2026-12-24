@@ -1,7 +1,8 @@
 import { expect, test, type Page, type Locator } from "@playwright/test";
 
 import { playRoute } from "./helpers/route";
-import { doorChoices, nextJob } from "./helpers/routes";
+import { playToDoor } from "./helpers/playToDoor";
+import { nextJob } from "./helpers/routes";
 import { performPacketGesture } from "./helpers/packetGesture";
 import { recordSaveRequests, waitForLandedClear } from "./helpers/saveRequests";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
@@ -547,18 +548,6 @@ test("asking what changed then lighting the vigil shows the vigil card with the 
   await freshContext.close();
 });
 
-async function playToDoorChoices(
-  page: Page,
-  slot: string,
-  maud: "remembered-name" | "archive-decoy" = "remembered-name",
-): Promise<void> {
-  await playRoute(
-    page,
-    `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-8)}`,
-    doorChoices("kind", maud),
-  );
-}
-
 async function carryRedTagToSaintOrra(page: Page): Promise<void> {
   const carry = page.locator(
     'button[data-choice-id="carry-red-tag-to-saint-orra"]:not([disabled])',
@@ -800,7 +789,12 @@ test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
     test.setTimeout(COLD_START_MS);
     await page.setViewportSize(PHONE_VIEWPORT);
     const slot = `unlit-ending-${Date.now()}`;
-    await playToDoorChoices(page, slot);
+    await page.goto(`/aftersign/?slot=${slot}&player=e2e-${slot.slice(-8)}`, { waitUntil: "load" });
+    await playToDoor(page, "hang-new-sign", {
+      reason: "kind",
+      maud: "remembered-name",
+      through: "door-choices",
+    });
     await tapChoice(page, "hang-new-sign");
 
     const card = await readEndingCard(page);
@@ -815,7 +809,12 @@ test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
     test.setTimeout(COLD_START_MS);
     await page.setViewportSize(PHONE_VIEWPORT);
     const slot = `unlit-no-false-memory-${Date.now()}`;
-    await playToDoorChoices(page, slot, "archive-decoy");
+    await page.goto(`/aftersign/?slot=${slot}&player=e2e-${slot.slice(-8)}`, { waitUntil: "load" });
+    await playToDoor(page, "protect-private-lie", {
+      reason: "kind",
+      maud: "archive-decoy",
+      through: "door-choices",
+    });
     await tapChoice(page, "protect-private-lie");
 
     const card = await readEndingCard(page);
@@ -832,7 +831,12 @@ test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
     test.setTimeout(COLD_START_MS);
     await page.setViewportSize(PHONE_VIEWPORT);
     const slot = `unlit-private-lie-lit-${Date.now()}`;
-    await playToDoorChoices(page, slot);
+    await page.goto(`/aftersign/?slot=${slot}&player=e2e-${slot.slice(-8)}`, { waitUntil: "load" });
+    await playToDoor(page, "protect-private-lie", {
+      reason: "kind",
+      maud: "remembered-name",
+      through: "door-choices",
+    });
     await tapChoice(page, "protect-private-lie");
 
     const card = await readEndingCard(page);
