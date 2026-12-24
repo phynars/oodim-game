@@ -133,7 +133,7 @@ export const renderEpisodeTwoNextBeat = (doc, { answer, firstDoorStep }, onRepla
       end.setAttribute("data-episode-two-progress-kept", "true");
       // #3632 F1 — this is the terminal screen: say plainly the story ends
       // here for now, rather than implying a next part is playable.
-      end.textContent = "Your choice at the first door is saved. This is the end of Episode 2 for now; no further story is available yet. A future episode will continue from here.";
+      end.textContent = "Your choice at the first door is saved. This is the end of Episode 2 for now; no further story is available yet. To revisit this choice, replay the Child's question; to begin again, choose Start fresh. A future episode will continue from here.";
       card.append(response, endingTitle, end, replay);
     }
     host.append(card);
