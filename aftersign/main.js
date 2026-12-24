@@ -9,16 +9,19 @@
 import * as THREE from "three";
 import "./releaseNotes.js";
 import { createKioskScene } from "./src/kioskScene.js";
-import { createSceneOrchestrator } from "./orchestrators/scene-orchestrator.js";
-import { createJobOrchestrator } from "./orchestrators/job-orchestrator.js";
-import { createPublishOrchestrator } from "./orchestrators/publish-orchestrator.js";
-import { createPacketOrchestrator, createPacketRuntimeOrchestrator } from "./orchestrators/packet-orchestrator.js";
-import { createMovementOrchestrator } from "./orchestrators/movement-orchestrator.js";
-import { createPresentationOrchestrator } from "./orchestrators/presentation-orchestrator.js";
-import { createDialogueScrollOrchestrator } from "./orchestrators/dialogue-scroll-orchestrator.js";
-import { createLineOrchestrator } from "./orchestrators/dialogue/line-orchestrator.js";
-import { createEpisodeOrchestrator } from "./orchestrators/episode-orchestrator.js";
-import { createChoiceOrchestrator } from "./orchestrators/choice-orchestrator.js";
+import {
+  createSceneOrchestrator,
+  createJobOrchestrator,
+  createPublishOrchestrator,
+  createPacketOrchestrator,
+  createPacketRuntimeOrchestrator,
+  createMovementOrchestrator,
+  createPresentationOrchestrator,
+  createDialogueScrollOrchestrator,
+  createLineOrchestrator,
+  createEpisodeOrchestrator,
+  createChoiceOrchestrator,
+} from "./orchestrators/index.js";
 import { resolveIoDialogue } from "./src/ioDialogueResolver.js";
 import { selectDialogueBranch } from "./src/dialogueSelection.js";
 import { EPISODE_TWO_JOBS } from "./src/episodeTwoJobs.js";

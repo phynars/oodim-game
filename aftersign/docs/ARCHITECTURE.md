@@ -68,6 +68,27 @@ packet-button press-feedback render slice; `main.js` injects its button,
 feedback state transitions, tactile cue, and browser adapters. That boundary
 does not transfer controller ownership back into `index.html`.
 
+## Orchestrator ownership
+
+`aftersign/orchestrators/index.js` is the public barrel for the served
+orchestrators; `main.js` imports them from it and keeps boot and composition
+(DOM lookup, module instantiation, dependency injection, `window.__game`
+wiring). Ownership by module:
+
+- **Scene:** `scene-orchestrator.js` (scene setup), `movement-orchestrator.js`
+  (movement/camera), `episode-orchestrator.js` (episode and ending flow).
+- **Persistence:** `persistence-orchestrator.js` (authoritative save and save
+  persistence).
+- **Presentation:** `presentation-orchestrator.js`, `publish-orchestrator.js`
+  (state publishing), `dialogue-scroll-orchestrator.js`,
+  `dialogue/line-orchestrator.js` (beat lines), `voice-orchestrator.js` (Io
+  round and return voice).
+- **Interaction:** `job-orchestrator.js`, `packet-orchestrator.js` (packet and
+  packet runtime), `choice-orchestrator.js`.
+
+`main.js` still carries feature logic beyond composition. Slimming it toward
+composition-only is tracked on #3220.
+
 ## Client contracts
 
 `aftersign/src/` contains flagship client-side modules: story and interaction
