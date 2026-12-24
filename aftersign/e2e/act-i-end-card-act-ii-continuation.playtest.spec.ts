@@ -113,10 +113,17 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await expect(reloadedNextBeat.locator(`[data-first-door-letter-response="${letterStep}"]`))
         .toContainText(answer === "take" ? "Now you know who is waiting." : "Some names should arrive before they are read.", { timeout: WAIT });
       await expect(reloadedNextBeat.locator('[data-episode-two-progress-kept="true"]'))
-        .toHaveText("Your choice at the first door is saved. This is the end of Episode 2 for now; no further story is available yet. A future episode will continue from here.");
+        .toHaveText("Your choice at the first door is saved. This is the end of Episode 2 for now; no further story is available yet. To revisit this choice, replay the Child's question; to begin again, choose Start fresh. A future episode will continue from here.");
       await expect(reloadedNextBeat.locator('[data-episode-two-progress-kept="true"]')).not.toContainText("picks up");
       await expect(reloadedNextBeat.locator('[data-episode-two-ending-title="true"]'))
         .toHaveText("End of available Episode 2");
+      // #3635 — terminal copy must name recovery controls the player can
+      // actually see: replay in this card and Start fresh below it.
+      const terminalReplay = reloadedNextBeat.getByRole("button", { name: "Replay the Child's question (rewinds)" });
+      const startFresh = restoredPage.locator("#resetButton");
+      await expectVisibleInViewport(restoredPage, terminalReplay);
+      await expect(startFresh).toHaveText("Start fresh");
+      await expectVisibleInViewport(restoredPage, startFresh);
       await expect(reloadedNextBeat.locator("[data-first-door-letter]")).toHaveCount(0);
       // #3632 F2 — at the reported terminal state, arming Start fresh must
       // warn before erasing; cancel keeps the run so the replay check below holds.
