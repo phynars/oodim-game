@@ -439,6 +439,14 @@ export const createSavePersistenceOrchestrator = (deps) => {
     // receipt and reused-button affordances are module/DOM state rather than
     // durable state, so a fresh run cannot rely on a delivery id changing.
     deps.clearVisibleRouteSelections();
+    // The first-contact control is also updated imperatively after its tap.
+    // Restore its cold-run projection here so a completed prior run cannot
+    // leave the fresh run's visible Orra opener disabled.
+    const meetOrraButton = document.getElementById("meetOrraButton");
+    if (meetOrraButton) {
+      meetOrraButton.disabled = false;
+      meetOrraButton.textContent = "Meet Saint Orra — talk first; Episode 1 continues";
+    }
     { 
       const endingHost = document.getElementById("episodeOneEnding");
       while (endingHost?.firstChild) endingHost.removeChild(endingHost.firstChild);
