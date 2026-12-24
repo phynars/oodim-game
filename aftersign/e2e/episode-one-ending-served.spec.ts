@@ -1,8 +1,7 @@
 import { expect, test, type Page, type Locator } from "@playwright/test";
 
 import { playRoute } from "./helpers/route";
-import { playToDoor } from "./helpers/playToDoor";
-import { nextJob } from "./helpers/routes";
+import { doorChoices, nextJob } from "./helpers/routes";
 import { performPacketGesture } from "./helpers/packetGesture";
 import { recordSaveRequests, waitForLandedClear } from "./helpers/saveRequests";
 import { returnToIoAfterDelivery } from "./helpers/returnToIo";
@@ -789,12 +788,7 @@ test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
     test.setTimeout(COLD_START_MS);
     await page.setViewportSize(PHONE_VIEWPORT);
     const slot = `unlit-ending-${Date.now()}`;
-    await page.goto(`/aftersign/?slot=${slot}&player=e2e-${slot.slice(-8)}`, { waitUntil: "load" });
-    await playToDoor(page, "hang-new-sign", {
-      reason: "kind",
-      maud: "remembered-name",
-      through: "door-choices",
-    });
+    await playRoute(page, `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-8)}`, doorChoices("kind", "remembered-name"));
     await tapChoice(page, "hang-new-sign");
 
     const card = await readEndingCard(page);
@@ -809,12 +803,7 @@ test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
     test.setTimeout(COLD_START_MS);
     await page.setViewportSize(PHONE_VIEWPORT);
     const slot = `unlit-no-false-memory-${Date.now()}`;
-    await page.goto(`/aftersign/?slot=${slot}&player=e2e-${slot.slice(-8)}`, { waitUntil: "load" });
-    await playToDoor(page, "protect-private-lie", {
-      reason: "kind",
-      maud: "archive-decoy",
-      through: "door-choices",
-    });
+    await playRoute(page, `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-8)}`, doorChoices("kind", "archive-decoy"));
     await tapChoice(page, "protect-private-lie");
 
     const card = await readEndingCard(page);
@@ -831,12 +820,7 @@ test.describe("M3-E1 Episode 1 ending — served, phone-tapped", () => {
     test.setTimeout(COLD_START_MS);
     await page.setViewportSize(PHONE_VIEWPORT);
     const slot = `unlit-private-lie-lit-${Date.now()}`;
-    await page.goto(`/aftersign/?slot=${slot}&player=e2e-${slot.slice(-8)}`, { waitUntil: "load" });
-    await playToDoor(page, "protect-private-lie", {
-      reason: "kind",
-      maud: "remembered-name",
-      through: "door-choices",
-    });
+    await playRoute(page, `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-8)}`, doorChoices("kind", "remembered-name"));
     await tapChoice(page, "protect-private-lie");
 
     const card = await readEndingCard(page);

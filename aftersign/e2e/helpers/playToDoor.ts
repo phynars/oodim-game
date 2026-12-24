@@ -10,12 +10,9 @@ type DeliveryReturn = (page: Page) => Promise<void>;
 
 export interface DoorJourneyOptions {
   route?: DoorRoute;
-  reason?: "kind" | "evasive" | "blunt";
-  maud?: "remembered-name" | "archive-decoy";
   advance?: Advance;
   deliverAndReturnToIo?: DeliveryReturn;
   assertShortcutEnabled?: boolean;
-  through?: "door-choices" | "episode-two-begun";
 }
 
 export async function tap(page: Page, selector: string): Promise<void> {
@@ -101,16 +98,8 @@ async function playDoorJourneyStep(page: Page, step: DoorJourneyStep, door: Door
 
 /** Drives rendered Episode 1 controls to a selected Unlit Door outcome. */
 export async function playToDoor(page: Page, door: DoorChoice, options: DoorJourneyOptions = {}): Promise<void> {
-  const {
-    route = "direct",
-    reason = "blunt",
-    maud = "archive-decoy",
-    advance = tapAdvance,
-    deliverAndReturnToIo,
-    assertShortcutEnabled = false,
-    through = "episode-two-begun",
-  } = options;
-  for (const step of doorJourney({ reason, maud, door, journey: route }, through)) {
+  const { route = "direct", advance = tapAdvance, deliverAndReturnToIo, assertShortcutEnabled = false } = options;
+  for (const step of doorJourney({ reason: "blunt", maud: "archive-decoy", door, journey: route })) {
     await playDoorJourneyStep(page, step, door, advance, deliverAndReturnToIo, assertShortcutEnabled);
   }
 }
