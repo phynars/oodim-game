@@ -63,8 +63,13 @@ async function tapChoice(page: Page, choiceId: string): Promise<void> {
 async function reachNextJobFromBoot(page: Page): Promise<void> {
   await waitForBeat(page, "packet-offered");
 
+  // Idle copy before the handoff: the blue packet, not the red tag (#3638).
+  const packetButton = page.locator("#packetButton");
+  await expect(packetButton).toContainText("Blue packet");
+  await expect(packetButton).not.toContainText("Red tag");
+
   // Tap the blue packet → packet-choice.
-  await page.locator("#packetButton").tap();
+  await packetButton.tap();
   await waitForBeat(page, "packet-choice");
 
   // "I listened" — the real choice id is `acknowledge-kiosk`, NOT
