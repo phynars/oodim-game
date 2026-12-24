@@ -61,9 +61,24 @@ test.describe("AFTERSIGN second-packet continuity", () => {
     await expect(vigilTray.locator(".scroll-cue")).toBeHidden();
     await expect(vigilTray.locator("#lightVigilButton")).toBeHidden();
     await opener.tap();
-    await expect(vigilTray.locator(".scroll-cue")).toBeVisible({ timeout: WAIT_MS });
-    // #3020: the page scrolls, not a nested card.
-    await expect(vigilTray.locator(".scroll-cue")).toContainText(/scroll.*page/i);
+    await expect(vigilTray.locator("#lightVigilButton")).toBeVisible({ timeout: WAIT_MS });
+    // #3639: the cue appears only when a vigil action is still below the
+    // phone viewport after the tray is pinned. Wait two frames for the
+    // post-pin measurement, then assert the cue matches the geometry.
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    );
+    const actionBelowFold = await vigilTray.locator("button[data-choice-id]:not([hidden])").evaluateAll((buttons) =>
+      buttons.some((button) => button.getBoundingClientRect().bottom > window.innerHeight),
+    );
+    const cue = vigilTray.locator(".scroll-cue");
+    if (actionBelowFold) {
+      await expect(cue).toBeVisible({ timeout: WAIT_MS });
+      // #3020: the page scrolls, not a nested card.
+      await expect(cue).toContainText(/scroll.*page/i);
+    } else {
+      await expect(cue).toBeHidden({ timeout: WAIT_MS });
+    }
     await expect(page.locator(".panel")).toHaveCSS("overflow-y", "visible");
 
     await tapChoice("accept-second-packet");
