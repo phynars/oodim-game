@@ -65,7 +65,40 @@ export const createDialogueScrollOrchestrator = ({ document, window, getComputed
           // #3500: with clearTopChrome the section starts below the fixed top
           // controls (release notes / sound), not under them. Both values are
           // viewport coordinates; scrollY turns the result into a page offset.
-          const offset = clearTopChrome ? topChromeBottom() + 8 : 8;
+          const chromeBottom = clearTopChrome ? topChromeBottom() : 0;
+          let offset = chromeBottom + 8;
+          // #3639: drop any spacing a previous pin added (see below).
+          panel.querySelectorAll("[data-aftersign-chrome-gap]").forEach((el) => {
+            el.style.marginTop = "";
+            delete el.dataset.aftersignChromeGap;
+          });
+          if (clearTopChrome) {
+            // #3639: a control just above the pinned section (View next jobs
+            // above the vigil tray) landed in the fixed top band, on top of
+            // the Release notes button. Lower the pin so that control sits
+            // just below the fixed controls, and add the same space above it
+            // so the older controls above it stay off the top of the screen.
+            const targetTop = target.getBoundingClientRect().top;
+            let straddler = null;
+            let shift = 0;
+            panel.querySelectorAll("button").forEach((button) => {
+              if (button.hidden || target.contains(button)) return;
+              if (getComputedStyle(button).display === "none") return;
+              const rect = button.getBoundingClientRect();
+              if (rect.height === 0) return;
+              const topAfter = rect.top - targetTop + offset;
+              const bottomAfter = rect.bottom - targetTop + offset;
+              if (bottomAfter > 0 && topAfter < chromeBottom + 8) {
+                const need = chromeBottom + 8 - topAfter;
+                if (need > shift) { shift = need; straddler = button; }
+              }
+            });
+            if (straddler && offset + shift <= window.innerHeight / 2) {
+              straddler.style.marginTop = `${Math.ceil(shift)}px`;
+              straddler.dataset.aftersignChromeGap = "true";
+              offset += Math.ceil(shift);
+            }
+          }
           const top = Math.max(0, window.scrollY + target.getBoundingClientRect().top - offset);
           // The card is bottom-anchored, so the page may lack scroll room to
           // lift the heading. Add it below the HUD, never inside the panel:

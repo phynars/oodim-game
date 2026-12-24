@@ -721,7 +721,10 @@ export const createPresentationOrchestrator = ({
         rt.openVigilChoiceButton.hidden = !vigilVisible || rt.vigilChoiceExpanded;
         rt.openVigilChoiceButton.setAttribute("aria-expanded", String(rt.vigilChoiceExpanded));
       }
-      if (rt.vigilChoiceCue) rt.vigilChoiceCue.hidden = !rt.vigilChoiceExpanded;
+      // #3639: opening the tray measures whether any action is below the
+      // phone viewport and sets the cue. Do not overwrite that result on a
+      // later render merely because the tray remains expanded.
+      if (rt.vigilChoiceCue && !rt.vigilChoiceExpanded) rt.vigilChoiceCue.hidden = true;
       rt.vigilActionButtons?.forEach((button) => {
         button.hidden = !rt.vigilChoiceExpanded;
       });

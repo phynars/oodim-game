@@ -949,7 +949,6 @@ openVigilChoiceButton?.addEventListener("click", () => {
   vigilChoiceExpanded = true;
   openVigilChoiceButton.setAttribute("aria-expanded", "true");
   openVigilChoiceButton.hidden = true;
-  vigilChoiceCue.hidden = false;
   vigilActionButtons?.forEach((button) => { button.hidden = false; });
   // #3500: the expanded tray is taller than its opener. Bottom-pinning it
   // left Io's line straddling the fixed top controls on a 390x844 phone, its
@@ -958,6 +957,18 @@ openVigilChoiceButton?.addEventListener("click", () => {
   // View next jobs left Io's older return controls half-visible under the
   // top controls; the vigil tray supersedes that dialogue on this path.
   scrollDialogueToNewestSection(vigilChoice, { alignStart: true, clearTopChrome: true });
+  // #3639: a phone route with every vigil action already in view must not
+  // advertise scrolling. Measure after the tray is pinned, so the cue only
+  // appears when an action actually remains below the viewport.
+  window.requestAnimationFrame(() => {
+    // The cue itself can push the final action below the fold. Hide it before
+    // measuring, then reveal it only if actions overflow without that prompt.
+    vigilChoiceCue.hidden = true;
+    const needsScroll = [...(vigilActionButtons ?? [])].some(
+      (button) => !button.hidden && button.getBoundingClientRect().bottom > window.innerHeight,
+    );
+    vigilChoiceCue.hidden = !needsScroll;
+  });
 });
 const deliverButton = document.querySelector("#deliverButton");
 const soundButton = document.querySelector("#soundButton");
