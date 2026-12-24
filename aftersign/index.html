@@ -794,6 +794,20 @@
         #line > .io-remark + .io-remark {
           margin-top: 0.3em;
         }
+        /* #3638: the stacked-remark beat also carries the ledger line; its
+           margins are trimmed so the reset row stays inside the fold. */
+        .panel:has(#line > .io-remark + .io-remark) .io-ledger-line {
+          margin-top: 10px;
+          margin-bottom: 10px;
+        }
+        /* #3638: the red-tag label names its destination and action
+           ("Red tag — Saint Orra · Keep the seal"); one line on a phone,
+           so the packet row does not grow and push Start fresh down. */
+        #packetButton[data-packet-job="red-tag"] {
+          font-size: 14px;
+          padding-left: 10px;
+          padding-right: 10px;
+        }
       }
 
       /* Keep the Saint Orra decision above the phone safe area rather than

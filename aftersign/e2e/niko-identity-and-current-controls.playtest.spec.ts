@@ -46,7 +46,7 @@ test.describe("Niko identity and current controls (#3259)", () => {
     await playRoute(page, gameUrl("seal-receipt"), nextJob("blunt"), { inViewport: true });
     await tap(page, 'button[data-choice-id="accept-second-packet"]');
     const packetButton = page.locator("#packetButton");
-    await expect(packetButton).toHaveText("Keep the seal");
+    await expect(packetButton).toHaveText("Red tag — Saint Orra · Keep the seal");
     await tap(page, "#packetButton");
     await expect(packetButton).toHaveText("Red tag — Saint Orra · Keep the seal");
   });

@@ -60,7 +60,7 @@ export const createChoiceOrchestrator = (deps) => {
       deps.clearVisibleRouteSelections();
       if (deps.packetButton) {
         if (deps.state.delivery.id === "red-tag") {
-          deps.packetButton.textContent = "Keep the seal";
+          deps.packetButton.textContent = "Red tag — Saint Orra · Keep the seal";
           deps.packetButton.dataset.packetJob = "red-tag";
         } else {
           deps.packetButton.textContent = "Blue packet";
@@ -396,7 +396,7 @@ export const createChoiceOrchestrator = (deps) => {
       deps.state.player.secondPacketHandoffAccepted = true;
       deps.state.delivery = { id: "red-tag", outcome: "unknown" };
       if (deps.packetButton) {
-        deps.packetButton.textContent = "Keep the seal";
+        deps.packetButton.textContent = "Red tag — Saint Orra · Keep the seal";
         deps.packetButton.dataset.packetJob = "red-tag";
       }
     }
@@ -443,7 +443,7 @@ export const createChoiceOrchestrator = (deps) => {
         deps.state.player.redTagAccepted = true;
         deps.state.delivery = { id: "red-tag", outcome: "unknown" };
         if (deps.packetButton) {
-          deps.packetButton.textContent = "Keep the seal";
+          deps.packetButton.textContent = "Red tag — Saint Orra · Keep the seal";
           deps.packetButton.dataset.packetJob = "red-tag";
         }
       }

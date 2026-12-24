@@ -242,7 +242,7 @@ export const createSavePersistenceOrchestrator = (deps) => {
     };
     // #3393 AC-4: restoring a red tag preserves the visible sealed action.
     if (restoredDeliveryId === "red-tag" && deps.packetButton) {
-      deps.packetButton.textContent = "Keep the seal";
+      deps.packetButton.textContent = "Red tag — Saint Orra · Keep the seal";
       deps.packetButton.dataset.packetJob = "red-tag";
     }
     // #2446 — restore the third-NPC red-tag-delivery flag from the save
@@ -622,7 +622,7 @@ export const createSavePersistenceOrchestrator = (deps) => {
         outcome: restored.delivery.outcome || "unknown",
       };
       if (restoredDeliveryIdInline === "red-tag" && deps.packetButton) {
-        deps.packetButton.textContent = "Keep the seal";
+        deps.packetButton.textContent = "Red tag — Saint Orra · Keep the seal";
         deps.packetButton.dataset.packetJob = "red-tag";
       }
     }

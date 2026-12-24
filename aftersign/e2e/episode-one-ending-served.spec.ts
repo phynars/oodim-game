@@ -434,7 +434,7 @@ test("asking what changed retires that button but keeps the red tag takeable (#2
   await tapChoice(page, "accept-second-packet");
   await tapChoice(page, "deliver-packet");
   await waitForBeat(page, "packet-offered");
-  await expect(page.locator("#packetButton")).toHaveText("Keep the seal");
+  await expect(page.locator("#packetButton")).toHaveText("Red tag — Saint Orra · Keep the seal");
 });
 
 // #3567: choose lives in aftersign/orchestrators/choice-orchestrator.js and
@@ -484,7 +484,7 @@ test("an accepted red tag survives a reload, and Start fresh then returns to the
   await page.reload({ waitUntil: "load" });
   await waitForVersion(page);
   await waitForBeat(page, "io-next-job");
-  await expect(page.locator("#packetButton")).toHaveText("Keep the seal", { timeout: WAIT_MS });
+  await expect(page.locator("#packetButton")).toHaveText("Red tag — Saint Orra · Keep the seal", { timeout: WAIT_MS });
 
   const reset = page.locator("#resetButton");
   await expect(reset).toBeVisible({ timeout: WAIT_MS });

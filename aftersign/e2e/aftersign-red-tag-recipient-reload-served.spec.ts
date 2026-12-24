@@ -109,7 +109,7 @@ test.describe("AFTERSIGN third remembering NPC — acknowledgment after served r
       "data-packet-job",
       "red-tag",
     );
-    await expect(page.locator("#packetButton")).toHaveText("Keep the seal");
+    await expect(page.locator("#packetButton")).toHaveText("Red tag — Saint Orra · Keep the seal");
   });
 
   test("red-tag delivery persists across page.reload() and the recipient still recognizes the player", async ({

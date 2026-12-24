@@ -74,7 +74,7 @@ test.describe("AFTERSIGN red-tag second packet", () => {
     await tap(page, "#deliverButton");
     await waitForBeat(page, "packet-offered");
 
-    await expect(page.locator("#packetButton")).toHaveText("Keep the seal");
+    await expect(page.locator("#packetButton")).toHaveText("Red tag — Saint Orra · Keep the seal");
     await expect(page.locator("#packetButton")).toHaveAttribute("data-packet-job", "red-tag");
     await expect(page.locator("#offeredJobs")).toContainText(/Saint Orra/i);
     await expect(page.locator("#offeredJobs")).not.toContainText(/Blue packet/i);
