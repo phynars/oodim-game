@@ -12,17 +12,23 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
     await playRoute(page, `/aftersign/?slot=act-two-control-${id}&player=e2e-${id}`, actOneEnd("blunt", "archive-decoy", "keep-official-record", "take"), { inViewport: true });
     const continueButton = page.getByRole("button", { name: "Continue to Act II" });
     await expectVisibleInViewport(page, continueButton);
-    await page.evaluate(() => {
-      const original = window.requestAnimationFrame.bind(window);
-      let held: FrameRequestCallback | null = null;
-      window.requestAnimationFrame = (callback) => {
-        held = callback;
-        return 0;
-      };
-      (window as unknown as { releaseActTwoContinuation?: () => void }).releaseActTwoContinuation = () => {
-        window.requestAnimationFrame = original;
-        if (held) original(held);
-      };
+    // Hold the Act II opening save so the pending state is observable before
+    // the opening renders (it renders only once that save lands, #3488).
+    let releaseSave!: () => void;
+    const saveHeld = new Promise<void>((resolve) => { releaseSave = resolve; });
+    const saveRoute = "**/aftersign/save/**";
+    await page.route(saveRoute, async (route) => {
+      const request = route.request();
+      if (request.method() === "PUT") {
+        let beat: unknown;
+        try {
+          beat = (request.postDataJSON() as { payload?: { beat?: unknown } } | null)?.payload?.beat;
+        } catch {
+          beat = undefined;
+        }
+        if (beat === "episode-two-act-two-take-opening") await saveHeld;
+      }
+      await route.continue();
     });
     await continueButton.tap({ timeout: WAIT });
 
@@ -31,7 +37,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
     await expect(pending).toBeDisabled();
     await expect(pending).toHaveAttribute("aria-busy", "true");
     await expect(page.locator('[data-continuation="episode-two-act-two-opening"]')).toHaveCount(0);
-    await page.evaluate(() => (window as unknown as { releaseActTwoContinuation: () => void }).releaseActTwoContinuation());
+    releaseSave();
     await expect(page.locator('[data-act-two-opening-id="episode-two-act-two-take-opening"]')).toBeVisible({ timeout: WAIT });
   });
 

@@ -309,7 +309,25 @@ export const renderEpisodeTwoActOneEnding = (doc, ending, onContinue) => {
     continueButton.setAttribute("data-continuation-state", "pending");
     continueButton.setAttribute("aria-busy", "true");
     continueButton.textContent = "Opening Act II…";
-    doc.defaultView?.requestAnimationFrame(() => onContinue?.());
+    // The continuation persists the Act II beat before the opening renders
+    // (#3488). While it is in flight the control shows its pending state; if
+    // the page is still on this card when it settles (e.g. the save was
+    // refused), the control becomes tappable again so the player can retry.
+    const restore = () => {
+      if (!continueButton.isConnected) return;
+      continueButton.disabled = false;
+      continueButton.removeAttribute("data-continuation-state");
+      continueButton.removeAttribute("aria-busy");
+      continueButton.textContent = "Continue to Act II";
+    };
+    let pending;
+    try {
+      pending = onContinue?.();
+    } catch (error) {
+      restore();
+      throw error;
+    }
+    Promise.resolve(pending).then(restore, restore);
   });
   card.append(title, job, answer, continueButton);
   host.append(card);
