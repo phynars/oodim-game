@@ -140,6 +140,14 @@ test.describe("AFTERSIGN — board offer after a completed red-tag delivery (#36
     await tapChoice(page, "ask-for-next-job");
     await waitForBeat(page, "io-next-job");
 
+    // A delivered red tag must not be re-offered through Io's optional
+    // acknowledgement controls. These are the exact visible controls and
+    // copy reported by the player; before the fix both remained present.
+    await expect(
+      page.locator('button[data-choice-id="accept-second-packet"]'),
+    ).toHaveCount(0);
+    await expect(page.getByText("Take the red tag to Saint Orra", { exact: false })).toHaveCount(0);
+
     // Fix (1): ask-for-next-job must NOT re-arm the delivered red tag.
     // Both the delivery id and the packet button recover blue-packet.
     await expect(packetButton).toHaveAttribute(

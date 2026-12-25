@@ -115,14 +115,14 @@
    "secondPacketHandoffAccepted": true,
    "redTagAccepted": true,
    "redTagFirstTap": "take-second-packet",
-   "redTagDeliveredToSaintOrra": false,
+   "redTagDeliveredToSaintOrra": true,
    "orraPaybackAction": "carry-name-to-bell-archive"
   },
   "packet": {
    "delivered": true,
    "route": "blue rainline",
    "sealed": true,
-   "deliveredAt": "2026-12-01T12:20:22.441Z"
+   "deliveredAt": "2026-12-25T14:21:13.758Z"
   },
   "delivery": {
    "id": "red-tag",
@@ -185,15 +185,16 @@
   "save": {
    "revision": 2,
    "dirty": false,
+   "lastSeenBucket": "afternoon",
    "ioNextJob": {
     "parked": false,
     "beat": "io-return-recognition",
     "playerId": "{{player}}",
     "returnReason": "blunt",
     "revision": 2,
-    "stampedAt": "2026-12-01T12:20:27.941Z"
+    "stampedAt": "2026-12-25T14:21:20.024Z"
    },
-   "lastPersistedAt": "2026-12-01T12:20:27.941Z",
+   "lastPersistedAt": "2026-12-25T14:21:20.024Z",
    "authority": "server"
   }
  },

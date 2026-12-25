@@ -124,14 +124,14 @@
    "secondPacketHandoffAccepted": true,
    "redTagAccepted": true,
    "redTagFirstTap": "take-second-packet",
-   "redTagDeliveredToSaintOrra": false,
+   "redTagDeliveredToSaintOrra": true,
    "orraPaybackAction": "carry-name-to-bell-archive"
   },
   "packet": {
    "delivered": true,
    "route": "blue rainline",
    "sealed": true,
-   "deliveredAt": "2026-11-28T06:07:40.254Z"
+   "deliveredAt": "2026-12-25T14:22:02.673Z"
   },
   "delivery": {
    "id": "ep2-sealed-ledger",
@@ -194,15 +194,16 @@
   "save": {
    "revision": 2,
    "dirty": true,
+   "lastSeenBucket": "afternoon",
    "ioNextJob": {
     "parked": false,
     "beat": "io-return-recognition",
     "playerId": "{{player}}",
     "returnReason": "blunt",
     "revision": 2,
-    "stampedAt": "2026-11-28T06:07:47.489Z"
+    "stampedAt": "2026-12-25T14:22:10.674Z"
    },
-   "lastPersistedAt": "2026-11-28T06:07:47.489Z",
+   "lastPersistedAt": "2026-12-25T14:22:10.674Z",
    "authority": "server"
   }
  },

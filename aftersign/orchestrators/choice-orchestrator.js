@@ -407,7 +407,10 @@ export const createChoiceOrchestrator = (deps) => {
   }
 
   if (choiceId === "accept-second-packet" || choiceId === "ask-what-changed") {
-    if (deps.state.scene.beat !== "io-next-job") {
+    if (
+      deps.state.scene.beat !== "io-next-job"
+      || deps.state.player.redTagDeliveredToSaintOrra === true
+    ) {
       return;
     }
     // #2732: `== null` so a player shape missing the field (undefined)

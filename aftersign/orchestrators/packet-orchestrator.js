@@ -160,9 +160,11 @@ export const createPacketRuntimeOrchestrator = (deps) => {
     // after delivery re-arms the acknowledgment line.
     if (
       deps.state.delivery &&
-      deps.state.delivery.id === "red-tag" &&
-      deps.state.player.redTagAccepted === true
+      deps.state.delivery.id === "red-tag"
     ) {
+      // The handoff may be armed without the optional acknowledgement tap.
+      // Either route has delivered this job and must retire its handoff.
+      deps.state.player.redTagDeliveredToSaintOrra = true;
       deps.aftersignVerticalSlice = deps.recordAftersignThirdNpcRedTagDelivery(
         deps.aftersignVerticalSlice,
       );

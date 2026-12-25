@@ -106,11 +106,15 @@ export const createPresentationOrchestrator = ({
         rt.ioMemoryResponseLinesFor({ playerFlags: rt.state.player.flags, npcMemoryFacts: rt.state.npcs.io.memory })
           .map((entry) => entry.text).join(" "),
         rt.findAftersignNpcMemoryRecallLine({ npcId: "io", remembers: rt.state.packet.sealed ? "packet-sealed" : "packet-opened" })?.line ?? "",
-        rt.servedIoDialogue.nextJobPrompt(),
-        rt.servedIoDialogue.secondPacketAcknowledgement({
-          returnReason: rt.state.player.returnReason,
-          playerName: rt.state.player.name,
-        }).lines.join(" "),
+        rt.state.player.redTagDeliveredToSaintOrra === true
+          ? ""
+          : rt.servedIoDialogue.nextJobPrompt(),
+        rt.state.player.redTagDeliveredToSaintOrra === true
+          ? ""
+          : rt.servedIoDialogue.secondPacketAcknowledgement({
+            returnReason: rt.state.player.returnReason,
+            playerName: rt.state.player.name,
+          }).lines.join(" "),
       ].filter(Boolean);
       const alreadySplit = rt.line.getElementsByClassName("io-remark").length === remarks.length;
       if (remarks.length > 1 && !alreadySplit && rt.line.textContent === remarks.join(" ")) {
@@ -1571,15 +1575,28 @@ export const createPresentationOrchestrator = ({
         );
       }
     } else if (isNextJobBeat) {
+      const redTagAlreadyDelivered = rt.state.player.redTagDeliveredToSaintOrra === true;
       const secondPacketCopy = rt.servedIoDialogue.secondPacketAcknowledgement({
         returnReason: rt.state.player.returnReason,
         playerName: rt.state.player.name,
       });
-      rt.setTextContentIfChanged(rt.acknowledgeRouteButton, secondPacketCopy.choices[0].label);
-      rt.setTextContentIfChanged(rt.skipRouteButton, secondPacketCopy.choices[1].label);
+      rt.setTextContentIfChanged(
+        rt.acknowledgeRouteButton,
+        redTagAlreadyDelivered ? "" : secondPacketCopy.choices[0].label,
+      );
+      rt.setTextContentIfChanged(
+        rt.skipRouteButton,
+        redTagAlreadyDelivered ? "" : secondPacketCopy.choices[1].label,
+      );
       rt.setTextContentIfChanged(rt.deliverButton, "View next jobs");
-      rt.stampAftersignChoice(rt.acknowledgeRouteButton, secondPacketCopy.choices[0].id);
-      rt.stampAftersignChoice(rt.skipRouteButton, secondPacketCopy.choices[1].id);
+      rt.stampAftersignChoice(
+        rt.acknowledgeRouteButton,
+        redTagAlreadyDelivered ? "" : secondPacketCopy.choices[0].id,
+      );
+      rt.stampAftersignChoice(
+        rt.skipRouteButton,
+        redTagAlreadyDelivered ? "" : secondPacketCopy.choices[1].id,
+      );
       rt.stampAftersignChoice(rt.deliverButton, "deliver-packet");
       for (const button of [rt.acknowledgeRouteButton, rt.skipRouteButton]) {
         button.setAttribute("aria-pressed", "false");

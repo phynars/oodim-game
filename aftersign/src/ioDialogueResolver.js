@@ -67,11 +67,14 @@ export const resolveIoDialogue = ({
     const recall = firstPacketInteracted === true
       ? memoryRecallLine(packet.sealed ? "packet-sealed" : "packet-opened")
       : null;
-    const acknowledgement = secondPacketAcknowledgement({
-      returnReason: player.returnReason,
-      playerName: player.name,
-    }).lines.join(" ");
-    return [reflection, recall, nextJobPrompt(), acknowledgement].filter(Boolean).join(" ");
+    const acknowledgement = player.redTagDeliveredToSaintOrra === true
+      ? ""
+      : secondPacketAcknowledgement({
+        returnReason: player.returnReason,
+        playerName: player.name,
+      }).lines.join(" ");
+    const prompt = player.redTagDeliveredToSaintOrra === true ? "" : nextJobPrompt();
+    return [reflection, recall, prompt, acknowledgement].filter(Boolean).join(" ");
   }
   if (beat === "io-return-recognition") {
     if (firstPacketInteracted !== true) return defaultOfferLine;
