@@ -435,6 +435,8 @@ export const createSavePersistenceOrchestrator = (deps) => {
     // renders "The First Door" first, and persistence re-saves it.
     deps.state.story.episodeTwoActTwoContinued = false;
     deps.state.story.episodeTwoFirstDoorStep = null;
+    deps.state.story.episodeTwoActThreeEntered = false;
+    deps.state.story.episodeTwoLetterDeliveredSceneId = null;
     // #3046: Start fresh must also clear the visible route selections. The
     // receipt and reused-button affordances are module/DOM state rather than
     // durable state, so a fresh run cannot rely on a delivery id changing.
