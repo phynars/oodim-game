@@ -77,7 +77,7 @@ export const renderMaudBellArchiveEnding = (
   card.setAttribute("data-bell-ringing", "true");
   card.style.pointerEvents = "auto";
   const title = doc.createElement("h2");
-  title.textContent = doorOpen && !doorChoice ? "The Unlit Door" : doorChoice ? "End of Episode 1" : "Act II — Bell Archive";
+  title.textContent = doorOpen && !doorChoice ? "The Unlit Door" : doorChoice ? "End of Episode 1" : "Episode 1 — Act II — Bell Archive";
   const bell = doc.createElement("p");
   bell.className = "episode-one-ending__bell";
   bell.textContent = "The Bell Archive rings.";

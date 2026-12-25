@@ -102,9 +102,7 @@ export const createLineOrchestrator = (deps) => {
       deps.renderEpisodeTwoActOneOrchestration({
         doc: deps.document,
         ending: episodeTwoActOne.ending,
-        onContinueToActTwo: () => {
-          deps.advanceToActTwoOpening();
-        },
+        onContinueToActTwo: () => deps.advanceToActTwoOpening(),
       });
       deps.scrollDialogueToNewestSection(deps.document.getElementById("episodeOneEnding"));
     }

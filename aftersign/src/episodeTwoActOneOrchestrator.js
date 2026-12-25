@@ -66,9 +66,7 @@ export const renderEpisodeTwoActOneOrchestration = (
     return opening;
   }
   if (!ending) return null;
-  const card = renderEpisodeTwoActOneEnding(doc, ending, () => {
-    onContinueToActTwo?.();
-  });
+  const card = renderEpisodeTwoActOneEnding(doc, ending, () => onContinueToActTwo?.());
   if (card) onRendered?.();
   return card;
 };
