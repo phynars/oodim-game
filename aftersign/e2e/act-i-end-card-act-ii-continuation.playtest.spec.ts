@@ -41,6 +41,42 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
     await expect(page.locator('[data-act-two-opening-id="episode-two-act-two-take-opening"]')).toBeVisible({ timeout: WAIT });
   });
 
+  test("observes continuation acknowledgement from a visible pointer tap before Act II", async ({ page }) => {
+    test.setTimeout(TEST_TIMEOUT);
+    const id = Date.now();
+    await playRoute(page, `/aftersign/?slot=act-two-pointer-ack-${id}&player=e2e-${id}`, actOneEnd("blunt", "archive-decoy", "keep-official-record", "take"), { inViewport: true });
+    const continueButton = page.getByRole("button", { name: "Continue to Act II" });
+    await expectVisibleInViewport(page, continueButton);
+    // Hold the Act II opening save so the acknowledgement is observable
+    // before the opening renders (#3488).
+    let releaseSave!: () => void;
+    const saveHeld = new Promise<void>((resolve) => { releaseSave = resolve; });
+    await page.route("**/aftersign/save/**", async (route) => {
+      const request = route.request();
+      if (request.method() === "PUT") {
+        let beat: unknown;
+        try {
+          beat = (request.postDataJSON() as { payload?: { beat?: unknown } } | null)?.payload?.beat;
+        } catch {
+          beat = undefined;
+        }
+        if (beat === "episode-two-act-two-take-opening") await saveHeld;
+      }
+      await route.continue();
+    });
+    // A real pointer tap at the control's visible on-screen centre.
+    const box = await continueButton.boundingBox();
+    expect(box, "Continue to Act II should have an on-screen box").not.toBeNull();
+    await page.touchscreen.tap(box!.x + box!.width / 2, box!.y + box!.height / 2);
+
+    const pending = page.locator('button[data-episode-two-next-step="act-two-continuation"][data-continuation-state="pending"]');
+    await expect(pending).toBeVisible({ timeout: 300 });
+    await expect(pending).toHaveText("Opening Act II…");
+    await expect(page.locator('[data-act-two-opening-id="episode-two-act-two-take-opening"]')).toHaveCount(0);
+    releaseSave();
+    await expect(page.locator('[data-act-two-opening-id="episode-two-act-two-take-opening"]')).toBeVisible({ timeout: WAIT });
+  });
+
   test("names Episode 1 in the Bell Archive Act II header", async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT);
     const id = Date.now();
