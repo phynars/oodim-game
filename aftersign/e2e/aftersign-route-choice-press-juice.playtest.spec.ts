@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { playSteps } from "./helpers/route";
+import { packetChoice } from "./helpers/routes";
 
 // Served witness for `aftersign/routeChoicePressing.js`, which mounts its
 // press envelope through the shared `mountPressControls` helper (#3677).
@@ -10,8 +12,6 @@ import { expect, test, type Page } from "@playwright/test";
 const PHONE_VIEWPORT = { width: 390, height: 844 } as const;
 const WAIT_MS = 15_000;
 const PRESS_ATTR = "data-aftersign-route-choice-press";
-const OFFERED_SAFE_DELIVERY_SELECTOR =
-  'button[data-offered-job-id="job-safe-delivery"]';
 
 async function waitForReady(page: Page): Promise<void> {
   await page.waitForFunction(
@@ -34,15 +34,12 @@ test.describe("AFTERSIGN route-choice press juice", () => {
 
   test("the visible route choice compresses on a real touch, including a re-inserted button", async ({ page }) => {
     test.setTimeout(120_000);
-    await page.goto(`/aftersign/?slot=route-choice-press-juice-${Date.now()}`, {
-      waitUntil: "load",
-    });
+    const slot = `route-choice-press-juice-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    // packet-choice saves nothing durable yet, so it has no recorded
+    // checkpoint to seed; play the shared route's steps (as
+    // next-job-clears-route-selection.spec.ts does).
+    await playSteps(page, `/aftersign/?slot=${slot}&player=e2e-${slot.slice(-6)}`, packetChoice().steps);
     await waitForReady(page);
-    await waitForBeat(page, "packet-offered");
-    const offered = page.locator(OFFERED_SAFE_DELIVERY_SELECTOR);
-    await expect(offered).toBeVisible({ timeout: WAIT_MS });
-    await offered.tap();
-    await page.locator("#packetButton").tap();
     await waitForBeat(page, "packet-choice");
 
     const acknowledge = page.locator("#acknowledgeRouteButton");

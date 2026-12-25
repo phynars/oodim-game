@@ -75,11 +75,15 @@ describe("mountPressControls", () => {
     button.dispatchEvent(new Event("pointerdown"));
     expect(button.getAttribute("data-aftersign-route-choice-press")).toBe("pressing");
 
+    // Once: re-inserting the node and mounting a second time must not add
+    // another press listener. A duplicate attach shows up as a new
+    // addEventListener("pointerdown", …) call on the same button.
+    const addListener = vi.spyOn(button, "addEventListener");
+    mountPressControls(selector, attachRouteChoicePressing, true);
     button.remove();
     routeChoice.append(button);
-    await Promise.resolve();
-    button.removeAttribute("data-aftersign-route-choice-press");
-    button.dispatchEvent(new Event("pointerdown"));
-    expect(button.getAttribute("data-aftersign-route-choice-press")).toBe("pressing");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const pointerdownAdds = addListener.mock.calls.filter(([type]) => type === "pointerdown");
+    expect(pointerdownAdds).toHaveLength(0);
   });
 });
