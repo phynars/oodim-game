@@ -73,17 +73,47 @@ const FIRST_DOOR_LETTER_RESPONSE = Object.freeze({
   "pocket-unread": "You slip the letter into your satchel, seal unbroken. The Unaddressed Child smiles: \"Some names should arrive before they are read.\"",
 });
 
-export const renderEpisodeTwoNextBeat = (doc, { answer, firstDoorStep }, onReplayActTwo, onFirstDoorStep) => {
+export const ACT_THREE_DELIVERY = Object.freeze({
+  "read-name": Object.freeze({
+    recipient: "The Registry Clerk at the lamp window",
+    sceneId: "episode-two-act-three-read-name-delivery",
+    controlLabel: "Hand the clerk the letter you read",
+    reaction: "Registry Clerk: You read the name before you came. It's in your own hand, so I'll take it from you.",
+  }),
+  "pocket-unread": Object.freeze({
+    recipient: "The Unaddressed Child",
+    sceneId: "episode-two-act-three-pocket-unread-delivery",
+    controlLabel: "Give the Child the sealed letter",
+    reaction: "Unaddressed Child: You kept the seal unbroken. Then the name arrives before it's read.",
+  }),
+});
+
+export const renderEpisodeTwoNextBeat = (
+  doc,
+  { answer, firstDoorStep, actThreeEntered, letterDeliveredSceneId },
+  onReplayActTwo,
+  onFirstDoorStep,
+  onEnterActThree,
+  onDeliverLetter,
+) => {
   const host = doc?.getElementById("episodeOneEnding");
   if (!host) return null;
   const step = isFirstDoorStep(firstDoorStep) ? firstDoorStep : "door";
+  const delivery = ACT_THREE_DELIVERY[step] ?? null;
+  const delivered = delivery?.sceneId === letterDeliveredSceneId;
+  const actThreeState = delivery ? `${actThreeEntered === true}:${delivered}` : "none";
   const existing = host.querySelector?.('[data-episode-two-next-beat="true"]');
-  if (existing && existing.getAttribute("data-first-door-step") === step) return existing;
+  if (
+    existing
+    && existing.getAttribute("data-first-door-step") === step
+    && existing.getAttribute("data-act-three-state") === actThreeState
+  ) return existing;
   host.replaceChildren();
   host.setAttribute("data-continuation", EPISODE_TWO_NEXT_BEAT);
   const card = doc.createElement("section");
   card.setAttribute("data-episode-two-next-beat", "true");
   card.setAttribute("data-first-door-step", step);
+  card.setAttribute("data-act-three-state", actThreeState);
   card.setAttribute("data-niko-shortcut-answer", answer);
   const makeButton = (label, attrs, onClick) => {
     const button = doc.createElement("button");
@@ -126,15 +156,33 @@ export const renderEpisodeTwoNextBeat = (doc, { answer, firstDoorStep }, onRepla
       const response = doc.createElement("p");
       response.setAttribute("data-first-door-letter-response", step);
       response.textContent = FIRST_DOOR_LETTER_RESPONSE[step];
-      const endingTitle = doc.createElement("h2");
-      endingTitle.setAttribute("data-episode-two-ending-title", "true");
-      endingTitle.textContent = "End of available Episode 2";
-      const end = doc.createElement("p");
-      end.setAttribute("data-episode-two-progress-kept", "true");
-      // #3632 F1 — this is the terminal screen: say plainly the story ends
-      // here for now, rather than implying a next part is playable.
-      end.textContent = "Your choice at the first door is saved. This is the end of Episode 2 for now; no further story is available yet. To revisit this choice, replay the Child's question; to begin again, choose Start fresh. A future episode will continue from here.";
-      card.append(response, endingTitle, end, replay);
+      if (!actThreeEntered) {
+        const continueButton = makeButton(
+          "Carry the letter into Act III",
+          { "data-act-three-continuation": "enter" },
+          () => onEnterActThree?.(),
+        );
+        card.append(response, continueButton, replay);
+      } else {
+        const scene = doc.createElement("section");
+        scene.setAttribute("data-act-three-scene-id", delivery.sceneId);
+        const recipient = doc.createElement("p");
+        recipient.textContent = delivery.recipient;
+        scene.append(recipient);
+        if (delivered) {
+          const reaction = doc.createElement("p");
+          reaction.setAttribute("data-act-three-reaction", step);
+          reaction.textContent = delivery.reaction;
+          scene.append(reaction);
+        } else {
+          scene.append(makeButton(
+            delivery.controlLabel,
+            { "data-act-three-delivery": delivery.sceneId },
+            () => onDeliverLetter?.(delivery.sceneId),
+          ));
+        }
+        card.append(response, scene, replay);
+      }
     }
     host.append(card);
     doc.getElementById("line")?.replaceChildren();
@@ -178,6 +226,10 @@ export const actTwoOpeningForStory = ({ beat, story } = {}) => {
     unaddressedChildAnswer,
     continued: story?.episodeTwoActTwoContinued === true,
     firstDoorStep: isFirstDoorStep(story?.episodeTwoFirstDoorStep) ? story.episodeTwoFirstDoorStep : null,
+    actThreeEntered: story?.episodeTwoActThreeEntered === true,
+    letterDeliveredSceneId: typeof story?.episodeTwoLetterDeliveredSceneId === "string"
+      ? story.episodeTwoLetterDeliveredSceneId
+      : null,
   });
 };
 

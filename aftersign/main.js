@@ -1575,6 +1575,17 @@ const state = {
     episodeTwoFirstDoorStep: isFirstDoorStep(stored?.story?.episodeTwoFirstDoorStep)
       ? stored.story.episodeTwoFirstDoorStep
       : null,
+    episodeTwoActThreeEntered:
+      ["read-name", "pocket-unread"].includes(stored?.story?.episodeTwoFirstDoorStep)
+      && stored?.story?.episodeTwoActThreeEntered === true,
+    episodeTwoLetterDeliveredSceneId: (() => {
+      const step = stored?.story?.episodeTwoFirstDoorStep;
+      const sceneId = stored?.story?.episodeTwoLetterDeliveredSceneId;
+      const expected = step === "read-name"
+        ? "episode-two-act-three-read-name-delivery"
+        : step === "pocket-unread" ? "episode-two-act-three-pocket-unread-delivery" : null;
+      return stored?.story?.episodeTwoActThreeEntered === true && sceneId === expected ? sceneId : null;
+    })(),
   },
   delivery: {
     // #2267: restore the saved job so a reload after "Ask for next job"

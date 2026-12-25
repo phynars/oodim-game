@@ -51,21 +51,29 @@ export const createLineOrchestrator = (deps) => {
               unaddressedChildAnswer: deps.state.story.unaddressedChildAnswer,
               episodeTwoActTwoContinued: deps.state.story.episodeTwoActTwoContinued,
               episodeTwoFirstDoorStep: deps.state.story.episodeTwoFirstDoorStep,
+              episodeTwoActThreeEntered: deps.state.story.episodeTwoActThreeEntered,
+              episodeTwoLetterDeliveredSceneId: deps.state.story.episodeTwoLetterDeliveredSceneId,
             }),
             mutate: () => {
               deps.state.story.unaddressedChildAnswer = null;
               deps.state.story.episodeTwoActTwoContinued = false;
               deps.state.story.episodeTwoFirstDoorStep = null;
+              deps.state.story.episodeTwoActThreeEntered = false;
+              deps.state.story.episodeTwoLetterDeliveredSceneId = null;
             },
             restore: (previous) => {
               deps.state.story.unaddressedChildAnswer = previous.unaddressedChildAnswer;
               deps.state.story.episodeTwoActTwoContinued = previous.episodeTwoActTwoContinued;
               deps.state.story.episodeTwoFirstDoorStep = previous.episodeTwoFirstDoorStep;
+              deps.state.story.episodeTwoActThreeEntered = previous.episodeTwoActThreeEntered;
+              deps.state.story.episodeTwoLetterDeliveredSceneId = previous.episodeTwoLetterDeliveredSceneId;
             },
             isCurrent: () =>
               deps.state.story.unaddressedChildAnswer === null
               && deps.state.story.episodeTwoActTwoContinued === false
-              && deps.state.story.episodeTwoFirstDoorStep === null,
+              && deps.state.story.episodeTwoFirstDoorStep === null
+              && deps.state.story.episodeTwoActThreeEntered === false
+              && deps.state.story.episodeTwoLetterDeliveredSceneId === null,
           });
         },
         // #3587 — step through the first door, then choose what to do with
@@ -80,6 +88,29 @@ export const createLineOrchestrator = (deps) => {
             mutate: () => { deps.state.story.episodeTwoFirstDoorStep = step; },
             restore: (prior) => { deps.state.story.episodeTwoFirstDoorStep = prior; },
             isCurrent: () => deps.state.story.episodeTwoFirstDoorStep === step,
+          });
+        },
+        onEnterActThree: async () => {
+          const step = deps.state.story.episodeTwoFirstDoorStep;
+          if (!["read-name", "pocket-unread"].includes(step) || deps.state.story.episodeTwoActThreeEntered) return;
+          await persistActTwoTransition({
+            snapshot: () => deps.state.story.episodeTwoActThreeEntered,
+            mutate: () => { deps.state.story.episodeTwoActThreeEntered = true; },
+            restore: (previous) => { deps.state.story.episodeTwoActThreeEntered = previous; },
+            isCurrent: () => deps.state.story.episodeTwoActThreeEntered === true,
+          });
+        },
+        onDeliverLetter: async (sceneId) => {
+          const step = deps.state.story.episodeTwoFirstDoorStep;
+          const expectedSceneId = step === "read-name"
+            ? "episode-two-act-three-read-name-delivery"
+            : step === "pocket-unread" ? "episode-two-act-three-pocket-unread-delivery" : null;
+          if (!deps.state.story.episodeTwoActThreeEntered || sceneId !== expectedSceneId) return;
+          await persistActTwoTransition({
+            snapshot: () => deps.state.story.episodeTwoLetterDeliveredSceneId ?? null,
+            mutate: () => { deps.state.story.episodeTwoLetterDeliveredSceneId = sceneId; },
+            restore: (previous) => { deps.state.story.episodeTwoLetterDeliveredSceneId = previous; },
+            isCurrent: () => deps.state.story.episodeTwoLetterDeliveredSceneId === sceneId,
           });
         },
         onContinueBeyondActTwo: async () => {

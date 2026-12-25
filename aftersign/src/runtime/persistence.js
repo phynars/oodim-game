@@ -108,6 +108,13 @@ export const createPersistHelpers = ({
       ...(["through", "read-name", "pocket-unread"].includes(state.story?.episodeTwoFirstDoorStep)
         ? { episodeTwoFirstDoorStep: state.story.episodeTwoFirstDoorStep }
         : {}),
+      ...(state.story?.episodeTwoActThreeEntered === true
+        ? { episodeTwoActThreeEntered: true }
+        : {}),
+      ...(["episode-two-act-three-read-name-delivery", "episode-two-act-three-pocket-unread-delivery"]
+        .includes(state.story?.episodeTwoLetterDeliveredSceneId)
+        ? { episodeTwoLetterDeliveredSceneId: state.story.episodeTwoLetterDeliveredSceneId }
+        : {}),
     },
     memory: clone(state.npcs.io.memory),
     npcs: {
