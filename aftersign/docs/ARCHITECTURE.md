@@ -54,6 +54,44 @@ dialogue, and mobile-input presentation respectively; this architecture map
 does not restate their internal input/output shapes. `main.js` retains boot
 and global runtime composition.
 
+## Orchestrator ownership
+
+Feature flow extracted from `main.js` lives in `aftersign/orchestrators/`.
+Each module exports a factory that receives its dependencies from `main.js`
+(state, DOM handles, persistence and render callbacks), so it reads no
+module-level globals of its own:
+
+- `scene-orchestrator.js` (`createSceneOrchestrator`): scene orchestration.
+- `choice-orchestrator.js` (`createChoiceOrchestrator`): handling choice taps
+  and the beat transitions they cause.
+- `job-orchestrator.js` (`createJobOrchestrator`): next-job offers and job
+  acceptance.
+- `packet-orchestrator.js` (`createPacketOrchestrator`,
+  `createPacketRuntimeOrchestrator`): the packet interaction, delivery and the
+  per-frame packet runtime.
+- `movement-orchestrator.js` (`createMovementOrchestrator`): player movement.
+- `episode-orchestrator.js` (`createEpisodeOrchestrator`): episode and act
+  transitions.
+- `persistence-orchestrator.js` (`createPersistenceOrchestrator`,
+  `createSavePersistenceOrchestrator`): save, restore and reset.
+- `presentation-orchestrator.js` (`createPresentationOrchestrator`): the
+  presentation of served dialogue and offers.
+- `publish-orchestrator.js` (`createPublishOrchestrator`): publishing the
+  `window.__game` state.
+- `dialogue-scroll-orchestrator.js` (`createDialogueScrollOrchestrator`) and
+  `dialogue/line-orchestrator.js` (`createLineOrchestrator`): dialogue scroll
+  and line sequencing.
+- `voice-orchestrator.js` (`resolveIoRoundOfferLine`, `renderIoRoundVoice`,
+  `resolveIoReturnVoice`): pure resolvers for Io's voice lines.
+
+`orchestrators/index.js` re-exports every module as the public composition
+surface. `test/aftersignOrchestratorsBarrel.test.ts` fails if a module or one
+of its exports is missing from it. `main.js` imports the Io voice resolvers
+through the barrel, so it ships in the served bundle; its other orchestrator
+imports keep their own paths, because
+`apps/web/src/aftersign/servedSurface.contract.test.ts` pins those specifiers. The slim of `main.js` to boot/composition only (#3220) is not
+done yet: main.js is still about 3.8k lines.
+
 `aftersign/main.js` retains served audio behavior, persistence integration,
 and global runtime composition. `src/runtime/authoritativeBootRestore.js` owns
 the authoritative-save read operation. `src/runtime/bootSession.js` owns the
