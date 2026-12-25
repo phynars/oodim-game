@@ -303,7 +303,14 @@ export const renderEpisodeTwoActOneEnding = (doc, ending, onContinue) => {
   continueButton.setAttribute("data-episode-two-next-step", "act-two-continuation");
   continueButton.style.pointerEvents = "auto";
   continueButton.style.minHeight = "44px";
-  continueButton.addEventListener("click", () => onContinue?.());
+  continueButton.addEventListener("click", () => {
+    if (continueButton.disabled) return;
+    continueButton.disabled = true;
+    continueButton.setAttribute("data-continuation-state", "pending");
+    continueButton.setAttribute("aria-busy", "true");
+    continueButton.textContent = "Opening Act II…";
+    doc.defaultView?.requestAnimationFrame(() => onContinue?.());
+  });
   card.append(title, job, answer, continueButton);
   host.append(card);
   const line = doc.getElementById("line");

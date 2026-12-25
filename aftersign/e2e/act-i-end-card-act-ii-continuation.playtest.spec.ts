@@ -1,19 +1,54 @@
 import { expect, test } from "@playwright/test";
 import { playRoute } from "./helpers/route";
-import { actOneEnd } from "./helpers/routes";
+import { actOneEnd, bellArchiveOffer } from "./helpers/routes";
 import { expectVisibleInViewport, tapVisible, tap, trackPendingSaves, closeAfterSavesSettle, WAIT, TEST_TIMEOUT, CONTINUE_TO_ACT_TWO, PHONE } from "./helpers/actTwoContinuation";
 
 test.describe("Act I end-card Act II continuation (#3054)", () => {
   test.use(PHONE);
 
-  test("shows and taps Continue to Act II from the Act I ending card at 390x844", async ({ page }) => {
+  test("acknowledges Continue to Act II before showing Act II at 390x844", async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT);
     const id = Date.now();
     await playRoute(page, `/aftersign/?slot=act-two-control-${id}&player=e2e-${id}`, actOneEnd("blunt", "archive-decoy", "keep-official-record", "take"), { inViewport: true });
     const continueButton = page.getByRole("button", { name: "Continue to Act II" });
-    await tapVisible(page, continueButton);
+    await expectVisibleInViewport(page, continueButton);
+    await page.evaluate(() => {
+      const original = window.requestAnimationFrame.bind(window);
+      let held: FrameRequestCallback | null = null;
+      window.requestAnimationFrame = (callback) => {
+        held = callback;
+        return 0;
+      };
+      (window as unknown as { releaseActTwoContinuation?: () => void }).releaseActTwoContinuation = () => {
+        window.requestAnimationFrame = original;
+        if (held) original(held);
+      };
+    });
+    await continueButton.tap({ timeout: WAIT });
 
+    const pending = page.locator('button[data-episode-two-next-step="act-two-continuation"][data-continuation-state="pending"]');
+    await expect(pending).toHaveText("Opening Act II…", { timeout: 300 });
+    await expect(pending).toBeDisabled();
+    await expect(pending).toHaveAttribute("aria-busy", "true");
+    await expect(page.locator('[data-continuation="episode-two-act-two-opening"]')).toHaveCount(0);
+    await page.evaluate(() => (window as unknown as { releaseActTwoContinuation: () => void }).releaseActTwoContinuation());
     await expect(page.locator('[data-act-two-opening-id="episode-two-act-two-take-opening"]')).toBeVisible({ timeout: WAIT });
+  });
+
+  test("names Episode 1 in the Bell Archive Act II header", async ({ page }) => {
+    test.setTimeout(TEST_TIMEOUT);
+    const id = Date.now();
+    await playRoute(
+      page,
+      `/aftersign/?slot=bell-archive-header-${id}&player=e2e-${id}`,
+      bellArchiveOffer("blunt"),
+      { inViewport: true },
+    );
+    const archive = page.locator('button[data-orra-payback-action="carry-name-to-bell-archive"]');
+    await tapVisible(page, archive);
+    const name = page.locator('button[data-maud-name-choice="archive-decoy"]');
+    await tapVisible(page, name);
+    await expect(page.locator(".maud-bell-archive__ending h2")).toHaveText("Episode 1 — Act II — Bell Archive");
   });
 
   for (const answer of ["take", "refuse"] as const) {
