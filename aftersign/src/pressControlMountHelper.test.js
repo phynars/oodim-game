@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { mountPressControls } from "../pressControlMountHelper.js";
+import { attachRouteChoicePressing } from "../routeChoicePressing.js";
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -58,5 +59,27 @@ describe("mountPressControls", () => {
 
     // A missing observer leaves this at zero; missing idempotency makes it two.
     expect(attach).toHaveBeenCalledTimes(1);
+  });
+
+  it("mounts a dynamically inserted route-choice button once", async () => {
+    const selector = "#routeChoice button#acknowledgeRouteButton, #routeChoice button#skipRouteButton";
+    mountPressControls(selector, attachRouteChoicePressing, true);
+    const routeChoice = document.createElement("section");
+    routeChoice.id = "routeChoice";
+    const button = document.createElement("button");
+    button.id = "acknowledgeRouteButton";
+    routeChoice.append(button);
+    document.body.append(routeChoice);
+    await Promise.resolve();
+
+    button.dispatchEvent(new Event("pointerdown"));
+    expect(button.getAttribute("data-aftersign-route-choice-press")).toBe("pressing");
+
+    button.remove();
+    routeChoice.append(button);
+    await Promise.resolve();
+    button.removeAttribute("data-aftersign-route-choice-press");
+    button.dispatchEvent(new Event("pointerdown"));
+    expect(button.getAttribute("data-aftersign-route-choice-press")).toBe("pressing");
   });
 });
