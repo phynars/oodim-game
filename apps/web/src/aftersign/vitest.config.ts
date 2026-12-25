@@ -75,6 +75,8 @@ export default defineConfig({
       "aftersign/test/aftersignEpisodeDialogueOrchestrators.test.ts",
       // #3543 / PR #3556 F2 — packet orchestrator behavior with injected deps
       "aftersign/test/aftersignPacketOrchestrator.test.ts",
+      // #3220 — orchestrators barrel re-exports every orchestrator module
+      "aftersign/test/aftersignOrchestratorsBarrel.test.ts",
     ],
   },
 });
