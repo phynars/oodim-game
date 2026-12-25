@@ -51,6 +51,7 @@
     "test:aftersign-location-guard": "node --test scripts/check-aftersign-location.test.mjs",
     "test:playwright-installer": "node --test scripts/install-playwright-chromium.test.mjs",
     "test:pr-summary-evidence": "node --test scripts/pr-summary-evidence.test.mjs",
+    "test:served-replay-no-change": "node --test scripts/served-replay-no-change.test.mjs",
     "test:source-consumption-guard": "node --test scripts/check-source-consumption.test.mjs",
     "check:source-consumption": "node scripts/check-source-consumption.mjs",
     "typecheck:aftersign:apps-web": "tsc --noEmit -p aftersign/tsconfig.apps-web.json",
