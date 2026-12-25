@@ -1,0 +1,62 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { mountPressControls } from "../../../../aftersign/pressControlMountHelper.js";
+
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.restoreAllMocks();
+});
+
+describe("mountPressControls", () => {
+  it("attaches initially rendered matching controls", () => {
+    document.body.innerHTML = '<button class="control"></button>';
+    const attach = vi.fn();
+
+    mountPressControls(".control", attach, false);
+
+    expect(attach).toHaveBeenCalledTimes(1);
+    expect(attach).toHaveBeenCalledWith(document.querySelector(".control"));
+  });
+
+  it("retries discovery on DOMContentLoaded when no control was initially present", () => {
+    const readyState = vi.spyOn(document, "readyState", "get").mockReturnValue("loading");
+    const attach = vi.fn();
+
+    mountPressControls(".control", attach, false);
+    document.body.innerHTML = '<button class="control"></button>';
+    document.dispatchEvent(new Event("DOMContentLoaded"));
+
+    expect(attach).toHaveBeenCalledWith(document.querySelector(".control"));
+    readyState.mockRestore();
+  });
+
+  it("attaches controls inserted after startup when observation is enabled", async () => {
+    const attach = vi.fn();
+    mountPressControls(".control", attach, true);
+
+    const control = document.createElement("button");
+    control.className = "control";
+    document.body.append(control);
+    await Promise.resolve();
+
+    expect(attach).toHaveBeenCalledWith(control);
+  });
+
+  it("does not attach the same observed element after it is reinserted", async () => {
+    const attach = vi.fn();
+    mountPressControls(".dedupe-control", attach, true);
+    const control = document.createElement("button");
+    control.className = "dedupe-control";
+
+    document.body.append(control);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(attach).toHaveBeenCalledTimes(1);
+
+    control.remove();
+    document.body.append(control);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    // A missing observer leaves this at zero; missing idempotency makes it two.
+    expect(attach).toHaveBeenCalledTimes(1);
+  });
+});
