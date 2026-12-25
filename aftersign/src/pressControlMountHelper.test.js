@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { mountPressControls } from "../../../../aftersign/pressControlMountHelper.js";
+import { mountPressControls } from "../pressControlMountHelper.js";
 
 afterEach(() => {
   document.body.replaceChildren();

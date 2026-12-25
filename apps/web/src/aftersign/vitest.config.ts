@@ -67,6 +67,8 @@ export default defineConfig({
       "aftersign/src/runtime/playerMemory.test.js",
       // Return-surface swipe guard — a 300px drag-release never commits
       "aftersign/src/runtime/returnSurfaceSwipeGuard.test.js",
+      // #3674 — shared press-control mounting helper attaches each control once
+      "aftersign/src/pressControlMountHelper.test.js",
       // #2910 — runs tsc over aftersign/tsconfig.apps-web.json inside vitest
       "aftersign/test/appsWebTypecheck.test.ts",
       // #3524 — accepted-job ack renders through the servedIoDialogue adapter
