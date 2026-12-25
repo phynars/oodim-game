@@ -5,6 +5,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkRunBody, fileFailures, fileStatuses, replayPlan, specStatuses } from "./served-replay.mjs";
+// ci.yml's served-gate job runs this file (the workflow is rendered from
+// phynars/oodim and can't be edited here), so the no-change outcome's tests
+// ride along with it.
+import "./served-replay-no-change.test.mjs";
 
 const suite = (file, statuses, nested = []) => ({
   file,
