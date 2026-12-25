@@ -25,8 +25,11 @@
 //     → the served specs to replay, one per line (at most MAX_SPECS)
 //   node scripts/served-replay.mjs report --base <sha> --sha <sha> --specs <specs.txt> --results <results.json>
 //     → the check-run body (JSON) for `gh api repos/<repo>/check-runs --input -`
-//   node scripts/served-replay.mjs no-change --command <command> --exit 0 --tests <count> --tracked-files 0
-//     → a verified no-change route outcome (JSON), suitable for a harness artifact
+//   node scripts/served-replay.mjs no-change --command "<route command>"
+//     → runs the command, observes exit code, Playwright passed count and
+//       tracked-file changes; prints the outcome JSON (exit 0 only when
+//       verified_no_change). Contract: docs/harness/verified-no-change.md
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -149,22 +152,55 @@ function arg(a, k) {
 
 const lines = (p) => (p && existsSync(p) ? readFileSync(p, "utf8").split("\n").map((l) => l.trim()).filter(Boolean) : []);
 
-/** A successful route run with no tracked-file changes is evidence, not a PR. */
-export function noChangeOutcome({ command, exit, tests, trackedFiles }) {
-  const exitCode = Number(exit);
-  const testCount = Number(tests);
-  const changedTrackedFiles = Number(trackedFiles);
-  if (!command || exitCode !== 0 || !Number.isInteger(testCount) || testCount < 0 || changedTrackedFiles !== 0) {
-    throw new Error("no-change requires --command, --exit 0, non-negative integer --tests, and --tracked-files 0");
-  }
+/** Passed-test count from Playwright's end-of-run summary ("  6 passed (2.4m)"),
+ *  or null when the output has no summary line. Pure. */
+export function passedCount(output) {
+  const m = /^\s*(\d+) passed\b/m.exec(String(output ?? "").replace(ANSI, ""));
+  return m ? Number(m[1]) : null;
+}
+
+/** Tracked files that differ from HEAD (index or worktree), from
+ *  `git status --porcelain --untracked-files=no`. Pure. */
+export function trackedChanges(porcelain) {
+  return String(porcelain ?? "").split("\n").map((l) => l.trimEnd()).filter(Boolean);
+}
+
+/** The outcome of a route run, from what was observed. A run that exited 0,
+ *  passed at least one test and left no tracked file changed is
+ *  `verified_no_change`: evidence, never a code PR. Anything else is
+ *  `not_verified` with the reason. Pure. Contract: docs/harness/verified-no-change.md */
+export function noChangeOutcome({ command, exitCode, testCount, changedTrackedFiles }) {
+  const reasons = [];
+  if (!command) reasons.push("no command");
+  if (exitCode !== 0) reasons.push(`exit ${exitCode}`);
+  if (!Number.isInteger(testCount) || testCount < 1) reasons.push("no passed tests in the Playwright summary");
+  if (changedTrackedFiles.length) reasons.push(`${changedTrackedFiles.length} tracked file(s) changed`);
   return {
-    outcome: "verified_no_change",
+    outcome: reasons.length ? "not_verified" : "verified_no_change",
     command,
     exitCode,
     testCount,
     changedTrackedFiles,
     createCodePr: false,
+    ...(reasons.length ? { reasons } : {}),
   };
+}
+
+/** Run `command` in `cwd` and observe its exit code, its Playwright summary and
+ *  the tracked files changed after it. The run's output goes to stderr so
+ *  stdout carries only the outcome JSON. */
+export function observeRun(command, { cwd = process.cwd(), env = process.env } = {}) {
+  const run = spawnSync(command, { cwd, env, shell: true, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
+  process.stderr.write(run.stdout ?? "");
+  process.stderr.write(run.stderr ?? "");
+  const git = spawnSync("git", ["status", "--porcelain", "--untracked-files=no"], { cwd, encoding: "utf8" });
+  if (git.status !== 0) throw new Error(`git status failed in ${cwd}: ${git.stderr}`);
+  return noChangeOutcome({
+    command,
+    exitCode: run.status ?? 1,
+    testCount: passedCount(`${run.stdout ?? ""}\n${run.stderr ?? ""}`),
+    changedTrackedFiles: trackedChanges(git.stdout),
+  });
 }
 
 function main() {
@@ -176,12 +212,15 @@ function main() {
     return;
   }
   if (a[0] === "no-change") {
-    try {
-      process.stdout.write(JSON.stringify(noChangeOutcome({ command: arg(a, "--command"), exit: arg(a, "--exit"), tests: arg(a, "--tests"), trackedFiles: arg(a, "--tracked-files") })) + "\n");
-    } catch (error) {
-      console.error(error.message);
+    const command = arg(a, "--command");
+    if (!command) {
+      console.error("usage: served-replay.mjs no-change --command <command>");
       process.exitCode = 2;
+      return;
     }
+    const outcome = observeRun(command);
+    process.stdout.write(JSON.stringify(outcome) + "\n");
+    if (outcome.outcome !== "verified_no_change") process.exitCode = 1;
     return;
   }
   if (a[0] === "report") {
@@ -194,7 +233,7 @@ function main() {
     process.stdout.write(JSON.stringify(body));
     return;
   }
-  console.error("usage: served-replay.mjs plan <files.txt> | report --base <sha> --sha <sha> --specs <specs.txt> --results <results.json> | no-change --command <command> --exit 0 --tests <count> --tracked-files 0");
+  console.error("usage: served-replay.mjs plan <files.txt> | report --base <sha> --sha <sha> --specs <specs.txt> --results <results.json> | no-change --command <command>");
   process.exitCode = 2;
 }
 
