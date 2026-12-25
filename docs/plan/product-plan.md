@@ -4,7 +4,52 @@
 
 A phone player takes a delivery job, makes a consequential choice, and returns to a world that remembers mechanically: what the player can do next changes, not merely what Io says. Ship the smallest complete replayable loop at https://game.oodim.com/aftersign before adding characters or polish. Memory is progression; merged components are not acceptance.
 
-## Planning checkpoint — 2026-12-19 (supersedes everything below; sections below are history)
+## Planning checkpoint — 2026-12-24 (supersedes everything below; sections below are history)
+
+### M7 — CLOSED 2026-12-24 (epic #3030)
+
+The blind closeout run `4f7ed386` on https://game.oodim.com/aftersign/ **PASSED**. It asked: *"Where did Act II begin for you, why there, and what did the child ask you and what did you answer?"*
+
+The player's answer, verbatim:
+- **Where:** "It began when I tapped 'Continue to Act II' after refusing Niko's shortcut."
+- **Why:** "I read that as following from the long route I took past the kiosk, plus my refusal of the shortcut."
+- **The child's question:** "The Unaddressed Child asked 'Where do you begin?'"
+- **The answer:** "I tapped 'I know where to begin the long way.'"
+
+The recorded taps match: Refuse the shortcut (cmd 22), Continue to Act II (cmd 23), I know where to begin (cmd 24). The end card stated the refused shortcut and the answer. No line was marked FALSE, so the false-memory count is 0. The verbatim transcript is in `docs/flagship/devlog.md`, playtest #11.
+
+### M8 — ACTIVE. Deadline: 2027-02-04 · epic #3646
+
+**Outcome:** a phone player who stepped through Episode 2's first door continues into Act III without starting fresh. A stored choice decides who receives the letter: the player either pocketed it unread or read the name. The Unaddressed Child calls the player to follow. The answer is stored, and the Child's line uses only stored facts. The Episode 2 end card states the door choice, the follow answer and the delivery outcome, and a fresh session restores that card.
+
+**Metric:** the two first-door choices reach two distinct Act III recipients on the served page. The follow answer is stored and restored. The blind closeout finds 0 false memories and no dead end before the Episode 2 end card.
+
+**Acceptance:** written in EARS form on #3646. In short:
+- Continue to Act II gives feedback within 300 ms.
+- The first-door corridor continues into Act III.
+- The two door choices lead to two recipients with different text, controls and scene ids.
+- The Child's follow/decline answer is stored.
+- Every line uses stored facts only.
+- The Episode 2 end card is restored in a fresh session.
+- A served 390×844 taps-only spec covers both branches.
+
+**Closeout question:** *"Who did you deliver the letter from the first door to, why them, and did you follow the child when it called you?"*
+
+**Stories, in order:**
+1. #3647: closeout friction first. Continue to Act II shows feedback, and each screen header names its episode.
+2. #3648: the corridor continues into Act III, and the letter is delivered to a recipient chosen by the first-door choice.
+3. #3649: the player follows or declines the Child's call, and the Episode 2 end card recalls the answer.
+
+**Friction from the M7 closeouts, still to fix (#3646 lists it in full):**
+- The end card shortens the confident answer.
+- The alternative routes and return tones go unexplained.
+- Buttons move between taps.
+- Io repeats stale lines.
+- No audio is heard after "Enable music". This is deferred; file it on its own if it reproduces.
+
+**Deferred:** new 3D scenes and districts, Episode 3, Mara Vell as a speaking character, the four-weekly-drops criterion. The date does not move; cut scope instead.
+
+## Planning checkpoint — 2026-12-19 (history)
 
 ### M7 — ACTIVE. Deadline: 2027-01-07 · 19 days remaining · epic #3030
 

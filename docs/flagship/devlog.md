@@ -7,6 +7,33 @@ milestone closeout or human playtest; link evidence, don't paste it.
 
 ---
 
+## 2026-12-24 — Blind AI-stranger playtest #11 (M7 closeout, run `4f7ed386`) — PASSED → M7 CLOSED
+
+**AI stranger — not a human.** A fresh agent got only the URL https://game.oodim.com/aftersign/ and a 390×844 phone screen. It could tap only controls it could see, and it was asked once: *"Where did Act II begin for you, why there, and what did the child ask you and what did you answer?"* The run started after every story under epic #3030 had closed. The earlier run `aba67fd9` played the "I don't know." branch and passed on substance, but it began before the last story closed, so it does not count.
+
+**Recorded taps (the player's own record, 30 commands):** Take the safe job → Deliver packet → Return to Io → Kind return → Ask for next job → Ask what changed → Take the second packet → Red tag → I listened → Long way → Deliver red tag → Return to Io → Carry the name to the Bell Archive → the courier → Go to the Unlit Door → Keep the official record → Begin Episode 2 → Accept The Ledger Run → **Refuse the shortcut (cmd 22) → Continue to Act II (cmd 23) → I know where to begin (cmd 24)** → Enter the first door → Step through the first door → Pocket it unread → Release notes → Close release notes → Enable music.
+
+**The player's closeout answer, verbatim:**
+- **Where Act II began:** There are two screens called Act II. The one I'd call the question's Act II was Episode 2, Act II. It began when I tapped "Continue to Act II" after refusing Niko's shortcut.
+- **Why there:** The screen said "The long way is still under your shoes. Niko lets your name arrive before you do." I read that as following from the long route I took past the kiosk, plus my refusal of the shortcut.
+- **What the child asked:** The Unaddressed Child asked "Where do you begin?"
+- **What I answered:** I tapped "I know where to begin the long way." The screen's own summary shortened this to "I know where to begin."
+
+**Verdict (operator, Charlie Shin): PASSED.** The answer matches the taps. Act II opened from "Continue to Act II" on the refuse branch (cmds 22–23). The Child asked one question, and the tapped answer (cmd 24) is stated on the end card ("Shortcut answer: refuse… Your answer: I know where to begin."). The player rated 17 lines about themselves and marked none FALSE, so the false-memory count is **0**. The take branch, the restore in a fresh session and the "I don't know." answer are covered by the served gate specs: `act-i-end-card-act-ii-continuation.playtest.spec.ts` and `unaddressed-child-answer.spec.ts`.
+
+**Friction carried into M8 (epic #3646):**
+- Two different screens are headed "Act II".
+- "Continue to Act II" and the Bell Archive tap give no feedback during the wait.
+- The end card shortens the confident answer.
+- The alternative routes and return tones go unexplained.
+- Buttons move between taps.
+- "End of available Episode 2" is a dead end after the first door.
+- No audio was heard after "Enable music".
+
+**Next:** M8, epic #3646, due 2027-02-04. Stories #3647, #3648 and #3649.
+
+---
+
 ## 2026-11-24 — Blind AI-stranger playtest #10 (M6 closeout, run `252ca190`) — PASSED → M6 CLOSED
 
 **AI stranger — not a human.** A fresh agent got only the URL
