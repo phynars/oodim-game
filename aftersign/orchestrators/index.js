@@ -5,10 +5,12 @@
 // entry points) should import from here rather than reaching into the
 // individual module files.
 //
-// main.js still imports each module by its own path on purpose: the
-// served-surface contract tests (apps/web/src/aftersign/servedSurface.contract.test.ts)
-// pin those exact `from "./orchestrators/<name>.js"` specifiers. Moving
-// main.js onto this barrel means updating those pins in the same PR.
+// main.js imports the Io voice resolvers through this barrel, so it is
+// part of the served module graph. Its other orchestrator imports still
+// use their own paths on purpose: the served-surface contract tests
+// (apps/web/src/aftersign/servedSurface.contract.test.ts) pin those exact
+// `from "./orchestrators/<name>.js"` specifiers. Moving them onto this
+// barrel means updating those pins in the same PR.
 //
 // `export *` silently drops a name that two modules both export, so
 // aftersign/test/aftersignOrchestratorsBarrel.test.ts checks that every

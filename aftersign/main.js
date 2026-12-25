@@ -499,7 +499,7 @@ import {
   renderIoRoundVoice,
   resolveIoReturnVoice,
   resolveIoRoundOfferLine,
-} from "./orchestrators/voice-orchestrator.js";
+} from "./orchestrators/index.js";
 import { IO_DEFAULT_OFFER_LINE } from "./src/ioDefaultOfferCopy.js";
 // #1812 (Refs #1812) — Io's return-recognition voice, wired into the
 // served page as a SIBLING paragraph next to `#line`. Same shape as

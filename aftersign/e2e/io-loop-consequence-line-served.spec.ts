@@ -107,7 +107,16 @@ test.describe("AFTERSIGN Io loop consequence line — played divergence (#1765)"
       "voice orchestrator must retain the offer heading in the visible tray",
     ).toBeVisible({ timeout: WAIT_MS });
 
+    // #3220: main.js imports renderIoRoundVoice through the
+    // `orchestrators/index.js` barrel; the affordance it stamps carries
+    // the round's outcome, so a missing barrel binding fails here.
     const ioLoopAffordance = page.locator("#ioLoopAffordance");
+    await expect(
+      ioLoopAffordance,
+      "voice orchestrator (via the orchestrators barrel) must stamp the pending outcome on Io's loop affordance",
+    ).toHaveAttribute("data-aftersign-io-loop-outcome", "pending", {
+      timeout: WAIT_MS,
+    });
     const repeatJobButton = ioLoopAffordance.getByRole("button");
     await expect(
       repeatJobButton,

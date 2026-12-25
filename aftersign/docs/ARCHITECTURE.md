@@ -86,9 +86,10 @@ module-level globals of its own:
 
 `orchestrators/index.js` re-exports every module as the public composition
 surface. `test/aftersignOrchestratorsBarrel.test.ts` fails if a module or one
-of its exports is missing from it. `main.js` still imports each module by its
-own path, because `apps/web/src/aftersign/servedSurface.contract.test.ts` pins
-those specifiers. The slim of `main.js` to boot/composition only (#3220) is not
+of its exports is missing from it. `main.js` imports the Io voice resolvers
+through the barrel, so it ships in the served bundle; its other orchestrator
+imports keep their own paths, because
+`apps/web/src/aftersign/servedSurface.contract.test.ts` pins those specifiers. The slim of `main.js` to boot/composition only (#3220) is not
 done yet: main.js is still about 3.8k lines.
 
 `aftersign/main.js` retains served audio behavior, persistence integration,
