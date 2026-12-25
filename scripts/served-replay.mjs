@@ -25,6 +25,8 @@
 //     → the served specs to replay, one per line (at most MAX_SPECS)
 //   node scripts/served-replay.mjs report --base <sha> --sha <sha> --specs <specs.txt> --results <results.json>
 //     → the check-run body (JSON) for `gh api repos/<repo>/check-runs --input -`
+//   node scripts/served-replay.mjs no-change --command <command> --exit 0 --tests <count> --tracked-files 0
+//     → a verified no-change route outcome (JSON), suitable for a harness artifact
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -147,12 +149,39 @@ function arg(a, k) {
 
 const lines = (p) => (p && existsSync(p) ? readFileSync(p, "utf8").split("\n").map((l) => l.trim()).filter(Boolean) : []);
 
+/** A successful route run with no tracked-file changes is evidence, not a PR. */
+export function noChangeOutcome({ command, exit, tests, trackedFiles }) {
+  const exitCode = Number(exit);
+  const testCount = Number(tests);
+  const changedTrackedFiles = Number(trackedFiles);
+  if (!command || exitCode !== 0 || !Number.isInteger(testCount) || testCount < 0 || changedTrackedFiles !== 0) {
+    throw new Error("no-change requires --command, --exit 0, non-negative integer --tests, and --tracked-files 0");
+  }
+  return {
+    outcome: "verified_no_change",
+    command,
+    exitCode,
+    testCount,
+    changedTrackedFiles,
+    createCodePr: false,
+  };
+}
+
 function main() {
   const a = process.argv.slice(2);
   const ignored = ignoredSpecNames(readFileSync(path.join(REPO, SERVED_SPEC_CONFIG), "utf8"));
   if (a[0] === "plan") {
     const plan = replayPlan(lines(a[1]), ignored);
     if (plan.length) process.stdout.write(plan.join("\n") + "\n");
+    return;
+  }
+  if (a[0] === "no-change") {
+    try {
+      process.stdout.write(JSON.stringify(noChangeOutcome({ command: arg(a, "--command"), exit: arg(a, "--exit"), tests: arg(a, "--tests"), trackedFiles: arg(a, "--tracked-files") })) + "\n");
+    } catch (error) {
+      console.error(error.message);
+      process.exitCode = 2;
+    }
     return;
   }
   if (a[0] === "report") {
@@ -165,7 +194,7 @@ function main() {
     process.stdout.write(JSON.stringify(body));
     return;
   }
-  console.error("usage: served-replay.mjs plan <files.txt> | report --base <sha> --sha <sha> --specs <specs.txt> --results <results.json>");
+  console.error("usage: served-replay.mjs plan <files.txt> | report --base <sha> --sha <sha> --specs <specs.txt> --results <results.json> | no-change --command <command> --exit 0 --tests <count> --tracked-files 0");
   process.exitCode = 2;
 }
 
