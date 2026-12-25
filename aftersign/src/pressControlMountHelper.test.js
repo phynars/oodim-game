@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { mountPressControls } from "../pressControlMountHelper.js";
+import { attachRouteChoicePressing } from "../routeChoicePressing.js";
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -58,5 +59,31 @@ describe("mountPressControls", () => {
 
     // A missing observer leaves this at zero; missing idempotency makes it two.
     expect(attach).toHaveBeenCalledTimes(1);
+  });
+
+  it("mounts a dynamically inserted route-choice button once", async () => {
+    const selector = "#routeChoice button#acknowledgeRouteButton, #routeChoice button#skipRouteButton";
+    mountPressControls(selector, attachRouteChoicePressing, true);
+    const routeChoice = document.createElement("section");
+    routeChoice.id = "routeChoice";
+    const button = document.createElement("button");
+    button.id = "acknowledgeRouteButton";
+    routeChoice.append(button);
+    document.body.append(routeChoice);
+    await Promise.resolve();
+
+    button.dispatchEvent(new Event("pointerdown"));
+    expect(button.getAttribute("data-aftersign-route-choice-press")).toBe("pressing");
+
+    // Once: re-inserting the node and mounting a second time must not add
+    // another press listener. A duplicate attach shows up as a new
+    // addEventListener("pointerdown", …) call on the same button.
+    const addListener = vi.spyOn(button, "addEventListener");
+    mountPressControls(selector, attachRouteChoicePressing, true);
+    button.remove();
+    routeChoice.append(button);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const pointerdownAdds = addListener.mock.calls.filter(([type]) => type === "pointerdown");
+    expect(pointerdownAdds).toHaveLength(0);
   });
 });

@@ -29,6 +29,7 @@
 // carries defensive fallbacks.
 
 import { attachPressEnvelope } from "./pressEnvelope.js";
+import { mountPressControls } from "./pressControlMountHelper.js";
 
 const FALLBACK_SCALE = 0.972;
 const FALLBACK_LIFT_PX = 1;
@@ -84,34 +85,6 @@ export function attachRouteChoicePressing(button) {
   });
 }
 
-function attachMounted(root = document) {
-  root
-    .querySelectorAll(ROUTE_CHOICE_BUTTON_SELECTOR)
-    .forEach(attachRouteChoicePressing);
-}
-
-// The two route-choice buttons ship in the initial HTML, so they're
-// typically already mounted by the time this module executes. Attach
-// immediately, and also re-attempt after DOMContentLoaded in case
-// module ordering ever changes. A MutationObserver keeps future
-// injected surfaces covered (mirrors jobOfferPressing.js).
-attachMounted();
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", () => attachMounted(), {
-    once: true,
-  });
-}
-new MutationObserver((records) => {
-  for (const record of records) {
-    for (const node of record.addedNodes) {
-      if (node.nodeType !== Node.ELEMENT_NODE) continue;
-      if (
-        node.matches &&
-        node.matches(ROUTE_CHOICE_BUTTON_SELECTOR)
-      ) {
-        attachRouteChoicePressing(node);
-      }
-      if (node.querySelectorAll) attachMounted(node);
-    }
-  }
-}).observe(document.body, { childList: true, subtree: true });
+// Route choices can be inserted after startup, so retain observation while
+// centralizing discovery, retry, and duplicate-listener protection.
+mountPressControls(ROUTE_CHOICE_BUTTON_SELECTOR, attachRouteChoicePressing, true);
