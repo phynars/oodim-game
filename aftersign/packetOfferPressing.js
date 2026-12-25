@@ -28,6 +28,7 @@
 // map (see comments there).
 
 import { attachPressEnvelope } from "./pressEnvelope.js";
+import { mountPressControls } from "./pressControlMountHelper.js";
 
 /** Attach the canonical packet-press marker to `#packetButton`. */
 export function attachPacketOfferPressing(button) {
@@ -43,15 +44,6 @@ export function attachPacketOfferPressing(button) {
   });
 }
 
-function attachMounted() {
-  const button = document.getElementById("packetButton");
-  if (button instanceof HTMLButtonElement) attachPacketOfferPressing(button);
-}
-
-// The packet button ships in the initial HTML, so it's typically already
-// mounted by the time this module executes. Attach immediately, and also
-// re-attempt after DOMContentLoaded in case module ordering ever changes.
-attachMounted();
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", attachMounted, { once: true });
-}
+// The packet button ships in the initial HTML, so it is usually available
+// immediately. The shared lifecycle helper also retries late initial markup.
+mountPressControls("#packetButton", attachPacketOfferPressing, true);

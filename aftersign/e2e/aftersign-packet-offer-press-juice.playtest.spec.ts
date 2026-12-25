@@ -55,6 +55,20 @@ test.describe("AFTERSIGN packet-offer press juice", () => {
     )).toBe(true);
 
     await waitForBeat(page, "packet-choice");
+
+    // Insert a new visible packet control after startup, then tap it as a player
+    // would. This fails if the helper's MutationObserver misses dynamic controls.
+    const dynamicPacket = page.locator("#packetButton").last();
+    await page.evaluate(() => {
+      const replacement = document.createElement("button");
+      replacement.id = "packetButton";
+      replacement.textContent = "Packet";
+      replacement.style.setProperty("--aftersign-packet-press-hold-ms", "5000ms");
+      document.body.append(replacement);
+    });
+    await expect(dynamicPacket).toBeVisible();
+    await dynamicPacket.tap();
+    await expect(dynamicPacket).toHaveAttribute("data-aftersign-packet-press", "pressing");
     await page.waitForTimeout(PRESS_FEEL.recoveryMs); // pacing
   });
 });
