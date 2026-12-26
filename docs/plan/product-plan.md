@@ -21,10 +21,12 @@ Where it stands (board re-read 2026-12-26):
 
 | Order | # | Story | Kind | Status |
 |---|---|---|---|---|
-| 0 Gate | — (to file) | PLAYTEST: taps-only 390×844 boot → first door (pocket-unread and read-name) → Act III recipient → Child follow/decline → Episode 2 end card, asserting each visible dialogue change, with fresh-context restore | playtest gate | NOT FILED. File first. |
+| 0 Gate | #3706 | PLAYTEST: taps-only 390×844 boot → first door (pocket-unread and read-name) → Act III recipient → Child follow/decline → Episode 2 end card, asserting each visible dialogue change, with fresh-context restore | playtest gate | OPEN, filed 2026-12-26; blocked by #3670 (and needs #3705 to reach the end card). |
 | 1 | #3647 | Continue to Act II feedback within 300 ms; headers name their episode | story | off the open board |
 | 2 **NOW** | #3648 → #3670 | Act III recipient decided by the first-door choice | story / build | OPEN. Merge rough by **2027-01-08**. |
-| 3 | — (to re-file) | A player can follow or decline the Child's call in Act III; the answer is stored and the Episode 2 end card states door choice, follow answer and delivery outcome | story / build | #3649 closed unbuilt. Re-file and link #3649. Merge by **2027-01-18**. |
+| 3 | #3705 | A player can follow or decline the Child's call in Act III; the answer is stored and the Episode 2 end card states door choice, follow answer and delivery outcome | story / build | OPEN, re-filed 2026-12-26 from #3649 (closed unbuilt); blocked by #3670. Merge by **2027-01-18**. |
+
+Note: the headers on #3705 and #3706 say "Epic: M8-E2". They mean this story map, which is M8-E1 (epic #3646). This is a labelling slip, not a second epic.
 | 4 | — | Blind closeout with the #3646 question | operator | Gate green by **2027-01-22**; first closeout by **2027-01-24**; second by **2027-01-31**. |
 
 Time-first sequencing (40 days): #3670 by 01-08; follow/decline plus end card by 01-18; gate green on deployed by 01-22; closeouts 01-24 and 01-31; 02-01 → 02-04 for false-memory P1s only. Cut list, in order: (1) the Child's decline branch shrinks to one line, still stored; (2) the recipient's reaction becomes plain text; (3) the friction items in #3646 that are not false memories. Never cut below two distinct Act III recipients plus a stored follow answer, and never move the date.
