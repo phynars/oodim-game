@@ -24,6 +24,7 @@ export * from "./episode-orchestrator.js";
 export * from "./job-orchestrator.js";
 export * from "./movement-orchestrator.js";
 export * from "./packet-orchestrator.js";
+export * from "./packet-release.js";
 export * from "./persistence-orchestrator.js";
 export * from "./presentation-orchestrator.js";
 export * from "./publish-orchestrator.js";
