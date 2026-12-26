@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { playRoute } from "./helpers/route";
 import { episodeTwoJob } from "./helpers/routes";
+import { recordSaveRequests, waitForLandedClear } from "./helpers/saveRequests";
 
 const PHONE_VIEWPORT = { width: 390, height: 844 } as const;
 const WAIT_MS = 15_000;
@@ -83,6 +84,33 @@ test.describe("Unaddressed Child call recall (#3668)", () => {
         await expect(restored.locator('[data-act-two-end-card="true"]')).toContainText("Unaddressed Child call: Decline.", { timeout: WAIT_MS });
       } finally { await context.close(); }
     }).toPass({ timeout: 90_000, intervals: [1_000, 2_000, 5_000] });
+  });
+
+  test("Start fresh clears the recorded call answer so a replayed run can answer again (PR #3699 F1)", async ({ page }) => {
+    test.setTimeout(480_000);
+    const { slot, player } = ids("fresh");
+    const saves = recordSaveRequests(page);
+    await reachCall(page, slot, player);
+    const card = await finishCall(page, "follow");
+    await expect(card).toContainText("Unaddressed Child call: Follow.", { timeout: WAIT_MS });
+
+    const clearsBefore = saves.landedClears;
+    await tap(page, "#resetButton");
+    await expect(page.locator("#resetButton")).toHaveText("Confirm start fresh");
+    await tap(page, "#resetButton");
+    await waitForLandedClear(page, saves, clearsBefore);
+    await expect(page.locator('[data-act-two-end-card="true"]')).toHaveCount(0, { timeout: WAIT_MS });
+    const stale = await page.evaluate(
+      () => (window as unknown as { __game?: { story?: { unaddressedChildCallAnswer?: unknown } } })
+        .__game?.story?.unaddressedChildCallAnswer,
+    );
+    expect(stale ?? null, "Start fresh must clear unaddressedChildCallAnswer").toBeNull();
+
+    await page.goto(`/aftersign/?slot=${slot}&player=${player}`, { waitUntil: "load" });
+    await reachCall(page, slot, player);
+    const replayed = await finishCall(page, "decline");
+    await expect(replayed).toContainText("Unaddressed Child call: Decline.", { timeout: WAIT_MS });
+    await expect(replayed).not.toContainText("Unaddressed Child call: Follow.");
   });
 
   test("does not invent a call answer, motive, or delivery outcome when a recalled fact is absent", async ({ page }) => {
