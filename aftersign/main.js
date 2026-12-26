@@ -1586,6 +1586,11 @@ const state = {
       || stored?.story?.unaddressedChildAnswer === "i-know-where-to-begin"
         ? stored.story.unaddressedChildAnswer
         : null,
+    unaddressedChildCallAnswer:
+      stored?.story?.unaddressedChildCallAnswer === "follow"
+      || stored?.story?.unaddressedChildCallAnswer === "decline"
+        ? stored.story.unaddressedChildCallAnswer
+        : null,
     episodeTwoActTwoContinued: stored?.story?.episodeTwoActTwoContinued === true,
     // #3587 — the saved step past the first door (whitelisted ids only).
     episodeTwoFirstDoorStep: isFirstDoorStep(stored?.story?.episodeTwoFirstDoorStep)

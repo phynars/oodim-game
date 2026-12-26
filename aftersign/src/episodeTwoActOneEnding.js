@@ -17,6 +17,11 @@ const UNADDRESSED_CHILD_RESPONSE_COPY = Object.freeze({
   "i-know-where-to-begin": "Unaddressed Child: Then show me the first door.",
 });
 
+const UNADDRESSED_CHILD_CALL_COPY = Object.freeze({
+  follow: "Follow",
+  decline: "Decline",
+});
+
 export const resolveEpisodeTwoActOneEnding = ({ story, delivery } = {}) => {
   const job = episodeTwoJobForStory(story);
   const answer = story?.nikoShortcutAnswer;
@@ -216,7 +221,7 @@ export const renderEpisodeTwoNextBeat = (
  * The beat is the source of truth: the stable Act II beat id decides that
  * an opening renders, and `story.nikoShortcutAnswer` decides which one.
  */
-export const actTwoOpeningForStory = ({ beat, story } = {}) => {
+export const actTwoOpeningForStory = ({ beat, story, delivery } = {}) => {
   const answer = story?.nikoShortcutAnswer;
   if (beat !== ACT_TWO_OPENING_BEATS[answer]) return null;
   const unaddressedChildAnswer = UNADDRESSED_CHILD_ANSWER_COPY[story?.unaddressedChildAnswer]
@@ -227,6 +232,12 @@ export const actTwoOpeningForStory = ({ beat, story } = {}) => {
     answer,
     copy: ACT_TWO_OPENING_COPY[answer],
     unaddressedChildAnswer,
+    unaddressedChildCallAnswer: UNADDRESSED_CHILD_CALL_COPY[story?.unaddressedChildCallAnswer]
+      ? story.unaddressedChildCallAnswer
+      : null,
+    deliveryOutcome: typeof delivery?.outcome === "string" && delivery.outcome !== "unknown"
+      ? delivery.outcome
+      : null,
     continued: story?.episodeTwoActTwoContinued === true,
     firstDoorStep: isFirstDoorStep(story?.episodeTwoFirstDoorStep) ? story.episodeTwoFirstDoorStep : null,
     actThreeEntered: story?.episodeTwoActThreeEntered === true,
@@ -242,6 +253,7 @@ export const renderEpisodeTwoActTwoOpening = (
   onUnaddressedChildAnswer,
   onReplayActTwo,
   onContinueBeyondActTwo,
+  onUnaddressedChildCallAnswer,
 ) => {
   const host = doc?.getElementById("episodeOneEnding");
   if (!host || !opening) return null;
@@ -249,16 +261,22 @@ export const renderEpisodeTwoActTwoOpening = (
     ? opening.unaddressedChildAnswer
     : null;
   const childState = childAnswer ?? "unanswered";
+  const callState = opening.unaddressedChildCallAnswer ?? "unanswered";
   // Called once per frame by lineForBeat — keep the rendered card stable so
   // repeated calls don't detach it between the current frame and the next.
   const existing = host.querySelector?.(`[data-act-two-opening-id="${opening.id}"]`);
-  if (existing && existing.getAttribute("data-unaddressed-child-state") === childState) return existing;
+  if (
+    existing
+    && existing.getAttribute("data-unaddressed-child-state") === childState
+    && existing.getAttribute("data-unaddressed-child-call-state") === callState
+  ) return existing;
   host.replaceChildren();
   host.setAttribute("data-continuation", ACT_TWO_OPENING_CONTINUATION);
   const card = doc.createElement("section");
   card.setAttribute("data-act-two-opening-id", opening.id);
   card.setAttribute("data-niko-shortcut-answer", opening.answer);
   card.setAttribute("data-unaddressed-child-state", childState);
+  card.setAttribute("data-unaddressed-child-call-state", callState);
   const title = doc.createElement("strong");
   title.textContent = "Episode 2 — Act II";
   const copy = doc.createElement("p");
@@ -271,7 +289,14 @@ export const renderEpisodeTwoActTwoOpening = (
     response.textContent = UNADDRESSED_CHILD_RESPONSE_COPY[childAnswer];
     const endCard = doc.createElement("p");
     endCard.setAttribute("data-act-two-end-card", "true");
-    endCard.textContent = `Act II complete. Shortcut answer: ${opening.answer}. Unaddressed Child: Where do you begin? Your answer: ${UNADDRESSED_CHILD_ANSWER_COPY[childAnswer]}`;
+    endCard.textContent = [
+      `Act II complete. Shortcut answer: ${opening.answer}.`,
+      `Unaddressed Child: Where do you begin? Your answer: ${UNADDRESSED_CHILD_ANSWER_COPY[childAnswer]}`,
+      opening.unaddressedChildCallAnswer
+        ? `Unaddressed Child call: ${UNADDRESSED_CHILD_CALL_COPY[opening.unaddressedChildCallAnswer]}.`
+        : null,
+      opening.deliveryOutcome ? `Delivery outcome: ${opening.deliveryOutcome}.` : null,
+    ].filter(Boolean).join(" ");
     const completionTitle = doc.createElement("h2");
     completionTitle.setAttribute("data-act-two-completion-title", "true");
     completionTitle.textContent = "End of Episode 2, Act II";
@@ -300,6 +325,19 @@ export const renderEpisodeTwoActTwoOpening = (
     const question = doc.createElement("p");
     question.textContent = "Unaddressed Child: Where do you begin?";
     child.append(question);
+    const callQuestion = doc.createElement("p");
+    callQuestion.textContent = "Unaddressed Child: Will you follow the call?";
+    child.append(callQuestion);
+    for (const [answerId, label] of Object.entries(UNADDRESSED_CHILD_CALL_COPY)) {
+      const choice = doc.createElement("button");
+      choice.type = "button";
+      choice.textContent = label;
+      choice.setAttribute("data-unaddressed-child-call-answer", answerId);
+      choice.style.pointerEvents = "auto";
+      choice.style.minHeight = "44px";
+      choice.addEventListener("click", () => onUnaddressedChildCallAnswer?.(answerId));
+      child.append(choice);
+    }
     for (const [answerId, label] of Object.entries(UNADDRESSED_CHILD_ANSWER_COPY)) {
       const choice = doc.createElement("button");
       choice.type = "button";

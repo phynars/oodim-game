@@ -25,7 +25,7 @@ export const resolveEpisodeTwoActOneOrchestration = ({ beat, story, delivery } =
   Object.freeze({
     job: episodeTwoJobForStory(story),
     ending: resolveEpisodeTwoActOneEnding({ story, delivery }),
-    actTwoOpening: actTwoOpeningForStory({ beat, story }),
+    actTwoOpening: actTwoOpeningForStory({ beat, story, delivery }),
   });
 
 /**
@@ -42,6 +42,7 @@ export const renderEpisodeTwoActOneOrchestration = (
     actTwoOpening,
     onContinueToActTwo,
     onUnaddressedChildAnswer,
+    onUnaddressedChildCallAnswer,
     onReplayActTwo,
     onContinueBeyondActTwo,
     onFirstDoorStep,
@@ -70,6 +71,7 @@ export const renderEpisodeTwoActOneOrchestration = (
       onUnaddressedChildAnswer,
       onReplayActTwo,
       onContinueBeyondActTwo,
+      onUnaddressedChildCallAnswer,
     );
     if (opening) onRendered?.();
     return opening;
