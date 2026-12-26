@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test";
 
 const PHONE_VIEWPORT = { width: 390, height: 844 };
 const WAIT_MS = 10_000;
-const PRESS_FEEL = { recoveryMs: 480 };
 
 async function waitForBeat(page: import("@playwright/test").Page, beat: string) {
   await expect
@@ -56,19 +55,47 @@ test.describe("AFTERSIGN packet-offer press juice", () => {
 
     await waitForBeat(page, "packet-choice");
 
-    // Insert a new visible packet control after startup, then tap it as a player
-    // would. This fails if the helper's MutationObserver misses dynamic controls.
-    const dynamicPacket = page.locator("#packetButton").last();
+    // A later rendered packet control must not inherit the initial-markup-only
+    // envelope. With observation enabled, this real touch would stamp the marker.
     await page.evaluate(() => {
       const replacement = document.createElement("button");
       replacement.id = "packetButton";
       replacement.textContent = "Packet";
+      // Long hold: if the envelope were (wrongly) applied, the marker would
+      // still be present when the post-tap assertion runs.
       replacement.style.setProperty("--aftersign-packet-press-hold-ms", "5000ms");
       document.body.append(replacement);
+      // Record any arming from insertion onward, so a short-lived marker that
+      // cleared before the assertion still fails the test.
+      const record = { armed: false };
+      (window as unknown as { __dynamicPacketPressRecord?: typeof record }).__dynamicPacketPressRecord =
+        record;
+      new MutationObserver(() => {
+        record.armed ||= replacement.getAttribute("data-aftersign-packet-press") === "pressing";
+      }).observe(replacement, {
+        attributes: true,
+        attributeFilter: ["data-aftersign-packet-press"],
+      });
     });
+    const dynamicPacket = page.locator("#packetButton").last();
     await expect(dynamicPacket).toBeVisible();
     await dynamicPacket.tap();
-    await expect(dynamicPacket).toHaveAttribute("data-aftersign-packet-press", "pressing");
-    await page.waitForTimeout(PRESS_FEEL.recoveryMs); // pacing
+    await expect(dynamicPacket).not.toHaveAttribute("data-aftersign-packet-press", "pressing");
+    // Let any late arm land: flush two animation frames (state-quiesced, not
+    // a wall-clock wait). Arming is synchronous on pointer input, and the
+    // 5000ms hold above keeps a wrongly applied marker set well past this.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    expect(
+      await page.evaluate(
+        () =>
+          (window as unknown as { __dynamicPacketPressRecord?: { armed: boolean } })
+            .__dynamicPacketPressRecord?.armed,
+      ),
+    ).toBe(false);
   });
 });

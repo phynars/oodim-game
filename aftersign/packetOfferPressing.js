@@ -44,6 +44,5 @@ export function attachPacketOfferPressing(button) {
   });
 }
 
-// The packet button ships in the initial HTML, so it is usually available
-// immediately. The shared lifecycle helper also retries late initial markup.
-mountPressControls("#packetButton", attachPacketOfferPressing, true);
+// Packet offers are initial markup only; replacements must not receive this envelope.
+mountPressControls("#packetButton", attachPacketOfferPressing, false);
