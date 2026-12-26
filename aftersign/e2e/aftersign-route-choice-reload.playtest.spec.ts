@@ -243,6 +243,44 @@ test.describe("AFTERSIGN route-choice reload playtest", () => {
         "a real reload should retain the restored packet-choice beat",
       ).toBe("packet-choice");
 
+      // #3687: the cold-boot state literal now comes from
+      // `createInitialState(stored, ...)` in
+      // aftersign/src/runtime/initialState.js. After the real reload, the
+      // hydrated player and packet must still be the seeded save's, not
+      // fresh-slot defaults, so the extraction keeps the restore path.
+      const hydrated = await page.evaluate(() => {
+        const game = (
+          window as unknown as {
+            __game?: {
+              getSnapshot: () => {
+                scene: { id: string };
+                player: { id: string; flags: Record<string, unknown>; routeRisk: unknown };
+                packet: { delivered: boolean; sealed: boolean };
+              };
+            };
+          }
+        ).__game;
+        const snap = game?.getSnapshot?.();
+        return snap
+          ? {
+              sceneId: snap.scene?.id ?? null,
+              playerId: snap.player?.id ?? null,
+              introSeen: snap.player?.flags?.io_intro_seen ?? null,
+              routeRisk: snap.player?.routeRisk ?? null,
+              delivered: snap.packet?.delivered ?? null,
+              sealed: snap.packet?.sealed ?? null,
+            }
+          : null;
+      });
+      expect(hydrated, "reloaded boot state should hydrate the seeded save").toEqual({
+        sceneId: "io-night-post-kiosk",
+        playerId: BOOTSTRAP_PLAYER_ID,
+        introSeen: true,
+        routeRisk: null,
+        delivered: false,
+        sealed: true,
+      });
+
       // Accessibility contract: each dynamic choice surface is a named group,
       // so its prompt remains associated with its buttons. At packet-choice,
       // the route and route-risk groups are exposed; the job and vigil groups
