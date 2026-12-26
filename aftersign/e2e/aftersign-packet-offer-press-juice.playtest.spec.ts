@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test";
 
 const PHONE_VIEWPORT = { width: 390, height: 844 };
 const WAIT_MS = 10_000;
-const PRESS_FEEL = { recoveryMs: 480 };
 
 async function waitForBeat(page: import("@playwright/test").Page, beat: string) {
   await expect
@@ -82,7 +81,15 @@ test.describe("AFTERSIGN packet-offer press juice", () => {
     await expect(dynamicPacket).toBeVisible();
     await dynamicPacket.tap();
     await expect(dynamicPacket).not.toHaveAttribute("data-aftersign-packet-press", "pressing");
-    await page.waitForTimeout(PRESS_FEEL.recoveryMs); // let any late arm land
+    // Let any late arm land: flush two animation frames (state-quiesced, not
+    // a wall-clock wait). Arming is synchronous on pointer input, and the
+    // 5000ms hold above keeps a wrongly applied marker set well past this.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
     expect(
       await page.evaluate(
         () =>
