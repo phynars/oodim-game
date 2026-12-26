@@ -20,6 +20,7 @@ import { createDialogueScrollOrchestrator } from "./orchestrators/dialogue-scrol
 import { createLineOrchestrator } from "./orchestrators/dialogue/line-orchestrator.js";
 import { createEpisodeOrchestrator } from "./orchestrators/episode-orchestrator.js";
 import { createChoiceOrchestrator } from "./orchestrators/choice-orchestrator.js";
+import { createBootScreenOrchestrator } from "./orchestrators/boot-screen.js";
 import { resolveIoDialogue } from "./src/ioDialogueResolver.js";
 import { selectDialogueBranch } from "./src/dialogueSelection.js";
 import { EPISODE_TWO_JOBS } from "./src/episodeTwoJobs.js";
@@ -1444,10 +1445,24 @@ if (isContinuingSession) {
   beginButton.textContent = "Resume the shift";
 }
 
-const dismissStartScreen = () => {
-  startScreen.hidden = true;
-  startGatedSurfaces.forEach((surface) => surface.removeAttribute("data-start-gated"));
-};
+const bootScreenOrchestrator = createBootScreenOrchestrator({
+  startScreen,
+  startGatedSurfaces,
+  window,
+  resetButton,
+  cancelResetButton,
+  get resetWarning() { return resetWarning; },
+  get resetSliceSave() { return resetSliceSave; },
+  get state() { return state; },
+  get secondAction() { return SECOND_ACTION; },
+  get secondActionFromMemory() { return secondActionFromMemory; },
+  get chooseIoReturningSessionLine() { return chooseIoReturningSessionLine; },
+  get ioReturningBootLine() { return ioReturningBootLine; },
+  set ioReturningBootLine(value) { ioReturningBootLine = value; },
+  get ioReturningBootBeat() { return ioReturningBootBeat; },
+  set ioReturningBootBeat(value) { ioReturningBootBeat = value; },
+});
+const dismissStartScreen = () => bootScreenOrchestrator.dismissStartScreen();
 
 beginButton.addEventListener("click", dismissStartScreen);
 
@@ -1896,74 +1911,8 @@ let ioSecondPacketPointerChoiceId = null;
 // to Orra's lastLine. Must be declared — an undeclared read throws.
 let orraHasDialogueFloor = false;
 
-// Recompute the returning-session boot override from the CURRENT state
-// (memory facts + scene beat). Called at module init AND from
-// reloadFromSave()'s restore branch — before this was shared, only a
-// real page reload re-armed the override, so the in-page
-// input.forceReload() of a delivered save landed at packet-delivered
-// speaking the fresh "clean handoff" line instead of recognizing the
-// returning player (flagship-reload-beat-regression :258 red on main).
-const armReturningSessionBootLine = (delivered) => {
-  ioReturningBootLine = null;
-  ioReturningBootBeat = null;
-  if (!delivered) {
-    return;
-  }
-  // Per the #957 contract above: the returning line never overrides
-  // beats that already speak their own memory-minted copy. Originally
-  // this guard only skipped `io-return-recognition`, but PR #1234 made
-  // `choose-return-tone` durably persist `return-tone-choice` (via
-  // forceSave), and `io-next-job` is reachable from a reload right
-  // after — both beats own their verbatim REPLY / HANDOFF lines out
-  // of `buildIoContinueBeats(reason)`. Without extending the skip
-  // list, a reload at either persisted beat would arm the boot
-  // override and clobber the beat's own line with the returning
-  // recognition copy (Soren PR #1238 review).
-  if (
-    state.scene.beat === "io-return-recognition"
-    || state.scene.beat === "return-tone-choice"
-    || state.scene.beat === "io-next-job"
-  ) {
-    return;
-  }
-  const outcomeFact = state.npcs.io.memory.find(
-    (fact) => fact?.kind === "delivery-outcome",
-  );
-  // #2437 false-memory guard. A route-attention axis is meaningful
-  // only when `state.player.secondAction` records an explicit kiosk
-  // tap. `memoryFacts()` now omits that fact when no action was chosen;
-  // this boot-time gate also prevents legacy saves from being promoted
-  // into an accusation. Scope note: #2336 landed a second
-  // `persistAuthoritative()` inside `deliverPacket()`'s 1180ms
-  // setTimeout, which moves the authoritative restore target to
-  // `io-return-recognition` for most sessions — that beat is in the
-  // skip list above and the gate here never runs. The gate still
-  // used to matter for a reload racing BEFORE the 1180ms second write
-  // commits (restoring `packet-delivered`). Since #2747 the shared
-  // `restoreFlagshipBeat` guard promotes every delivered
-  // `packet-delivered` save to `io-return-recognition` on BOTH restore
-  // paths, so neither that race nor
-  // `packet-delivered-cold-boot-affordance.spec.ts` (which drops the
-  // 1180ms callback to reproduce it) reaches this gate any more. The
-  // gate now runs only for legacy/hand-seeded saves whose restored
-  // beat is not in the skip list above.
-  const committedSecondAction = state.player.secondAction;
-  const rememberedSecondAction = secondActionFromMemory(state.npcs.io.memory);
-  const bootRouteAttention =
-    committedSecondAction === SECOND_ACTION.DONE
-      ? "listened"
-      : committedSecondAction === SECOND_ACTION.SKIPPED
-        && rememberedSecondAction === SECOND_ACTION.SKIPPED
-        ? "skipped"
-        : undefined;
-  ioReturningBootLine = outcomeFact
-    ? chooseIoReturningSessionLine({
-        packetOutcome: outcomeFact.object,
-        routeAttention: bootRouteAttention,
-      })
-    : chooseIoReturningSessionLine({});
-  ioReturningBootBeat = state.scene.beat;
-};
+const armReturningSessionBootLine = (delivered) =>
+  bootScreenOrchestrator.armReturningSessionBootLine(delivered);
 
 // Vite's default MODE values are `development` / `production` / `test`;
 // the FlagshipGameSurface contract (docs/flagship/story-state-contract.md
@@ -3614,38 +3563,8 @@ attachVigilChoiceController({
 });
 movementOrchestrator.attachKeyboardInput(window);
 presentationOrchestrator.wireSoundButton();
-const RESET_CONFIRMATION_TIMEOUT_MS = 10_000;
-let resetConfirmationPending = false;
-let resetConfirmationTimeout = null;
-const clearResetConfirmation = () => {
-  resetConfirmationPending = false;
-  if (resetConfirmationTimeout !== null) {
-    window.clearTimeout(resetConfirmationTimeout);
-    resetConfirmationTimeout = null;
-  }
-  resetButton.textContent = "Start fresh";
-  resetButton.removeAttribute("data-reset-confirmation");
-  cancelResetButton.hidden = true;
-  if (resetWarning) resetWarning.hidden = true;
-};
-resetButton.addEventListener("click", () => {
-  if (!resetConfirmationPending) {
-    resetConfirmationPending = true;
-    resetButton.textContent = "Confirm start fresh";
-    resetButton.setAttribute("data-reset-confirmation", "pending");
-    cancelResetButton.hidden = false;
-    // #3632: warn before the confirming tap erases the run.
-    if (resetWarning) resetWarning.hidden = false;
-    resetConfirmationTimeout = window.setTimeout(
-      clearResetConfirmation,
-      RESET_CONFIRMATION_TIMEOUT_MS,
-    );
-    return;
-  }
-  clearResetConfirmation();
-  void resetSliceSave({ coldRecognition: true });
-});
-cancelResetButton.addEventListener("click", clearResetConfirmation);
+const clearResetConfirmation = () => bootScreenOrchestrator.clearResetConfirmation();
+bootScreenOrchestrator.wireResetConfirmation();
 window.addEventListener("resize", resize, { passive: true });
 
 // Background-open guard listener: fire an immediate hasFocus:false tick

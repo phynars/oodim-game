@@ -18,6 +18,7 @@
 // module's exports reach this barrel unchanged.
 
 export * from "./choice-orchestrator.js";
+export * from "./boot-screen.js";
 export * from "./dialogue-scroll-orchestrator.js";
 export * from "./dialogue/line-orchestrator.js";
 export * from "./episode-orchestrator.js";

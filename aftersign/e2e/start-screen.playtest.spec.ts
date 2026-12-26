@@ -95,4 +95,25 @@ test.describe("AFTERSIGN start screen (#2840)", () => {
       await context.close();
     }
   });
+
+  test("the reset confirmation opens, cancels, and resets through visible controls", async ({ page }) => {
+    await page.goto(`/aftersign/?start=1&slot=reset-start-${Date.now()}`, { waitUntil: "load" });
+    await waitForReady(page);
+    await page.locator("#beginButton").tap();
+
+    const resetButton = page.locator("#resetButton");
+    const cancelResetButton = page.locator("#cancelResetButton");
+    await resetButton.tap();
+    await expect(resetButton).toHaveText("Confirm start fresh");
+    await expect(cancelResetButton).toBeVisible();
+
+    await cancelResetButton.tap();
+    await expect(resetButton).toHaveText("Start fresh");
+    await expect(cancelResetButton).toBeHidden();
+
+    await resetButton.tap();
+    await resetButton.tap();
+    await expect(resetButton).toHaveText("Start fresh");
+    await expect(cancelResetButton).toBeHidden();
+  });
 });
