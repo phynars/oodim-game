@@ -84,5 +84,6 @@ test.describe("AFTERSIGN route-choice press juice", () => {
     await expect(reinserted).toBeVisible({ timeout: WAIT_MS });
     await reinserted.tap();
     await expect(reinserted).toHaveAttribute(PRESS_ATTR, "pressing");
+    await expect(reinserted).toHaveCSS("transform", /matrix/);
   });
 });
