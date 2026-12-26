@@ -82,39 +82,6 @@ export const createRecognitionBeatOrchestrator = (deps) => {
     state.interaction.recognitionBeatReport = buildRecognitionBeatReport(durationMs);
     markStateDirty();
   };
-  // #1128 fix: on cold SwiftShader CI, deliverPacket() and advance() run
-  // synchronously from an input.choose() await — the FIRST rAF after that
-  // can be starved by >200ms while the WebGL surface warms. Stamping
-  // memoryRecognitionBeatStartedAt with performance.now() at that moment
-  // makes recognitionMotionAt() see an already-elapsed burst window
-  // (particleBurstStartFrame=4 → 67ms) on the very first tick that fires,
-  // so impactBurstAt returns particles.length=0 and syncImpactBurstDom
-  // never reconciles any nodes. Fix: defer the arm to the tick loop —
-  // mark pendingRecognitionArm=true here, and on the next tick, stamp
-  // memoryRecognitionBeatStartedAt = rAF's `now` (which is the render
-  // clock, not the wall clock). The burst then measures its window from
-  // the first frame that ACTUALLY paints, immune to cold-start rAF
-  // starvation. The setTimeout(1180) that closes the beat stays on wall
-  // clock; a starved-cold beat therefore runs its animation window
-  // against tick time and only truncates the tail — which is fine, the
-  // tail lands after inputLockMs anyway.
-  let pendingRecognitionArm = false;
-  let lastImpactBurstChirpAt = null;
-  // Midpoint of the envelope's chirp frame (anticipation 120ms + frame 4 at
-  // 60fps = 186.7ms, frame length 16.7ms): src/recognitionFeedbackBridge.ts.
-  const RECOGNITION_CHIRP_POINT_MS = 120 + 4.5 * (1000 / 60);
-  // #3594: one audible cue per player route. Both deliverPacket() and
-  // advance() arm the recognition clock, so keying the cue on the clock
-  // alone chirped twice on delivery -> Return to Io. Only the return
-  // recognition beat (advance(), also the reload->return path) owes the
-  // cue; the delivery beat keeps its visual accent silent. The flag is
-  // consumed when the cue fires, so a later clock reset cannot re-fire it.
-  let recognitionCueOwed = false;
-  // Which arm owns the recognition clock: "delivery" (deliverPacket) or
-  // "return" (advance). A fast Return to Io re-arms the clock before the
-  // delivery beat's timeout lands; that timeout must not then null the
-  // return beat's clock (it did, swallowing the return beat's cue).
-  let recognitionClockOwner = null;
   let impactBurstParticles = [];
   let recognitionDomFeedback = {
     active: false,
@@ -341,21 +308,6 @@ export const createRecognitionBeatOrchestrator = (deps) => {
     return measured;
   };
 
-  // Handle for the delivery-recognition setTimeout armed in `deliverPacket`.
-  // The callback publishes `state.story.memoryBeat` and advances the beat to
-  // `io-return-recognition`; both surfaces are contract-pinned (see
-  // `flagship-surface-contract.spec.ts` M2-E1), so the timer is NOT cancelled
-  // on reload — see the note in `reloadFromSave`. The reference is kept
-  // module-scoped so future work that needs to introspect the in-flight
-  // publish has a seam to hook onto without touching call sites.
-  let deliveryRecognitionTimeout = null;
-
-  // Minimum wall-clock ms the recognition beat must be settled before a
-  // `choose-return-tone` tap is accepted. Sized well under one 60Hz frame
-  // budget (16.6ms) so a human tap never notices the gate, but comfortably
-  // above the pointer/click event ordering skew a single gesture produces
-  // as `setBeat("io-return-recognition")` re-renders the button tree.
-  const RECOGNITION_SETTLE_MS = 120;
 
   // PR #2882 F1: Io's final line reads the FIRST packet's seal. Never fall back
   // to `state.packet.sealed` — the second `deliver-packet` from `io-next-job`

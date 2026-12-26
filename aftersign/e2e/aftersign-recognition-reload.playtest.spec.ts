@@ -134,9 +134,15 @@ test.describe("AFTERSIGN recognition reload playtest", () => {
     await expect(page.locator("#line")).toHaveText(SEALED_RECOGNITION_LINE, {
       timeout: WAIT_MS,
     });
-    await expect(
-      page.getByRole("button", { name: "Kind return", exact: true }),
-    ).toBeVisible({ timeout: WAIT_MS });
+    const kindReturn = page.getByRole("button", { name: "Kind return", exact: true });
+    await expect(kindReturn).toBeVisible({ timeout: WAIT_MS });
+
+    // #3684: the restored recognition beat (re-armed by the extracted
+    // recognition-beat orchestrator) must close its window and accept the
+    // tone tap through the RECOGNITION_SETTLE_MS gate — a broken binding
+    // throws in the tap handler and the story never leaves recognition.
+    await kindReturn.tap();
+    await waitForBeat(page, "return-tone-choice");
   });
 
   // Served-path guard for the main.js rewire onto
