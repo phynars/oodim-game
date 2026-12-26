@@ -14,6 +14,7 @@
 // jsdom-safe (Pointer Capture API absent) and browser-quirk-safe.
 
 import { attachPressEnvelope } from "./pressEnvelope.js";
+import { mountPressControls } from "./pressControlMountHelper.js";
 
 function releasePointerSafely(button, pointerId) {
   if (typeof pointerId !== "number") return;
@@ -68,17 +69,5 @@ export function attachJobOfferPressing(button) {
   button.addEventListener("lostpointercapture", () => {}, { passive: true });
 }
 
-function attachMountedJobOffers(root = document) {
-  root.querySelectorAll("button[data-aftersign-job-take]").forEach(attachJobOfferPressing);
-}
-
-attachMountedJobOffers();
-new MutationObserver((records) => {
-  for (const record of records) {
-    for (const node of record.addedNodes) {
-      if (node.nodeType !== Node.ELEMENT_NODE) continue;
-      if (node.matches("button[data-aftersign-job-take]")) attachJobOfferPressing(node);
-      attachMountedJobOffers(node);
-    }
-  }
-}).observe(document.body, { childList: true, subtree: true });
+// Job offers are re-rendered under the offer list, so observe dynamically inserted controls.
+mountPressControls("button[data-aftersign-job-take]", attachJobOfferPressing, true);

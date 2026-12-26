@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { mountPressControls } from "../pressControlMountHelper.js";
+import { attachJobOfferPressing } from "../jobOfferPressing.js";
 import { attachRouteChoicePressing } from "../routeChoicePressing.js";
 
 afterEach(() => {
@@ -59,6 +60,23 @@ describe("mountPressControls", () => {
 
     // A missing observer leaves this at zero; missing idempotency makes it two.
     expect(attach).toHaveBeenCalledTimes(1);
+  });
+
+  it("mounts initial and dynamically inserted job-offer buttons", async () => {
+    document.body.innerHTML = '<button data-aftersign-job-take="ready"></button>';
+    mountPressControls("button[data-aftersign-job-take]", attachJobOfferPressing, true);
+
+    const initialButton = document.querySelector("button");
+    initialButton.dispatchEvent(new Event("pointerdown"));
+    expect(initialButton.getAttribute("data-aftersign-job-take")).toBe("pressing");
+
+    const insertedButton = document.createElement("button");
+    insertedButton.setAttribute("data-aftersign-job-take", "ready");
+    document.body.append(insertedButton);
+    await Promise.resolve();
+
+    insertedButton.dispatchEvent(new Event("pointerdown"));
+    expect(insertedButton.getAttribute("data-aftersign-job-take")).toBe("pressing");
   });
 
   it("mounts a dynamically inserted route-choice button once", async () => {

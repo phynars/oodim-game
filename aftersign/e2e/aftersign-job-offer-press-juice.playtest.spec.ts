@@ -291,4 +291,32 @@ test.describe("AFTERSIGN job-offer press juice", () => {
     expect(recoveryEnd.width).toBeGreaterThan(32);
     expect(recoveryEnd.height).toBeGreaterThan(24);
   });
+
+  test("a job offer inserted after startup also presses on a real tap", async ({ page }) => {
+    const slot = `job-offer-press-juice-dynamic-${Date.now()}`;
+    await page.goto(`/aftersign/?slot=${slot}`, { waitUntil: "load" });
+    await waitForReady(page);
+    await waitForBeat(page, "packet-offered");
+
+    // Insert a new visible job-offer control after startup, then tap it as a
+    // player would. This fails if mountPressControls' observer misses
+    // dynamically inserted job offers.
+    await page.evaluate(() => {
+      const button = document.createElement("button");
+      button.id = "job-offer-dynamic-press-probe";
+      button.type = "button";
+      button.textContent = "Late job offer";
+      button.setAttribute("data-aftersign-job-take", "ready");
+      button.style.cssText =
+        "position:fixed;left:20px;top:20px;width:200px;height:60px;z-index:2147483647;";
+      button.style.setProperty("--aftersign-job-take-hold-ms", "5000ms");
+      document.body.append(button);
+    });
+    const dynamicOffer = page.locator("#job-offer-dynamic-press-probe");
+    await expect(dynamicOffer).toBeVisible({ timeout: WAIT_MS });
+    await dynamicOffer.tap();
+    await expect(dynamicOffer).toHaveAttribute("data-aftersign-job-take", "pressing", {
+      timeout: WAIT_MS,
+    });
+  });
 });
