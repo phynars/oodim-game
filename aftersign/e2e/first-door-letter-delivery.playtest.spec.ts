@@ -72,7 +72,7 @@ test.describe("First-door letter delivery (#3670)", () => {
     await expect(pocketScene.getByRole("button", { name: "Give the Child the sealed letter" })).toBeVisible();
   });
 
-  test("shows an explicit end-of-content message after each letter delivery", async ({ page }) => {
+  test("shows a saved, finished state after each letter delivery", async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT * 2);
     const branches = [
       { step: "read-name", control: "Hand the clerk the letter you read", reaction: READ_REACTION, scene: READ_SCENE },
@@ -84,8 +84,9 @@ test.describe("First-door letter delivery (#3670)", () => {
       await expect.poll(() => storyOf(page)).toMatchObject({ episodeTwoActThreeEntered: true, episodeTwoLetterDeliveredSceneId: null });
       await tapVisible(page, page.getByRole("button", { name: control }));
       await expect(page.locator(`[data-act-three-reaction="${step}"]`)).toHaveText(reaction, { timeout: WAIT });
+      await expect(page.locator('[data-episode-two-completion-title="true"]')).toHaveText("Episode 2 complete");
       await expect(page.locator('[data-act-three-continuation="content-complete"]'))
-        .toHaveText("This is the end of Episode 2 for now. No further story is available yet; a future episode will continue from here.");
+        .toHaveText("This is the end of Episode 2 for now. No further story is available yet; your progress is saved and a future episode will continue from here.");
       await expect.poll(() => storyOf(page))
         .toMatchObject({ episodeTwoActThreeEntered: true, episodeTwoLetterDeliveredSceneId: scene });
     }
