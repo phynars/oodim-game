@@ -53,6 +53,8 @@ test("addedStrings skips CSS function values but keeps copy with parentheses", (
   const diff = [
     `+  el.style.transform = "translateY(0) scale(1)";`,
     `+  el.style.filter = 'drop-shadow(0 0 4px) blur(2px)';`,
+    `+  aimReticle.style.transform = "translate3d(0, 0, 0) scale(1)";`,
+    `+  el.style.transform = 'matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)';`,
     `+  const line = "Io waits (again) for the packet you promised.";`,
   ].join("\n");
   assert.deepEqual(addedStrings(diff), ["Io waits (again) for the packet you promised."]);
