@@ -45,10 +45,20 @@ export const createLineOrchestrator = (deps) => {
             isCurrent: () => deps.state.story.unaddressedChildAnswer === answerId,
           });
         },
+        onUnaddressedChildCallAnswer: async (answerId) => {
+          if (deps.state.story.unaddressedChildCallAnswer || !["follow", "decline"].includes(answerId)) return;
+          await persistActTwoTransition({
+            snapshot: () => deps.state.story.unaddressedChildCallAnswer,
+            mutate: () => { deps.state.story.unaddressedChildCallAnswer = answerId; },
+            restore: (previous) => { deps.state.story.unaddressedChildCallAnswer = previous; },
+            isCurrent: () => deps.state.story.unaddressedChildCallAnswer === answerId,
+          });
+        },
         onReplayActTwo: async () => {
           await persistActTwoTransition({
             snapshot: () => ({
               unaddressedChildAnswer: deps.state.story.unaddressedChildAnswer,
+              unaddressedChildCallAnswer: deps.state.story.unaddressedChildCallAnswer,
               episodeTwoActTwoContinued: deps.state.story.episodeTwoActTwoContinued,
               episodeTwoFirstDoorStep: deps.state.story.episodeTwoFirstDoorStep,
               episodeTwoActThreeEntered: deps.state.story.episodeTwoActThreeEntered,
@@ -56,6 +66,7 @@ export const createLineOrchestrator = (deps) => {
             }),
             mutate: () => {
               deps.state.story.unaddressedChildAnswer = null;
+              deps.state.story.unaddressedChildCallAnswer = null;
               deps.state.story.episodeTwoActTwoContinued = false;
               deps.state.story.episodeTwoFirstDoorStep = null;
               deps.state.story.episodeTwoActThreeEntered = false;
@@ -63,6 +74,7 @@ export const createLineOrchestrator = (deps) => {
             },
             restore: (previous) => {
               deps.state.story.unaddressedChildAnswer = previous.unaddressedChildAnswer;
+              deps.state.story.unaddressedChildCallAnswer = previous.unaddressedChildCallAnswer;
               deps.state.story.episodeTwoActTwoContinued = previous.episodeTwoActTwoContinued;
               deps.state.story.episodeTwoFirstDoorStep = previous.episodeTwoFirstDoorStep;
               deps.state.story.episodeTwoActThreeEntered = previous.episodeTwoActThreeEntered;

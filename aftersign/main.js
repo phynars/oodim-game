@@ -13,11 +13,8 @@ import { createSceneOrchestrator } from "./orchestrators/scene-orchestrator.js";
 import { createJobOrchestrator } from "./orchestrators/job-orchestrator.js";
 import { createPublishOrchestrator } from "./orchestrators/publish-orchestrator.js";
 import { createPacketOrchestrator, createPacketRuntimeOrchestrator } from "./orchestrators/packet-orchestrator.js";
-import { createPacketReleaseOrchestrator } from "./orchestrators/packet-release.js";
-import { createBootScreenOrchestrator } from "./orchestrators/boot-screen.js";
 import { createMovementOrchestrator } from "./orchestrators/movement-orchestrator.js";
 import { createPresentationOrchestrator } from "./orchestrators/presentation-orchestrator.js";
-import { createRecognitionBeatOrchestrator } from "./orchestrators/recognition-beat.js";
 import { createDialogueScrollOrchestrator } from "./orchestrators/dialogue-scroll-orchestrator.js";
 import { createLineOrchestrator } from "./orchestrators/dialogue/line-orchestrator.js";
 import { createEpisodeOrchestrator } from "./orchestrators/episode-orchestrator.js";
@@ -1446,23 +1443,10 @@ if (isContinuingSession) {
   beginButton.textContent = "Resume the shift";
 }
 
-const bootScreenOrchestrator = createBootScreenOrchestrator({
-  get startScreen() { return startScreen; },
-  get startGatedSurfaces() { return startGatedSurfaces; },
-  get state() { return state; },
-  get SECOND_ACTION() { return SECOND_ACTION; },
-  get secondActionFromMemory() { return secondActionFromMemory; },
-  get chooseIoReturningSessionLine() { return chooseIoReturningSessionLine; },
-  get resetButton() { return resetButton; },
-  get cancelResetButton() { return cancelResetButton; },
-  get resetWarning() { return resetWarning; },
-  setIoReturningBootLine: (value) => { ioReturningBootLine = value; },
-  setIoReturningBootBeat: (value) => { ioReturningBootBeat = value; },
-  setResetConfirmationPending: (value) => { resetConfirmationPending = value; },
-  getResetConfirmationTimeout: () => resetConfirmationTimeout,
-  setResetConfirmationTimeout: (value) => { resetConfirmationTimeout = value; },
-});
-const dismissStartScreen = () => bootScreenOrchestrator.dismissStartScreen();
+const dismissStartScreen = () => {
+  startScreen.hidden = true;
+  startGatedSurfaces.forEach((surface) => surface.removeAttribute("data-start-gated"));
+};
 
 beginButton.addEventListener("click", dismissStartScreen);
 
@@ -1585,6 +1569,11 @@ const state = {
       stored?.story?.unaddressedChildAnswer === "i-dont-know"
       || stored?.story?.unaddressedChildAnswer === "i-know-where-to-begin"
         ? stored.story.unaddressedChildAnswer
+        : null,
+    unaddressedChildCallAnswer:
+      stored?.story?.unaddressedChildCallAnswer === "follow"
+      || stored?.story?.unaddressedChildCallAnswer === "decline"
+        ? stored.story.unaddressedChildCallAnswer
         : null,
     episodeTwoActTwoContinued: stored?.story?.episodeTwoActTwoContinued === true,
     // #3587 — the saved step past the first door (whitelisted ids only).
@@ -1918,7 +1907,67 @@ let orraHasDialogueFloor = false;
 // input.forceReload() of a delivered save landed at packet-delivered
 // speaking the fresh "clean handoff" line instead of recognizing the
 // returning player (flagship-reload-beat-regression :258 red on main).
-const armReturningSessionBootLine = (delivered) => bootScreenOrchestrator.armReturningSessionBootLine(delivered);
+const armReturningSessionBootLine = (delivered) => {
+  ioReturningBootLine = null;
+  ioReturningBootBeat = null;
+  if (!delivered) {
+    return;
+  }
+  // Per the #957 contract above: the returning line never overrides
+  // beats that already speak their own memory-minted copy. Originally
+  // this guard only skipped `io-return-recognition`, but PR #1234 made
+  // `choose-return-tone` durably persist `return-tone-choice` (via
+  // forceSave), and `io-next-job` is reachable from a reload right
+  // after — both beats own their verbatim REPLY / HANDOFF lines out
+  // of `buildIoContinueBeats(reason)`. Without extending the skip
+  // list, a reload at either persisted beat would arm the boot
+  // override and clobber the beat's own line with the returning
+  // recognition copy (Soren PR #1238 review).
+  if (
+    state.scene.beat === "io-return-recognition"
+    || state.scene.beat === "return-tone-choice"
+    || state.scene.beat === "io-next-job"
+  ) {
+    return;
+  }
+  const outcomeFact = state.npcs.io.memory.find(
+    (fact) => fact?.kind === "delivery-outcome",
+  );
+  // #2437 false-memory guard. A route-attention axis is meaningful
+  // only when `state.player.secondAction` records an explicit kiosk
+  // tap. `memoryFacts()` now omits that fact when no action was chosen;
+  // this boot-time gate also prevents legacy saves from being promoted
+  // into an accusation. Scope note: #2336 landed a second
+  // `persistAuthoritative()` inside `deliverPacket()`'s 1180ms
+  // setTimeout, which moves the authoritative restore target to
+  // `io-return-recognition` for most sessions — that beat is in the
+  // skip list above and the gate here never runs. The gate still
+  // used to matter for a reload racing BEFORE the 1180ms second write
+  // commits (restoring `packet-delivered`). Since #2747 the shared
+  // `restoreFlagshipBeat` guard promotes every delivered
+  // `packet-delivered` save to `io-return-recognition` on BOTH restore
+  // paths, so neither that race nor
+  // `packet-delivered-cold-boot-affordance.spec.ts` (which drops the
+  // 1180ms callback to reproduce it) reaches this gate any more. The
+  // gate now runs only for legacy/hand-seeded saves whose restored
+  // beat is not in the skip list above.
+  const committedSecondAction = state.player.secondAction;
+  const rememberedSecondAction = secondActionFromMemory(state.npcs.io.memory);
+  const bootRouteAttention =
+    committedSecondAction === SECOND_ACTION.DONE
+      ? "listened"
+      : committedSecondAction === SECOND_ACTION.SKIPPED
+        && rememberedSecondAction === SECOND_ACTION.SKIPPED
+        ? "skipped"
+        : undefined;
+  ioReturningBootLine = outcomeFact
+    ? chooseIoReturningSessionLine({
+        packetOutcome: outcomeFact.object,
+        routeAttention: bootRouteAttention,
+      })
+    : chooseIoReturningSessionLine({});
+  ioReturningBootBeat = state.scene.beat;
+};
 
 // Vite's default MODE values are `development` / `production` / `test`;
 // the FlagshipGameSurface contract (docs/flagship/story-state-contract.md
@@ -2164,28 +2213,23 @@ const feelCueEqual = (a, b) => {
   );
 };
 
-const packetReleaseOrchestrator = createPacketReleaseOrchestrator({
-  setLastHadTargetMs: (value) => { lastHadTargetMs = value; },
-  setTargetLossFirstFramePending: (value) => { targetLossFirstFramePending = value; },
-  get aimReticle() { return aimReticle; },
-  get targetLossPrompt() { return targetLossPrompt; },
-  get recordPacketGestureSample() { return recordPacketGestureSample; },
-  get packetIntent() { return packetIntent; },
-  get publishPacketIntentEvaluation() { return publishPacketIntentEvaluation; },
-  get packetOrchestrator() { return packetOrchestrator; },
-  get DEFAULT_PACKET_CHOICE_FEEL() { return DEFAULT_PACKET_CHOICE_FEEL; },
-  get evaluatePacketChoiceGesture() { return evaluatePacketChoiceGesture; },
-  get applyPacketPreviewFeedback() { return applyPacketPreviewFeedback; },
-  get packetButton() { return packetButton; },
-  get maybeTriggerFailureFromOutcome() { return maybeTriggerFailureFromOutcome; },
-  get isCommittedOutcome() { return isCommittedOutcome; },
-  get commitPacketOutcome() { return commitPacketOutcome; },
-  get publishState() { return publishState; },
-  get state() { return state; },
-  get clone() { return clone; },
-  get markStateDirty() { return markStateDirty; },
-});
-const syncPacketIntent = (snapshot) => packetReleaseOrchestrator.syncPacketIntent(snapshot);
+const syncPacketIntent = (snapshot = packetIntent.snapshot()) => {
+  const progressValue = snapshot.progress.toFixed(3);
+  if (document.documentElement.style.getPropertyValue("--packet-progress") !== progressValue) {
+    document.documentElement.style.setProperty("--packet-progress", progressValue);
+  }
+  const ariaValue = Math.round(snapshot.progress * 100).toString();
+  if (packetButton.getAttribute("aria-valuenow") !== ariaValue) {
+    packetButton.setAttribute("aria-valuenow", ariaValue);
+  }
+
+  const currentIntent = JSON.stringify(state.interaction.packetIntent);
+  const nextIntent = JSON.stringify(snapshot);
+  if (currentIntent !== nextIntent) {
+    state.interaction.packetIntent = clone(snapshot);
+    markStateDirty();
+  }
+};
 
 const movementOrchestrator = createMovementOrchestrator({
   state,
@@ -2217,8 +2261,8 @@ const publishOrchestrator = createPublishOrchestrator({
     publishedStateVersion = value;
   },
   getKioskSceneInitContract: () => kioskSceneInitContract,
-  getImpactBurstParticles: () => recognitionBeatOrchestrator.impactBurstParticles,
-  getRecognitionDomFeedback: () => recognitionBeatOrchestrator.recognitionDomFeedback,
+  getImpactBurstParticles: () => impactBurstParticles,
+  getRecognitionDomFeedback: () => recognitionDomFeedback,
   deps: {
     get AFTERSIGN_RETURN_TONE_SURFACE_SELECTOR() {
       return AFTERSIGN_RETURN_TONE_SURFACE_SELECTOR;
@@ -2573,7 +2617,117 @@ const packetTick = (timeMs) => {
   return state.interaction.packetIntent;
 };
 
-const packetRelease = (input) => packetReleaseOrchestrator.packetRelease(input);
+const packetRelease = (input) => {
+  // This release is the active→inactive edge. Stamp it with
+  // performance.now(), which shares the rAF timestamp's monotonic clock
+  // without inheriting the pointer event's clock origin. The envelope then
+  // advances in real time even if a cold renderer delays the next frame.
+  lastHadTargetMs = performance.now();
+  targetLossFirstFramePending = true;
+  if (aimReticle) {
+    aimReticle.style.transform = "translate3d(0, 0, 0) scale(1)";
+    aimReticle.dataset.targetLossActive = "true";
+  }
+  if (targetLossPrompt) targetLossPrompt.style.opacity = "1";
+  recordPacketGestureSample("release", input);
+  // #1701 draft 2 (Soren's REQUEST_CHANGES): use `release(...)` here, NOT
+  // `previewRelease(...)`. The harness path `choose("keep-sealed")`
+  // dispatches a simulated release that lands inside `PREVIEW_MAX_MS`
+  // (60ms); routing that through `previewRelease` reclassifies it as
+  // PREVIEWED, `isCommittedOutcome` filters it out, `commitPacketOutcome`
+  // never fires, and `state.packet.outcome` stays "unknown" — reds the
+  // M-WIRE-EINT e2e (`Expected: "sealed" Received: "unknown"`).
+  //
+  // The PREVIEWED outcome remains a live shipped consumer via TWO seams
+  // that DO NOT depend on `packetRelease`:
+  //   1. `evaluatePacketChoiceGesture` in `packetChoiceFeel.ts` emits
+  //      `feedback: "previewed"` for very-quick taps — this is the
+  //      feel-side judge the sibling `packetPreviewFeedback.consumer.test.ts`
+  //      drives against the real `#packetButton` (a tap-driven pin on the
+  //      shipped element, not a synthetic div).
+  //   2. `applyPacketPreviewFeedback` below is still called on every
+  //      release so a `previewed` stamp landing via any other seam
+  //      (future real-pointer preview path) gets cleared on the next
+  //      commit — no stale glance marker on the DOM.
+  //
+  // The pure `previewRelease(...)` API + its six controller checks stay
+  // in `aftersign/src/packetIntent.ts` unchanged: the contract is
+  // authored + tested, ready for the real-pointer preview surface to
+  // opt in without a second draft on `main.js`.
+  const snapshot = packetIntent.release(input);
+  // Sample-stream evaluator runs AFTER the controller has committed the
+  // frame-by-frame outcome. The controller still owns the live 450/14
+  // e2e-pinned feel; this publishes the pure evaluator's summary verdict
+  // (open/preserve/cancel + elapsedMs + dragPx + reason) on
+  // `state.interaction.packetIntentEvaluation` so the harness can see
+  // what the sibling helper said about the same gesture.
+  publishPacketIntentEvaluation();
+  syncPacketIntent(snapshot);
+  // #1701 draft 3 — stamp / clear `data-packet-feedback` on the
+  // shipped `#packetButton` element (aftersign/index.html:861) via the
+  // FEEL-SIDE judge, not the commit path. The pure controller's
+  // `snapshot.outcome` above can only be UNKNOWN/SEALED/OPENED/
+  // CANCELLED here (we intentionally called `release()` not
+  // `previewRelease()` so M-WIRE-EINT's harness-simulated release
+  // still commits SEALED), so keying the stamp off `snapshot.outcome
+  // === PREVIEWED` would ALWAYS be false — the dead-code trap Soren
+  // called out. Instead we replay the real gesture log through the
+  // sibling feel judge `evaluatePacketChoiceGesture`, whose
+  // `feedback: "previewed"` verdict fires for any tap under
+  // `previewTapMaxMs` (60ms) — the same verdict the sibling
+  // `packetPreviewFeedback.consumer.test.ts` drives against the same
+  // element. So a real player glance now actually stamps the DOM.
+  //
+  // Summary shape:
+  //   startedOnSeal/endedOnSeal — the release path only fires while
+  //     the packet-choice beat is live and the player is holding the
+  //     button; the released input by construction landed on the
+  //     seal (this is the ONLY release seam that touches #packetButton).
+  //   durationMs — release timestamp minus the earliest press sample
+  //     in the current attempt (`resetPacketGestureLog` clears it
+  //     between attempts, so index 0 is always the current press).
+  //   travelPx — the maximum drag distance recorded during the attempt;
+  //     if it exceeds `maxCommitTravelPx` the judge treats it as a
+  //     drag (feedback: "inspect") and no preview stamp lands.
+  //   kind — "drag" when travel exceeds the commit threshold, else
+  //     "tap" (a "hold" only matters for the OPEN branch, which
+  //     `snapshot.outcome === OPENED` already commits through the
+  //     existing SEALED/OPENED path — the preview branch is
+  //     tap-only).
+  // Decorative-only (no state mutation), wrapped in try/catch so a
+  // fresh DOM never black-screens on a missing element or a
+  // degenerate log.
+  try {
+    const packetGestureLog = packetOrchestrator.getPacketGestureLog();
+    const press = packetGestureLog[0];
+    let previewPhase = "cleared";
+    if (press && press.action === "press") {
+      let travelPx = 0;
+      for (const sample of packetGestureLog) {
+        const dx = sample.x - press.x;
+        const dy = sample.y - press.y;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (d > travelPx) travelPx = d;
+      }
+      const durationMs = Math.max(0, input.timeMs - press.timeMs);
+      const kind =
+        travelPx > DEFAULT_PACKET_CHOICE_FEEL.maxCommitTravelPx ? "drag" : "tap";
+      const decision = evaluatePacketChoiceGesture({
+        kind,
+        durationMs,
+        travelPx,
+        startedOnSeal: true,
+        endedOnSeal: true,
+      });
+      if (decision.feedback === "previewed") previewPhase = "previewed";
+    }
+    applyPacketPreviewFeedback(packetButton, previewPhase);
+  } catch { /* decorative */ }
+  maybeTriggerFailureFromOutcome(snapshot.outcome, "packet-cancelled");
+  if (isCommittedOutcome(snapshot.outcome)) commitPacketOutcome(snapshot.outcome);
+  publishState();
+  return state.interaction.packetIntent;
+};
 
 const routeChoiceController = createRouteChoiceController({
   getState: () => state,
@@ -2792,13 +2946,13 @@ const advance = async () => {
     recognitionClockOwner = "return";
     state.interaction.recognitionBeatReport = null;
     lastImpactBurstChirpAt = null;
-    recognitionBeatOrchestrator.impactBurstParticles = [];
+    impactBurstParticles = [];
     setTimeout(() => {
       publishRecognitionBeatReport(MEMORY_RECOGNITION_FEEDBACK.durationMs);
-      recognitionBeatOrchestrator.memoryRecognitionBeatStartedAt = null;
+      memoryRecognitionBeatStartedAt = null;
       pendingRecognitionArm = false;
       lastImpactBurstChirpAt = null;
-      recognitionBeatOrchestrator.impactBurstParticles = [];
+      impactBurstParticles = [];
       markStateDirty();
     }, MEMORY_RECOGNITION_FEEDBACK.durationMs);
     // #1949: stamp the settle-gate clock on the reload→return path too,
@@ -2902,10 +3056,10 @@ const savePersistenceOrchestrator = createSavePersistenceOrchestrator({
   get emptySave() { return emptySave; },
   get FAILURE_FEEDBACK() { return FAILURE_FEEDBACK; },
   get failureSting() { return failureSting; },
-  get framesDuringRecognitionBeat() { return recognitionBeatOrchestrator.framesDuringRecognitionBeat; },
-  set framesDuringRecognitionBeat(value) { recognitionBeatOrchestrator.framesDuringRecognitionBeat = value; },
-  get impactBurstParticles() { return recognitionBeatOrchestrator.impactBurstParticles; },
-  set impactBurstParticles(value) { recognitionBeatOrchestrator.impactBurstParticles = value; },
+  get framesDuringRecognitionBeat() { return framesDuringRecognitionBeat; },
+  set framesDuringRecognitionBeat(value) { framesDuringRecognitionBeat = value; },
+  get impactBurstParticles() { return impactBurstParticles; },
+  set impactBurstParticles(value) { impactBurstParticles = value; },
   get IO_RETURN_TONE_OPTIONS() { return IO_RETURN_TONE_OPTIONS; },
   get ioSecondPacketPointerChoiceId() { return ioSecondPacketPointerChoiceId; },
   set ioSecondPacketPointerChoiceId(value) { ioSecondPacketPointerChoiceId = value; },
@@ -2917,8 +3071,8 @@ const savePersistenceOrchestrator = createSavePersistenceOrchestrator({
   get lineCopyForOrraLineId() { return lineCopyForOrraLineId; },
   get markStateDirty() { return markStateDirty; },
   get MEMORY_RECOGNITION_FEEDBACK() { return MEMORY_RECOGNITION_FEEDBACK; },
-  get memoryRecognitionBeatStartedAt() { return recognitionBeatOrchestrator.memoryRecognitionBeatStartedAt; },
-  set memoryRecognitionBeatStartedAt(value) { recognitionBeatOrchestrator.memoryRecognitionBeatStartedAt = value; },
+  get memoryRecognitionBeatStartedAt() { return memoryRecognitionBeatStartedAt; },
+  set memoryRecognitionBeatStartedAt(value) { memoryRecognitionBeatStartedAt = value; },
   get movementOrchestrator() { return movementOrchestrator; },
   get ORRA_FIRST_CONTACT_LINE_ID() { return ORRA_FIRST_CONTACT_LINE_ID; },
   get PACKET_OUTCOME() { return PACKET_OUTCOME; },
@@ -2934,8 +3088,8 @@ const savePersistenceOrchestrator = createSavePersistenceOrchestrator({
   get presentationOrchestrator() { return presentationOrchestrator; },
   get publishState() { return publishState; },
   get readAuthoritativeSave() { return readAuthoritativeSave; },
-  get recognitionDomFeedback() { return recognitionBeatOrchestrator.recognitionDomFeedback; },
-  set recognitionDomFeedback(value) { recognitionBeatOrchestrator.recognitionDomFeedback = value; },
+  get recognitionDomFeedback() { return recognitionDomFeedback; },
+  set recognitionDomFeedback(value) { recognitionDomFeedback = value; },
   get recordAftersignThirdNpcRedTagDelivery() { return recordAftersignThirdNpcRedTagDelivery; },
   get renderText() { return renderText; },
   get resetButton() { return resetButton; },
@@ -3020,6 +3174,78 @@ const triggerFailureFeedback = (source) => {
   void playFailureStingAudio();
 };
 
+let memoryBeatCameraProbe = null;
+let memoryRecognitionBeatStartedAt = null;
+// Frames the render loop actually painted during the current beat — the
+// live-evidence count published in the beat report (#1127/#1134).
+let framesDuringRecognitionBeat = 0;
+
+// Analytic recognition-beat report (#1127/#1134/#1128): even with the
+// arm-on-first-tick fix, a starved SwiftShader can paint too few frames
+// for anything sampling LIVE transient values (specs, telemetry) to
+// observe the beat's cues — some cue windows are 54ms wide. At beat END
+// we sample the PURE envelope/motion math at 8ms steps over the beat's
+// timeline and publish the peaks: what the beat was AUTHORED to feel
+// like, independent of frames painted. framesDuringBeat says how much
+// live evidence also exists; consumers gate live-DOM assertions on it.
+const buildRecognitionBeatReport = (durationMs) => {
+  const report = {
+    beatDurationMs: durationMs,
+    framesDuringBeat: framesDuringRecognitionBeat,
+    peakSignGlowPx: 0,
+    peakSealGlowPx: 0,
+    peakRainRimAlpha: 0,
+    peakHapticScale: 1,
+    peakWarmth: 0,
+    peakImpactBurstParticles: 0,
+    peakCameraDeltaMeters: 0,
+    peakCameraYawDegrees: 0,
+  };
+  const outcome = state.story.firstPacketInteracted === true
+    ? (state.packet.sealed ? "sealed" : "opened")
+    : "unknown";
+  for (let t = 0; t <= durationMs; t += 8) {
+    // recognitionEnvelopeAt is pure over ELAPSED time — sample it
+    // directly rather than through recognitionMotionAt, which depends on
+    // memoryRecognitionBeatStartedAt and returns the empty stub when the
+    // clock never armed (the exact zero-frame case this report exists
+    // to survive).
+    const envelope = recognitionEnvelopeAt(t);
+    const fb = computeRecognitionDomFeedback({
+      elapsedMs: t,
+      outcome,
+      envelope,
+    });
+    if (fb.signGlowPx > report.peakSignGlowPx) report.peakSignGlowPx = fb.signGlowPx;
+    if (fb.sealGlowPx > report.peakSealGlowPx) report.peakSealGlowPx = fb.sealGlowPx;
+    if (fb.rainRimAlpha > report.peakRainRimAlpha) report.peakRainRimAlpha = fb.rainRimAlpha;
+    if (fb.hapticScale > report.peakHapticScale) report.peakHapticScale = fb.hapticScale;
+    if (fb.warmth > report.peakWarmth) report.peakWarmth = fb.warmth;
+    const n = envelope?.impactBurst?.particles?.length ?? 0;
+    if (n > report.peakImpactBurstParticles) report.peakImpactBurstParticles = n;
+    // Camera envelope peaks (absolute magnitude — the envelope emits
+    // signed motion, but the assertions in
+    // io-recognition-return-visual-feel.spec.ts:361-364 test the peak
+    // amplitude reached during the beat against a positive band
+    // [0.24, 0.36] m and [3, 5] deg). Without this fold both fields
+    // stay 0 and the new spec reds, because the loop above only
+    // records DOM-cue peaks (glow/rim/haptic/warmth/particles).
+    const cameraDelta = Math.abs(envelope?.cameraDeltaMeters ?? 0);
+    if (cameraDelta > report.peakCameraDeltaMeters) {
+      report.peakCameraDeltaMeters = cameraDelta;
+    }
+    const cameraYaw = Math.abs(envelope?.cameraYawDegrees ?? 0);
+    if (cameraYaw > report.peakCameraYawDegrees) {
+      report.peakCameraYawDegrees = cameraYaw;
+    }
+  }
+  return report;
+};
+
+const publishRecognitionBeatReport = (durationMs) => {
+  state.interaction.recognitionBeatReport = buildRecognitionBeatReport(durationMs);
+  markStateDirty();
+};
 // #1128 fix: on cold SwiftShader CI, deliverPacket() and advance() run
 // synchronously from an input.choose() await — the FIRST rAF after that
 // can be starved by >200ms while the WebGL surface warms. Stamping
@@ -3053,6 +3279,231 @@ let recognitionCueOwed = false;
 // delivery beat's timeout lands; that timeout must not then null the
 // return beat's clock (it did, swallowing the return beat's cue).
 let recognitionClockOwner = null;
+let impactBurstParticles = [];
+let recognitionDomFeedback = {
+  active: false,
+  signGlowPx: 0,
+  sealGlowPx: 0,
+  rainRimAlpha: 0,
+  hapticScale: 1,
+  warmth: 0,
+};
+
+const easeOutCubic = (value) => 1 - ((1 - clamp(value, 0, 1)) ** 3);
+const easeInOutCubic = (value) => {
+  const k = clamp(value, 0, 1);
+  return k < 0.5 ? 4 * k * k * k : 1 - ((-2 * k + 2) ** 3) / 2;
+};
+
+const recognitionEnvelopeAt = (elapsedMs) =>
+  recognitionFeedbackEnvelopeAt(
+    elapsedMs,
+    state.packet.sealed ? "sealed" : "opened",
+    state.interaction.recognitionFeedback,
+  );
+
+// Compute the recognition envelope's contribution at an arbitrary
+// timestamp — 0 when no recognition beat is running. Shared by the
+// render tick and the analytical camera probe so the probe measures
+// the SAME pose the loop paints (the earlier draft omitted this from
+// computeCameraPoseAt, so the durable beat under-reported the dolly
+// by ~6x versus what the camera actually did).
+const recognitionMotionAt = (nowMs) => {
+  if (memoryRecognitionBeatStartedAt === null) {
+    // Must include EVERY key the render loop reads from this shape —
+    // signLight.intensity (line ~1515) sums recognitionMotion.signGlowBoost
+    // every frame, and `undefined + number` = NaN, which three.js silently
+    // propagates into the point-light shader and blacks out the scene.
+    // The aftersign e2e lane went red on exactly this before we added
+    // signGlowBoost to the inactive-branch stub.
+    return {
+      cameraDeltaMeters: 0,
+      cameraYawDegrees: 0,
+      signGlowBoost: 0,
+      impactBurst: {
+        particles: [],
+        chirp: {
+          shouldTrigger: false,
+          frequencyHz: 880,
+          durationMs: 90,
+        },
+      },
+    };
+  }
+  return recognitionEnvelopeAt(
+    nowMs - memoryRecognitionBeatStartedAt,
+    state.packet.sealed ? "sealed" : "opened",
+    state.interaction.recognitionFeedback,
+  );
+};
+
+const syncRecognitionDomFeedback = (nowMs) => {
+  if (memoryRecognitionBeatStartedAt === null) {
+    // Off-beat inert baseline: every recognitionDomFeedback field must
+    // be zero (or `hapticScale: 1`, the neutral scale). The guard used
+    // to trigger only on `active === true`, but
+    // applyRecognitionDomFeedback (recognition-dom-feedback.js:70)
+    // writes `signGlowPx = 8 + kioskSign * 18 + lantern * 10` — the
+    // BASE 8 leaks through on late-beat frames where every cue's
+    // intensity has already dropped to 0 but `normalized` is 0 or 1 (so
+    // `active === false`). When the beat clock nulled, the `active`-only
+    // cleanup was skipped and the stale `signGlowPx: 8` survived across
+    // `forceReload({ clearLocalState: true })` — the flake Mara caught
+    // on PR #1139 review (`resetFeedback.signGlowPx === 8` at
+    // flagship-surface-contract.spec.ts :750). Check the inert
+    // invariant directly: if any field is off-baseline, run the same
+    // clear the `active`-only branch used to.
+    const inert =
+      !recognitionDomFeedback.active
+      && recognitionDomFeedback.signGlowPx === 0
+      && recognitionDomFeedback.sealGlowPx === 0
+      && recognitionDomFeedback.rainRimAlpha === 0
+      && recognitionDomFeedback.hapticScale === 1
+      && recognitionDomFeedback.warmth === 0;
+    if (!inert) {
+      clearRecognitionDomFeedback({
+        lineNode: line,
+        speakerNode: speaker,
+        stateReadoutNode: stateReadout,
+      });
+      recognitionDomFeedback = {
+        active: false,
+        signGlowPx: 0,
+        sealGlowPx: 0,
+        rainRimAlpha: 0,
+        hapticScale: 1,
+        warmth: 0,
+      };
+      markStateDirty();
+    }
+    return recognitionDomFeedback;
+  }
+
+  const elapsedMs = nowMs - memoryRecognitionBeatStartedAt;
+  recognitionDomFeedback = applyRecognitionDomFeedback({
+    lineNode: line,
+    speakerNode: speaker,
+    stateReadoutNode: stateReadout,
+    elapsedMs,
+    outcome: state.story.firstPacketInteracted === true
+      ? (state.packet.sealed ? "sealed" : "opened")
+      : "unknown",
+    envelope: recognitionEnvelopeAt(elapsedMs),
+  });
+  markStateDirty();
+  return recognitionDomFeedback;
+};
+
+  // Analytical model of the camera pose the tick loop paints — same
+// formula as the tick body below, extracted so we can sample the peak
+// wobble at fixed millisecond intervals INSTEAD of relying on rAF
+// firing during the 220ms confirm window. On cold CI (SwiftShader,
+// slow first paint) the render loop can skip the confirm window
+// entirely — a single tick at progress≈0 followed by one at
+// progress≈0.9 misses every wobble peak, and the measured delta/yaw
+// collapse to zero. Analytical sampling makes the probe deterministic
+// while still reading LIVE state (cameraKickWorldX / cameraKickDeg /
+// state.player.x/z) so an override like setConfirmCameraKick({0,0})
+// still zeros the reported motion.
+const { computeCameraPoseAt } = createCameraPoseSampler({
+  state,
+  CONFIRM_FEEDBACK,
+  FAILURE_FEEDBACK,
+  prefersReducedMotion,
+  interactionConfirmEnvelopeAt,
+  failureStingEnvelopeAt,
+  recognitionMotionAt,
+  computeKioskCameraTarget,
+  DEFAULT_KIOSK_CAMERA_RIG,
+  THREE,
+});
+
+const startMemoryBeatCameraProbe = (startedAt) => {
+  // Anchor the probe to the DETERMINISTIC "resting" camera pose (the
+  // pose the render loop would paint with confirmWobble=0 and
+  // failureWobble=0), NOT to camera.position.clone(). If we captured
+  // the live clone we'd race the render loop: on cold CI runs the
+  // first tick after startProbe can be the one that installs
+  // state.player.x/z into camera.position for the first time, so
+  // delta from (0, 2.25, 7.6) picks up ~0.26m of baseline instead
+  // of the ~0.05m confirm kick we're actually measuring. This
+  // anchors on state so the delta is purely the wobble contribution.
+  // Anchor uses the SAME resting-pose math as computeCameraPoseAt's
+  // base — otherwise dx/dz would encode the (rig-baseline vs
+  // player*0.12 legacy) offset instead of the pure wobble
+  // contribution we're trying to measure.
+  const anchorPose = computeKioskCameraTarget(
+    {
+      playerX: state.player.x,
+      playerZ: state.player.z,
+      facingRadians: state.player.facingRadians,
+      velocityX: 0,
+      velocityZ: 0,
+    },
+    DEFAULT_KIOSK_CAMERA_RIG,
+  );
+  memoryBeatCameraProbe = {
+    startedAt,
+    startX: anchorPose.x,
+    startZ: anchorPose.z,
+    maxDeltaMeters: 0,
+    maxYawDegrees: 0,
+  };
+  // Analytical peak-catcher: sample at 10ms intervals across the
+  // 220ms confirm window. The confirm-wobble peak lands near
+  // progress≈0.083 (first sine crest under the (1-p)^3 falloff);
+  // a 10ms cadence has ~22 samples across the window, so we always
+  // land within ~5ms of that peak regardless of rAF jitter.
+  if (memoryBeatCameraProbe.intervalId) {
+    clearInterval(memoryBeatCameraProbe.intervalId);
+  }
+  memoryBeatCameraProbe.intervalId = setInterval(() => {
+    sampleMemoryBeatCameraProbe();
+  }, 10);
+};
+
+const sampleMemoryBeatCameraProbe = (nowMs = performance.now()) => {
+  if (!memoryBeatCameraProbe) {
+    return;
+  }
+  // Prefer the analytical model — it reads live state and is
+  // independent of whether the render loop has actually ticked
+  // in the confirm window. camera.position/rotation is still
+  // sampled (via tick's sampleMemoryBeatCameraProbe call) as a
+  // fallback, but the analytical path guarantees peak coverage.
+  const pose = computeCameraPoseAt(nowMs);
+  const dx = pose.x - memoryBeatCameraProbe.startX;
+  const dz = pose.z - memoryBeatCameraProbe.startZ;
+  const deltaMeters = Math.hypot(dx, dz);
+  const yawDegrees = Math.abs(THREE.MathUtils.radToDeg(pose.rotationZ));
+  memoryBeatCameraProbe.maxDeltaMeters = Math.max(memoryBeatCameraProbe.maxDeltaMeters, deltaMeters);
+  memoryBeatCameraProbe.maxYawDegrees = Math.max(memoryBeatCameraProbe.maxYawDegrees, yawDegrees);
+};
+
+const finishMemoryBeatCameraProbe = () => {
+  sampleMemoryBeatCameraProbe();
+  // SwiftShader can skip the rAF/interval samples around the recognition
+  // envelope's crest. Sweep that same live pose model across the beat once
+  // it has actually armed, so the report measures its authored motion rather
+  // than a scheduler-dependent subset of frames. The model reads the current
+  // runtime amplitudes, therefore zeroed test overrides still measure flat.
+  if (memoryRecognitionBeatStartedAt !== null) {
+    for (let elapsedMs = 0; elapsedMs <= MEMORY_RECOGNITION_FEEDBACK.durationMs; elapsedMs += 8) {
+      sampleMemoryBeatCameraProbe(memoryRecognitionBeatStartedAt + elapsedMs);
+    }
+  }
+  if (memoryBeatCameraProbe?.intervalId) {
+    clearInterval(memoryBeatCameraProbe.intervalId);
+  }
+  const measured = memoryBeatCameraProbe
+    ? {
+        cameraDeltaMeters: Number(memoryBeatCameraProbe.maxDeltaMeters.toFixed(3)),
+        cameraYawDegrees: Number(memoryBeatCameraProbe.maxYawDegrees.toFixed(2)),
+      }
+    : { cameraDeltaMeters: 0, cameraYawDegrees: 0 };
+  memoryBeatCameraProbe = null;
+  return measured;
+};
 
 // Handle for the delivery-recognition setTimeout armed in `deliverPacket`.
 // The callback publishes `state.story.memoryBeat` and advances the beat to
@@ -3070,20 +3521,20 @@ let deliveryRecognitionTimeout = null;
 // as `setBeat("io-return-recognition")` re-renders the button tree.
 const RECOGNITION_SETTLE_MS = 120;
 
-const recognitionBeatOrchestrator = createRecognitionBeatOrchestrator({
-  state, markStateDirty, recognitionFeedbackEnvelopeAt,
-  computeRecognitionDomFeedback, clearRecognitionDomFeedback,
-  applyRecognitionDomFeedback, line, speaker, stateReadout,
-  createCameraPoseSampler, CONFIRM_FEEDBACK, FAILURE_FEEDBACK,
-  prefersReducedMotion, interactionConfirmEnvelopeAt, failureStingEnvelopeAt,
-  computeKioskCameraTarget, DEFAULT_KIOSK_CAMERA_RIG, THREE,
-  MEMORY_RECOGNITION_FEEDBACK,
-});
-const {
-  buildRecognitionBeatReport, publishRecognitionBeatReport, recognitionEnvelopeAt,
-  recognitionMotionAt, syncRecognitionDomFeedback, startMemoryBeatCameraProbe,
-  sampleMemoryBeatCameraProbe, finishMemoryBeatCameraProbe, firstPacketSealedForIoFinal,
-} = recognitionBeatOrchestrator;
+// PR #2882 F1: Io's final line reads the FIRST packet's seal. Never fall back
+// to `state.packet.sealed` — the second `deliver-packet` from `io-next-job`
+// resets it to sealed:true. Prefer the once-recorded story flag; for a save
+// written before that flag existed, derive from Io's durable memory facts
+// (the same `"sealed" | "opened"` objects offeredJobsMemoryFromIoMemory reads),
+// where any opened delivery means the seal was broken. Unknown → null (no line).
+function firstPacketSealedForIoFinal() {
+  if (state.story.firstPacketInteracted !== true) return null;
+  if (typeof state.story.firstPacketSealed === "boolean") return state.story.firstPacketSealed;
+  const memory = Array.isArray(state.npcs?.io?.memory) ? state.npcs.io.memory : [];
+  if (memory.some((fact) => fact?.object === "opened")) return false;
+  if (memory.some((fact) => fact?.object === "sealed")) return true;
+  return null;
+}
 
 const packetRuntimeBindings = {};
 Object.defineProperties(packetRuntimeBindings, {
@@ -3114,12 +3565,12 @@ Object.defineProperties(packetRuntimeBindings, {
   finishMemoryBeatCameraProbe: { get: () => finishMemoryBeatCameraProbe },
   publishRecognitionBeatReport: { get: () => publishRecognitionBeatReport },
   MEMORY_RECOGNITION_FEEDBACK: { get: () => MEMORY_RECOGNITION_FEEDBACK },
-  memoryRecognitionBeatStartedAt: { get: () => recognitionBeatOrchestrator.memoryRecognitionBeatStartedAt, set: (value) => { recognitionBeatOrchestrator.memoryRecognitionBeatStartedAt = value; } },
-  impactBurstParticles: { get: () => recognitionBeatOrchestrator.impactBurstParticles, set: (value) => { recognitionBeatOrchestrator.impactBurstParticles = value; } },
+  memoryRecognitionBeatStartedAt: { get: () => memoryRecognitionBeatStartedAt, set: (value) => { memoryRecognitionBeatStartedAt = value; } },
+  impactBurstParticles: { get: () => impactBurstParticles, set: (value) => { impactBurstParticles = value; } },
   publishState: { get: () => publishState },
   persistAuthoritative: { get: () => persistAuthoritative },
   last: { get: () => last, set: (value) => { last = value; } },
-  framesDuringRecognitionBeat: { get: () => recognitionBeatOrchestrator.framesDuringRecognitionBeat, set: (value) => { recognitionBeatOrchestrator.framesDuringRecognitionBeat = value; } },
+  framesDuringRecognitionBeat: { get: () => framesDuringRecognitionBeat, set: (value) => { framesDuringRecognitionBeat = value; } },
   stepMovementFixed: { get: () => stepMovementFixed },
   packetTick: { get: () => packetTick },
   syncTargetLossFeedback: { get: () => syncTargetLossFeedback },
@@ -3275,7 +3726,17 @@ presentationOrchestrator.wireSoundButton();
 const RESET_CONFIRMATION_TIMEOUT_MS = 10_000;
 let resetConfirmationPending = false;
 let resetConfirmationTimeout = null;
-const clearResetConfirmation = () => bootScreenOrchestrator.clearResetConfirmation();
+const clearResetConfirmation = () => {
+  resetConfirmationPending = false;
+  if (resetConfirmationTimeout !== null) {
+    window.clearTimeout(resetConfirmationTimeout);
+    resetConfirmationTimeout = null;
+  }
+  resetButton.textContent = "Start fresh";
+  resetButton.removeAttribute("data-reset-confirmation");
+  cancelResetButton.hidden = true;
+  if (resetWarning) resetWarning.hidden = true;
+};
 resetButton.addEventListener("click", () => {
   if (!resetConfirmationPending) {
     resetConfirmationPending = true;
