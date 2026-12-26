@@ -57,6 +57,19 @@ test('changes-requested alone fails; COMMENTED is not an approval', () => {
   }
 });
 
+test('an approval does not override another reviewer’s outstanding changes request', () => {
+  const r = evaluateGate({
+    changedFiles: ['.github/workflows/ci.yml'],
+    reviews: [
+      review('approver', 'APPROVED', '2026-10-30T01:00:00Z'),
+      review('blocker', 'CHANGES_REQUESTED', '2026-10-30T02:00:00Z'),
+    ],
+    author: AUTHOR,
+  });
+  assert.equal(r.pass, false, 'a separate reviewer still has an outstanding changes request');
+  assert.deepEqual(r.approvers, ['approver']);
+});
+
 test("a reviewer's latest decisive review wins, regardless of array order", () => {
   const approvedThenBlocked = [
     review('phynars-oodim', 'CHANGES_REQUESTED', '2026-10-30T02:00:00Z'),

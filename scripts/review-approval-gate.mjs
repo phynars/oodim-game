@@ -58,7 +58,13 @@ export function evaluateGate({ changedFiles, reviews, author }) {
     .filter(([, state]) => state === 'APPROVED')
     .map(([login]) => login)
     .sort();
-  return { required: true, pass: approvers.length > 0, approvers, protectedFiles };
+  const hasOutstandingChangeRequest = [...latest.values()].includes('CHANGES_REQUESTED');
+  return {
+    required: true,
+    pass: approvers.length > 0 && !hasOutstandingChangeRequest,
+    approvers,
+    protectedFiles,
+  };
 }
 
 /**
