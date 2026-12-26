@@ -104,7 +104,7 @@ describe("createDialogueScrollOrchestrator", () => {
     orch.syncMoreBelowCue();
     expect(document.documentElement.dataset.moreBelow).toBe("true");
     // #3680: residual card padding below the fold, with every enabled
-    // control on screen, is not "more controls" — so no cue.
+    // control on screen, is not "more controls", so no cue shows.
     clipped.getBoundingClientRect = () => rect(822);
     orch.syncMoreBelowCue();
     expect(document.documentElement.dataset.moreBelow).toBe("false");
