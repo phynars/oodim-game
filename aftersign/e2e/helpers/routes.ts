@@ -354,6 +354,22 @@ export const nextJob = (reason: ReturnReason): Route => ({
   steps: firstDelivery(reason),
 });
 
+/** #3680's exact safe/evasive replay, ending before the reported board controls. */
+export const reportedNextJobsPrelude = (): Route => ({
+  name: "e1-reported-next-jobs-prelude",
+  steps: [
+    ...toPacketChoice(),
+    tap("#skipRouteButton:not([disabled])"),
+    choice("acknowledge-kiosk"),
+    tap('[data-aftersign-tap-choice="take-the-long-way"]:not([disabled])'),
+    tap('[data-aftersign-tap-choice="take-the-shortcut"]:not([disabled])'),
+    choice("deliver-packet"),
+    beat("packet-delivered"),
+    choice("return-to-io"),
+    beat("io-return-recognition"),
+  ],
+});
+
 // One more sealed, acknowledged delivery from the packet-offered beat,
 // landing on the next packet-offered beat (Io's "deliver-packet" opens the
 // offer card).

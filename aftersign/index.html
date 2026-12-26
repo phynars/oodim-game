@@ -882,6 +882,16 @@
         display: none;
       }
 
+      /* #3680: on a 390x844 phone, the long next-jobs board leaves the reset
+         row 17px below the fold. Keep the row's separation but recover that
+         nonessential vertical space only on short phone viewports. */
+      @media (max-height: 850px) {
+        .slice-save-controls {
+          margin-top: 1px;
+          padding-top: 0;
+        }
+      }
+
       /* Inline label (no full-width row) so the separated section adds no
          height to the HUD panel — a taller panel covers #movePad. */
       .slice-save-controls::before {
