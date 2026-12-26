@@ -62,12 +62,33 @@ test.describe("AFTERSIGN packet-offer press juice", () => {
       const replacement = document.createElement("button");
       replacement.id = "packetButton";
       replacement.textContent = "Packet";
+      // Long hold: if the envelope were (wrongly) applied, the marker would
+      // still be present when the post-tap assertion runs.
+      replacement.style.setProperty("--aftersign-packet-press-hold-ms", "5000ms");
       document.body.append(replacement);
+      // Record any arming from insertion onward, so a short-lived marker that
+      // cleared before the assertion still fails the test.
+      const record = { armed: false };
+      (window as unknown as { __dynamicPacketPressRecord?: typeof record }).__dynamicPacketPressRecord =
+        record;
+      new MutationObserver(() => {
+        record.armed ||= replacement.getAttribute("data-aftersign-packet-press") === "pressing";
+      }).observe(replacement, {
+        attributes: true,
+        attributeFilter: ["data-aftersign-packet-press"],
+      });
     });
     const dynamicPacket = page.locator("#packetButton").last();
     await expect(dynamicPacket).toBeVisible();
     await dynamicPacket.tap();
     await expect(dynamicPacket).not.toHaveAttribute("data-aftersign-packet-press", "pressing");
-    await page.waitForTimeout(PRESS_FEEL.recoveryMs); // pacing
+    await page.waitForTimeout(PRESS_FEEL.recoveryMs); // let any late arm land
+    expect(
+      await page.evaluate(
+        () =>
+          (window as unknown as { __dynamicPacketPressRecord?: { armed: boolean } })
+            .__dynamicPacketPressRecord?.armed,
+      ),
+    ).toBe(false);
   });
 });
