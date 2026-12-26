@@ -178,10 +178,13 @@ export const renderEpisodeTwoNextBeat = (
           const reaction = doc.createElement("p");
           reaction.setAttribute("data-act-three-reaction", step);
           reaction.textContent = delivery.reaction;
+          const completionTitle = doc.createElement("h2");
+          completionTitle.setAttribute("data-episode-two-completion-title", "true");
+          completionTitle.textContent = "Episode 2 complete";
           const completion = doc.createElement("p");
           completion.setAttribute("data-act-three-continuation", "content-complete");
-          completion.textContent = "This is the end of Episode 2 for now. No further story is available yet; a future episode will continue from here.";
-          scene.append(reaction, completion);
+          completion.textContent = "This is the end of Episode 2 for now. No further story is available yet; your progress is saved and a future episode will continue from here.";
+          scene.append(reaction, completionTitle, completion);
         } else {
           scene.append(makeButton(
             delivery.controlLabel,
