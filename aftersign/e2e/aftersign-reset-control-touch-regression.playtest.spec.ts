@@ -52,4 +52,31 @@ test.describe("AFTERSIGN reset control touch regression", () => {
       timeout: WAIT_MS,
     });
   });
+  // #3686: clearResetConfirmation moved to orchestrators/boot-screen.js and
+  // now writes main.js's resetConfirmationPending through a setter. Cancel
+  // must fully disarm: if the pending flag stayed true, the next tap on
+  // Start fresh would erase the run instead of asking to confirm again.
+  test("Cancel disarms Start fresh so the next tap asks to confirm again", async ({ page }) => {
+    await reachPacketChoice(page);
+
+    const reset = page.locator(".slice-save-controls #resetButton");
+    const cancel = page.locator("#cancelResetButton");
+    await expect(reset).toBeVisible({ timeout: WAIT_MS });
+
+    await reset.tap();
+    await expect(reset).toHaveText("Confirm start fresh");
+    await expect(cancel).toBeVisible();
+
+    await cancel.tap();
+    await expect(reset).toHaveText("Start fresh");
+    await expect(reset).not.toHaveAttribute("data-reset-confirmation", /.*/);
+    await expect(cancel).toBeHidden();
+    await expect(page.locator("#resetWarning")).toBeHidden();
+
+    await reset.tap();
+    await expect(reset).toHaveText("Confirm start fresh");
+    await expect(page.locator('[data-beat-id="packet-choice"]')).toBeVisible({
+      timeout: WAIT_MS,
+    });
+  });
 });
