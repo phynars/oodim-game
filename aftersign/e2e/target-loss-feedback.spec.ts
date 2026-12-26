@@ -83,6 +83,19 @@ test("packet target loss clears the aim reticle immediately and fades its prompt
     const packet = page.locator('[data-aftersign-tap-choice="packet"]');
     await packet.click();
 
+    // #3685: this click is the served witness for
+    // `aftersign/orchestrators/packet-release.js`. Its `packetRelease` arms
+    // the target-loss envelope through main.js's setters (the fade asserted
+    // below), and its `syncPacketIntent` mirrors the released snapshot onto
+    // the page: a sealed tap leaves the hold progress at zero on screen.
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          document.documentElement.style.getPropertyValue("--packet-progress"),
+        ),
+      )
+      .toBe("0.000");
+
     // (a) The envelope was observed — peak > 0.5 proves the fade played.
     await expect
       .poll(() => page.evaluate(() => window.__targetLossOpacityPeak?.() ?? 0))
