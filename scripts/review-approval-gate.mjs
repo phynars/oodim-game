@@ -58,11 +58,17 @@ export function evaluateGate({ changedFiles, reviews, author }) {
     .filter(([, state]) => state === 'APPROVED')
     .map(([login]) => login)
     .sort();
-  const hasOutstandingChangeRequest = [...latest.values()].includes('CHANGES_REQUESTED');
+  // Any non-author reviewer whose latest decisive review is CHANGES_REQUESTED
+  // blocks the gate, even if someone else approved (#3681).
+  const changesRequestedBy = [...latest.entries()]
+    .filter(([, state]) => state === 'CHANGES_REQUESTED')
+    .map(([login]) => login)
+    .sort();
   return {
     required: true,
-    pass: approvers.length > 0 && !hasOutstandingChangeRequest,
+    pass: approvers.length > 0 && changesRequestedBy.length === 0,
     approvers,
+    changesRequestedBy,
     protectedFiles,
   };
 }
@@ -77,6 +83,12 @@ export function statusFor(result) {
   if (!result.required) return { state: 'success', description: 'No protected paths changed' };
   if (result.pass) {
     return { state: 'success', description: `Approved by ${result.approvers.join(', ')}`.slice(0, 140) };
+  }
+  if (result.changesRequestedBy?.length > 0) {
+    return {
+      state: 'pending',
+      description: `Protected paths changed: changes requested by ${result.changesRequestedBy.join(', ')}`.slice(0, 140),
+    };
   }
   return { state: 'pending', description: 'Protected paths changed: awaiting a non-author APPROVED review' };
 }
@@ -140,7 +152,11 @@ export async function run({ env, fetchImpl = fetch, log = console.log, error = c
     log(JSON.stringify({ mode, ...result }));
   }
   if (!result.pass) {
-    error('Protected changes require an APPROVED review from someone other than the PR author.');
+    error(
+      result.changesRequestedBy?.length > 0
+        ? `Protected changes have an outstanding changes request from: ${result.changesRequestedBy.join(', ')}.`
+        : 'Protected changes require an APPROVED review from someone other than the PR author.',
+    );
     return 1;
   }
   return 0;
