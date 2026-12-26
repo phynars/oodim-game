@@ -430,6 +430,10 @@ export const createSavePersistenceOrchestrator = (deps) => {
     // a replayed Act I ending card re-renders the named line before the
     // question is asked again.
     deps.state.story.unaddressedChildAnswer = null;
+    // PR #3699 F1: the Act III Follow/Decline answer is durable too; without
+    // this a replayed end card recalls the prior run's answer and the call
+    // buttons stay dead (the handler returns early once an answer is set).
+    deps.state.story.unaddressedChildCallAnswer = null;
     // PR #3412 F1: the "Enter the first door" flag is durable too; without this
     // a replayed Act II opening skips the Unaddressed Child's question and
     // renders "The First Door" first, and persistence re-saves it.
