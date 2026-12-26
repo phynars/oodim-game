@@ -32,3 +32,5 @@ export * from "./publish-orchestrator.js";
 export * from "./scene-orchestrator.js";
 export * from "./voice-orchestrator.js";
 export * from "./recognition-beat.js";
+
+export { createInitialState } from "../src/runtime/initialState.js";

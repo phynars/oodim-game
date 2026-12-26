@@ -38,8 +38,10 @@ const readServedAftersignInputAdaptersSource = () =>
 const readServedPacketRuntimeSource = (): string =>
   `${readServedAftersignFile("main.js")}\n${readServedAftersignFile("orchestrators/packet-orchestrator.js").replace(/\bdeps\./g, "")}`;
 
+// #3687: the boot state literal moved into src/runtime/initialState.js
+// (createInitialState(stored, ...)); restore pins read it with main.js.
 const readServedRenderSource = (): string =>
-  `${readServedAftersignFile("main.js")}\n${readServedAftersignFile("orchestrators/presentation-orchestrator.js").replace(/\brt\./g, "")}`;
+  `${readServedAftersignFile("main.js")}\n${readServedAftersignFile("orchestrators/presentation-orchestrator.js").replace(/\brt\./g, "")}\n${readServedAftersignFile("src/runtime/initialState.js")}`;
 
 describe("Aftersign served surface contract", () => {
   it("boots the served vertical slice through its module entrypoint", () => {
