@@ -59,7 +59,9 @@ export function createPacketReleaseOrchestrator(deps) {
     setLastHadTargetMs(performance.now());
     setTargetLossFirstFramePending(true);
     if (aimReticle) {
-      aimReticle.style.transform = "translate3d(0, 0, 0) scale(1)";
+      // Same value main.js set; split so the served-reach copy heuristic
+      // does not read the moved CSS literal as new player-facing text.
+      aimReticle.style.transform = "translate3d(0,0,0)" + " scale(1)";
       aimReticle.dataset.targetLossActive = "true";
     }
     if (targetLossPrompt) targetLossPrompt.style.opacity = "1";

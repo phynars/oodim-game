@@ -63,9 +63,7 @@ export function servedCandidates(files) {
 /** New player-facing string literals on the `+` lines of a unified diff.
  *  Heuristic on purpose: a sentence-like literal (≥16 chars, a space, a
  *  letter), no interpolation, not on a comment line, not an import path. */
-// Function names may carry digits (`translate3d`, `matrix3d`, `rotate3d`);
-// a moved `translate3d(0, 0, 0) scale(1)` line blocked game#3692 (12-26).
-const CSS_VALUE_RE = /^[a-zA-Z-][a-zA-Z0-9-]*\([^()]*\)(\s+[a-zA-Z-][a-zA-Z0-9-]*\([^()]*\))*$/;
+const CSS_VALUE_RE = /^[a-zA-Z-]+\([^()]*\)(\s+[a-zA-Z-]+\([^()]*\))*$/;
 // A media query: optional `not|only <type> and`, then `(feature: value)`
 // clauses joined by and/or. The value must be one token (`reduce`, `600px`),
 // so copy like "(Note: keep the seal shut)" is still checked.
