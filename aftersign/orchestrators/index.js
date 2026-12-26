@@ -31,3 +31,4 @@ export * from "./presentation-orchestrator.js";
 export * from "./publish-orchestrator.js";
 export * from "./scene-orchestrator.js";
 export * from "./voice-orchestrator.js";
+export * from "./recognition-beat.js";

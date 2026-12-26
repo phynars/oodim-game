@@ -20,7 +20,7 @@ const listOrchestratorModules = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) return listOrchestratorModules(full);
-    return entry.name.endsWith("-orchestrator.js") ? [full] : [];
+    return entry.name.endsWith("-orchestrator.js") || entry.name === "recognition-beat.js" ? [full] : [];
   });
 
 describe("aftersign/orchestrators barrel (#3220)", () => {
