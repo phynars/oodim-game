@@ -882,6 +882,17 @@
         display: none;
       }
 
+      /* #3680: on a 390x844 phone, the long next-jobs board (packet-offered)
+         leaves the reset row ~17px below the fold. Recover that nonessential
+         spacing only on that board, so shorter beats keep their layout (the
+         #3537 Io-to-vigil spec relies on io-next-job overflowing). */
+      @media (max-height: 850px) {
+        .panel:has([data-beat-id="packet-offered"]) .slice-save-controls {
+          margin-top: 1px;
+          padding-top: 0;
+        }
+      }
+
       /* Inline label (no full-width row) so the separated section adds no
          height to the HUD panel — a taller panel covers #movePad. */
       .slice-save-controls::before {

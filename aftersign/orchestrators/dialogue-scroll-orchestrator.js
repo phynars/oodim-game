@@ -13,9 +13,15 @@ export const createDialogueScrollOrchestrator = ({ document, window, getComputed
   const syncMoreBelowCue = () => {
     const root = document.scrollingElement || document.documentElement;
     const below = root.scrollHeight - window.innerHeight - window.scrollY;
-    // #3301: a 12px remainder still clips a bottom control (Deliver packet at
-    // y 824 on 390x844), so any real remainder past 1px shows the cue.
-    document.documentElement.dataset.moreBelow = String(below > 1);
+    // The cue promises more controls, not merely a few trailing pixels of
+    // card content. On the long next-job board the reset row fits at y=822 on
+    // a 390x844 phone while the document still has harmless residual overflow.
+    // Do not tell the player to scroll unless an enabled control is clipped.
+    const clippedControl = [...document.querySelectorAll("button:not([disabled])")]
+      .some((control) => control.getBoundingClientRect().bottom > window.innerHeight + 1);
+    // #3301: treat a control whose bottom is more than 1px below the fold as
+    // clipped, so the cue remains available for a genuinely hidden action.
+    document.documentElement.dataset.moreBelow = String(below > 1 && clippedControl);
   };
 
   // Bottom edge (viewport px) of the fixed controls pinned over the top of the

@@ -118,9 +118,15 @@ test.describe("AFTERSIGN served second-packet copy", () => {
       // #3301: exercise the bottom-of-document threshold independently of this
       // compact route's current card height. A 12px remainder is enough to
       // clip a control but was silently hidden by the former 24px threshold.
+      // #3680: the cue promises controls, so place an enabled control in
+      // that 12px remainder for the cue to signpost.
       await page.evaluate(() => {
         const root = document.scrollingElement || document.documentElement;
         document.documentElement.style.minHeight = `${window.innerHeight + 100}px`;
+        const probe = document.createElement("button");
+        probe.textContent = "probe";
+        probe.style.cssText = `position:absolute;left:0;height:30px;top:${root.scrollHeight - 30}px`;
+        document.body.appendChild(probe);
         window.scrollTo(0, root.scrollHeight - window.innerHeight - 12);
         window.dispatchEvent(new Event("scroll"));
       });
