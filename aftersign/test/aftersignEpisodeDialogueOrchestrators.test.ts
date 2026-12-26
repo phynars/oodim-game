@@ -92,11 +92,23 @@ describe("createDialogueScrollOrchestrator", () => {
     return { innerHeight: 844, scrollY: 0, scrollX: 0, scrollTo: vi.fn() };
   };
 
-  it("syncMoreBelowCue flags any remainder past 1px (#3301)", () => {
+  it("syncMoreBelowCue flags any remainder past 1px that clips an enabled control (#3301, #3680)", () => {
+    document.body.innerHTML = `<button id="clipped">next</button><button id="off" disabled>x</button>`;
+    const clipped = document.getElementById("clipped")!;
+    const off = document.getElementById("off")!;
+    const rect = (bottom: number) => ({ bottom, top: bottom - 44, left: 0, right: 0, width: 0, height: 44, x: 0, y: bottom - 44, toJSON: () => ({}) }) as DOMRect;
+    off.getBoundingClientRect = () => rect(900);
+    clipped.getBoundingClientRect = () => rect(856);
     const win = makeWindow(844 + 12);
     const orch = createDialogueScrollOrchestrator({ document, window: win, getComputedStyle, ResizeObserver: undefined, requestAnimationFrame: () => 0, setTimeout });
     orch.syncMoreBelowCue();
     expect(document.documentElement.dataset.moreBelow).toBe("true");
+    // #3680: residual card padding below the fold, with every enabled
+    // control on screen, is not "more controls".
+    clipped.getBoundingClientRect = () => rect(822);
+    orch.syncMoreBelowCue();
+    expect(document.documentElement.dataset.moreBelow).toBe("false");
+    clipped.getBoundingClientRect = () => rect(856);
     makeWindow(845);
     orch.syncMoreBelowCue();
     expect(document.documentElement.dataset.moreBelow).toBe("false");

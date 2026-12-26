@@ -882,11 +882,12 @@
         display: none;
       }
 
-      /* #3680: on a 390x844 phone, the long next-jobs board leaves the reset
-         row 17px below the fold. Keep the row's separation but recover that
-         nonessential vertical space only on short phone viewports. */
+      /* #3680: on a 390x844 phone, the long next-jobs board (packet-offered)
+         leaves the reset row ~17px below the fold. Recover that nonessential
+         spacing only on that board, so shorter beats keep their layout (the
+         #3537 Io-to-vigil spec relies on io-next-job overflowing). */
       @media (max-height: 850px) {
-        .slice-save-controls {
+        .panel:has([data-beat-id="packet-offered"]) .slice-save-controls {
           margin-top: 1px;
           padding-top: 0;
         }
