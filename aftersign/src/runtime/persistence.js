@@ -99,11 +99,12 @@ export const createPersistHelpers = ({
         || state.story?.unaddressedChildAnswer === "i-know-where-to-begin"
           ? state.story.unaddressedChildAnswer
           : null,
-      unaddressedChildCallAnswer:
-        state.story?.unaddressedChildCallAnswer === "follow"
+      // #3668 — written only once the player answers the call, so saves
+      // from every earlier beat keep their recorded shape.
+      ...(state.story?.unaddressedChildCallAnswer === "follow"
         || state.story?.unaddressedChildCallAnswer === "decline"
-          ? state.story.unaddressedChildCallAnswer
-          : null,
+        ? { unaddressedChildCallAnswer: state.story.unaddressedChildCallAnswer }
+        : {}),
       // #3411 — written only once the player continues past the Act II
       // card, so saves from every earlier beat keep their recorded shape.
       ...(state.story?.episodeTwoActTwoContinued === true

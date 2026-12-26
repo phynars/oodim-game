@@ -69,9 +69,9 @@ export const renderEpisodeTwoActOneOrchestration = (
       doc,
       actTwoOpening,
       onUnaddressedChildAnswer,
-      onUnaddressedChildCallAnswer,
       onReplayActTwo,
       onContinueBeyondActTwo,
+      onUnaddressedChildCallAnswer,
     );
     if (opening) onRendered?.();
     return opening;

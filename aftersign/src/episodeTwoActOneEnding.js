@@ -248,9 +248,9 @@ export const renderEpisodeTwoActTwoOpening = (
   doc,
   opening,
   onUnaddressedChildAnswer,
-  onUnaddressedChildCallAnswer,
   onReplayActTwo,
   onContinueBeyondActTwo,
+  onUnaddressedChildCallAnswer,
 ) => {
   const host = doc?.getElementById("episodeOneEnding");
   if (!host || !opening) return null;
