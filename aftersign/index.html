@@ -525,9 +525,11 @@
       }
 
       .hud {
+        /* Growth after a choice must extend downward: bottom alignment lifts
+           the card first acknowledgement above the viewport mid-transition. */
         min-height: 100vh;
         display: flex;
-        align-items: flex-end;
+        align-items: flex-start;
         position: relative;
         /* The scene-transition vignette is a scene layer, not tray
            chrome. Keep every live control above it so a narrow-phone

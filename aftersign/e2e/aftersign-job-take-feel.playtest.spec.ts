@@ -204,6 +204,28 @@ test.describe("AFTERSIGN aftersign-job-take feel (phone tap)", () => {
     // marker to tolerate the setTimeout-driven auto-advance the
     // click callback schedules.
     await expect(offer).toBeEnabled({ timeout: WAIT_MS });
+    // Start frame capture before the finger commits the transition. Starting
+    // after the acknowledgement becomes visible misses the reported transient.
+    await page.evaluate(() => {
+      const samples: Array<{ top: number; bottom: number }> = [];
+      const startedAt = performance.now();
+      const sample = () => {
+        const acknowledgement = document.querySelector("#jobTakeAckLine");
+        if (acknowledgement) {
+          const { top, bottom } = acknowledgement.getBoundingClientRect();
+          samples.push({ top, bottom });
+        }
+        if (performance.now() - startedAt < 1_500) {
+          requestAnimationFrame(sample);
+        }
+      };
+      (
+        window as Window & {
+          __jobTakeAckBounds?: Array<{ top: number; bottom: number }>;
+        }
+      ).__jobTakeAckBounds = samples;
+      requestAnimationFrame(sample);
+    });
     await offer.tap();
 
     await expect
@@ -235,6 +257,33 @@ test.describe("AFTERSIGN aftersign-job-take feel (phone tap)", () => {
     await expect(acknowledgement).toHaveText(
       "The lit stair, then. Keep the seal closed. Return with it whole; I will know you chose care.",
     );
+
+    // Regression #3711: when the accepted acknowledgement replaces the offer,
+    // the panel used to grow upward and briefly put its first row above the
+    // phone viewport. Sampling every rendered frame catches that transient;
+    // a settled-only visibility assertion would still pass with the bug.
+    await page.waitForTimeout(1_500);
+    const acknowledgementBoundsByFrame = await page.evaluate(
+      () =>
+        (
+          window as Window & {
+            __jobTakeAckBounds?: Array<{ top: number; bottom: number }>;
+          }
+        ).__jobTakeAckBounds ?? [],
+    );
+    expect(
+      acknowledgementBoundsByFrame,
+      "the accepted acknowledgement must be sampled during the offer transition",
+    ).not.toHaveLength(0);
+    expect(
+      Math.min(...acknowledgementBoundsByFrame.map(({ top }) => top)),
+      "the accepted acknowledgement must never be clipped above the phone viewport during the offer transition",
+    ).toBeGreaterThanOrEqual(0);
+    expect(
+      Math.max(...acknowledgementBoundsByFrame.map(({ bottom }) => bottom)),
+      "the accepted acknowledgement must never be clipped below the phone viewport during the offer transition",
+    ).toBeLessThanOrEqual(PHONE_VIEWPORT.height);
+
     await expect(page.locator("#ioJobAcceptedLine")).toHaveCount(0);
 
     // Tapping the visible packet leaves the offer beat, taking the transient
