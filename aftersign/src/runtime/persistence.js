@@ -121,6 +121,9 @@ export const createPersistHelpers = ({
         .includes(state.story?.episodeTwoLetterDeliveredSceneId)
         ? { episodeTwoLetterDeliveredSceneId: state.story.episodeTwoLetterDeliveredSceneId }
         : {}),
+      ...(["follow", "decline"].includes(state.story?.episodeTwoActThreeChildChoice)
+        ? { episodeTwoActThreeChildChoice: state.story.episodeTwoActThreeChildChoice }
+        : {}),
     },
     memory: clone(state.npcs.io.memory),
     npcs: {

@@ -63,6 +63,7 @@ export const createLineOrchestrator = (deps) => {
               episodeTwoFirstDoorStep: deps.state.story.episodeTwoFirstDoorStep,
               episodeTwoActThreeEntered: deps.state.story.episodeTwoActThreeEntered,
               episodeTwoLetterDeliveredSceneId: deps.state.story.episodeTwoLetterDeliveredSceneId,
+              episodeTwoActThreeChildChoice: deps.state.story.episodeTwoActThreeChildChoice ?? null,
             }),
             mutate: () => {
               deps.state.story.unaddressedChildAnswer = null;
@@ -71,6 +72,7 @@ export const createLineOrchestrator = (deps) => {
               deps.state.story.episodeTwoFirstDoorStep = null;
               deps.state.story.episodeTwoActThreeEntered = false;
               deps.state.story.episodeTwoLetterDeliveredSceneId = null;
+              deps.state.story.episodeTwoActThreeChildChoice = null;
             },
             restore: (previous) => {
               deps.state.story.unaddressedChildAnswer = previous.unaddressedChildAnswer;
@@ -79,13 +81,15 @@ export const createLineOrchestrator = (deps) => {
               deps.state.story.episodeTwoFirstDoorStep = previous.episodeTwoFirstDoorStep;
               deps.state.story.episodeTwoActThreeEntered = previous.episodeTwoActThreeEntered;
               deps.state.story.episodeTwoLetterDeliveredSceneId = previous.episodeTwoLetterDeliveredSceneId;
+              deps.state.story.episodeTwoActThreeChildChoice = previous.episodeTwoActThreeChildChoice;
             },
             isCurrent: () =>
               deps.state.story.unaddressedChildAnswer === null
               && deps.state.story.episodeTwoActTwoContinued === false
               && deps.state.story.episodeTwoFirstDoorStep === null
               && deps.state.story.episodeTwoActThreeEntered === false
-              && deps.state.story.episodeTwoLetterDeliveredSceneId === null,
+              && deps.state.story.episodeTwoLetterDeliveredSceneId === null
+              && (deps.state.story.episodeTwoActThreeChildChoice ?? null) === null,
           });
         },
         // #3587 — step through the first door, then choose what to do with
@@ -123,6 +127,20 @@ export const createLineOrchestrator = (deps) => {
             mutate: () => { deps.state.story.episodeTwoLetterDeliveredSceneId = sceneId; },
             restore: (previous) => { deps.state.story.episodeTwoLetterDeliveredSceneId = previous; },
             isCurrent: () => deps.state.story.episodeTwoLetterDeliveredSceneId === sceneId,
+          });
+        },
+        // #3705 — Follow / Decline the Unaddressed Child after delivery.
+        onActThreeChildChoice: async (choiceId) => {
+          if (
+            !deps.state.story.episodeTwoLetterDeliveredSceneId
+            || deps.state.story.episodeTwoActThreeChildChoice
+            || !["follow", "decline"].includes(choiceId)
+          ) return;
+          await persistActTwoTransition({
+            snapshot: () => deps.state.story.episodeTwoActThreeChildChoice ?? null,
+            mutate: () => { deps.state.story.episodeTwoActThreeChildChoice = choiceId; },
+            restore: (previous) => { deps.state.story.episodeTwoActThreeChildChoice = previous; },
+            isCurrent: () => deps.state.story.episodeTwoActThreeChildChoice === choiceId,
           });
         },
         onContinueBeyondActTwo: async () => {

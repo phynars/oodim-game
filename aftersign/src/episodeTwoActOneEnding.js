@@ -93,20 +93,34 @@ export const ACT_THREE_DELIVERY = Object.freeze({
   }),
 });
 
+// #3705 — after the letter is delivered, the Unaddressed Child asks the
+// player to follow. Each answer has its own line before the E2 end card.
+export const ACT_THREE_CHILD_CHOICES = Object.freeze([
+  Object.freeze({ id: "follow", label: "Follow the Child" }),
+  Object.freeze({ id: "decline", label: "Decline and stay" }),
+]);
+export const ACT_THREE_CHILD_CHOICE_COPY = Object.freeze({
+  follow: "Unaddressed Child: Then walk with me. The next door has your name on it too.",
+  decline: "Unaddressed Child: Then I'll go on alone. Remember that you let me.",
+});
+export const isActThreeChildChoice = (value) => Object.hasOwn(ACT_THREE_CHILD_CHOICE_COPY, value ?? "");
+
 export const renderEpisodeTwoNextBeat = (
   doc,
-  { answer, firstDoorStep, actThreeEntered, letterDeliveredSceneId },
+  { answer, firstDoorStep, actThreeEntered, letterDeliveredSceneId, actThreeChildChoice },
   onReplayActTwo,
   onFirstDoorStep,
   onEnterActThree,
   onDeliverLetter,
+  onActThreeChildChoice,
 ) => {
   const host = doc?.getElementById("episodeOneEnding");
   if (!host) return null;
   const step = isFirstDoorStep(firstDoorStep) ? firstDoorStep : "door";
   const delivery = ACT_THREE_DELIVERY[step] ?? null;
   const delivered = delivery?.sceneId === letterDeliveredSceneId;
-  const actThreeState = delivery ? `${actThreeEntered === true}:${delivered}` : "none";
+  const childChoice = delivered && isActThreeChildChoice(actThreeChildChoice) ? actThreeChildChoice : null;
+  const actThreeState = delivery ? `${actThreeEntered === true}:${delivered}:${childChoice ?? "none"}` : "none";
   const existing = host.querySelector?.('[data-episode-two-next-beat="true"]');
   if (
     existing
@@ -191,7 +205,26 @@ export const renderEpisodeTwoNextBeat = (
           const completion = doc.createElement("p");
           completion.setAttribute("data-act-three-continuation", "content-complete");
           completion.textContent = "This is the end of Episode 2 for now. No further story is available yet; your progress is saved and a future episode will continue from here.";
-          scene.append(reaction, completionTitle, completion);
+          if (childChoice) {
+            const childLine = doc.createElement("p");
+            childLine.setAttribute("data-act-three-child-response", childChoice);
+            childLine.textContent = ACT_THREE_CHILD_CHOICE_COPY[childChoice];
+            scene.append(reaction, childLine, completionTitle, completion);
+          } else {
+            const ask = doc.createElement("p");
+            ask.setAttribute("data-act-three-child-ask", "true");
+            ask.textContent = "Unaddressed Child: The letter's gone where it belongs. Will you follow me?";
+            const choices = doc.createElement("div");
+            choices.setAttribute("data-act-three-child-choices", "true");
+            for (const choice of ACT_THREE_CHILD_CHOICES) {
+              choices.append(makeButton(
+                choice.label,
+                { "data-act-three-child-choice": choice.id },
+                () => onActThreeChildChoice?.(choice.id),
+              ));
+            }
+            scene.append(reaction, ask, choices);
+          }
         } else {
           scene.append(makeButton(
             delivery.controlLabel,
@@ -253,6 +286,9 @@ export const actTwoOpeningForStory = ({ beat, story, delivery } = {}) => {
     actThreeEntered: story?.episodeTwoActThreeEntered === true,
     letterDeliveredSceneId: typeof story?.episodeTwoLetterDeliveredSceneId === "string"
       ? story.episodeTwoLetterDeliveredSceneId
+      : null,
+    actThreeChildChoice: isActThreeChildChoice(story?.episodeTwoActThreeChildChoice)
+      ? story.episodeTwoActThreeChildChoice
       : null,
   });
 };
