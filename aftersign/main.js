@@ -1607,6 +1607,12 @@ const state = {
         : step === "pocket-unread" ? "episode-two-act-three-pocket-unread-delivery" : null;
       return stored?.story?.episodeTwoActThreeEntered === true && sceneId === expected ? sceneId : null;
     })(),
+    // #3705 — the Follow/Decline answer only stands once the letter is delivered.
+    episodeTwoActThreeChildChoice:
+      typeof stored?.story?.episodeTwoLetterDeliveredSceneId === "string"
+      && ["follow", "decline"].includes(stored?.story?.episodeTwoActThreeChildChoice)
+        ? stored.story.episodeTwoActThreeChildChoice
+        : null,
   },
   delivery: {
     // #2267: restore the saved job so a reload after "Ask for next job"
