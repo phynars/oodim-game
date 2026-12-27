@@ -456,5 +456,40 @@ export const createPacketRuntimeOrchestrator = (deps) => {
     deps.drainPointerIntentsForRenderedFrame(performance.now());
   };
 
-  return { deliverPacket, tick };
+  // Return to Io (moved from main.js `advance`, #3687). An untouched first
+  // packet has no delivery-outcome memory, but the visible Return to Io
+  // control must still reach the no-choice recognition beat.
+  // #1113: the return beat carries the full feel envelope, so it owns the
+  // recognition clock like deliverPacket does. #1128: the clock is armed in
+  // the tick loop (pendingRecognitionArm) so cold-CI rAF starvation cannot
+  // skip the burst window. #1949: stamp the settle-gate clock synchronously
+  // before setBeat so the `choose-return-tone` gate measures THIS entry.
+  // #2336: persist the recognition beat; a failed write must not break the
+  // in-memory transition.
+  const returnToIo = async () => {
+    if (!deps.state.packet.delivered) return;
+    deps.markStateDirty();
+    deps.pendingRecognitionArm = true;
+    deps.recognitionCueOwed = true;
+    deps.recognitionClockOwner = "return";
+    deps.state.interaction.recognitionBeatReport = null;
+    deps.lastImpactBurstChirpAt = null;
+    deps.impactBurstParticles = [];
+    setTimeout(() => {
+      deps.publishRecognitionBeatReport(deps.MEMORY_RECOGNITION_FEEDBACK.durationMs);
+      deps.memoryRecognitionBeatStartedAt = null;
+      deps.pendingRecognitionArm = false;
+      deps.lastImpactBurstChirpAt = null;
+      deps.impactBurstParticles = [];
+      deps.markStateDirty();
+    }, deps.MEMORY_RECOGNITION_FEEDBACK.durationMs);
+    if (!deps.state.interaction || typeof deps.state.interaction !== "object") {
+      deps.state.interaction = {};
+    }
+    deps.state.interaction.recognitionEnteredAt = performance.now();
+    deps.setBeat("io-return-recognition");
+    void deps.forceSave().catch(() => null);
+  };
+
+  return { deliverPacket, tick, returnToIo };
 };
