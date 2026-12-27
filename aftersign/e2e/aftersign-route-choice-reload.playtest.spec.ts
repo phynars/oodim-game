@@ -280,6 +280,17 @@ test.describe("AFTERSIGN route-choice reload playtest", () => {
         delivered: false,
         sealed: true,
       });
+      // Player-visible side of the same hydration: an undelivered, sealed
+      // packet leaves the packet control on screen after the reload, and the
+      // bottom dialogue line is painted (not the empty fresh-slot boot).
+      await expect(
+        page.locator("#packetButton"),
+        "reloaded undelivered packet should still show its visible packet control",
+      ).toBeVisible({ timeout: WAIT_MS });
+      await expect(
+        page.locator("#line"),
+        "reloaded packet-choice should paint a visible dialogue line",
+      ).not.toHaveText("", { timeout: WAIT_MS });
 
       // Accessibility contract: each dynamic choice surface is a named group,
       // so its prompt remains associated with its buttons. At packet-choice,

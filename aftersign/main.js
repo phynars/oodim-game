@@ -23,6 +23,15 @@ import { createLineOrchestrator } from "./orchestrators/dialogue/line-orchestrat
 import { createEpisodeOrchestrator } from "./orchestrators/episode-orchestrator.js";
 import { createChoiceOrchestrator } from "./orchestrators/choice-orchestrator.js";
 import { createInitialState } from "./orchestrators/index.js";
+import {
+  ROUTE_MEMORY_CONFIRMATION_ATTR,
+  stampRouteMemoryConfirmation as stampRouteMemoryConfirmationSurface,
+  createTargetLossFeedback,
+  applyIoRecognitionFeelCueVars as applyIoRecognitionFeelCueVarsSurface,
+  syncReturnToneSurfaces as syncReturnToneSurfacesFor,
+  setSaveFailureNotice as setSaveFailureNoticeSurface,
+  setLoadFailureNotice as setLoadFailureNoticeSurface,
+} from "./src/runtime/statusSurfaces.js";
 import { resolveIoDialogue } from "./src/ioDialogueResolver.js";
 import { selectDialogueBranch } from "./src/dialogueSelection.js";
 import { EPISODE_TWO_JOBS } from "./src/episodeTwoJobs.js";
@@ -884,37 +893,11 @@ let routeMemoryConfirmation = null;
 // The receipt is scoped to the packet whose route button was tapped. Route
 // memory itself carries between deliveries; a visible acknowledgement does not.
 let routeMemoryConfirmationDeliveryId = null;
-const ROUTE_MEMORY_CONFIRMATION_ATTR =
-  "data-aftersign-route-memory-confirmation";
-const stampRouteMemoryConfirmation = () => {
-  if (typeof document === "undefined") return;
-  const host = document.querySelector("#routeRiskChoice");
-  if (!host) return;
-  if (
-    !routeMemoryConfirmation ||
-    routeMemoryConfirmationDeliveryId !== state.delivery.id
-  ) {
-    const stale = host.querySelector(`[${ROUTE_MEMORY_CONFIRMATION_ATTR}]`);
-    if (stale) stale.remove();
-    return;
-  }
-  let node = host.querySelector(`[${ROUTE_MEMORY_CONFIRMATION_ATTR}]`);
-  if (!node) {
-    node = document.createElement("p");
-    node.setAttribute(ROUTE_MEMORY_CONFIRMATION_ATTR, "");
-    node.style.margin = "6px 0 0 0";
-    node.style.pointerEvents = "none";
-    host.appendChild(node);
-  } else if (node.parentElement !== host) {
-    host.appendChild(node);
-  }
-  node.setAttribute("role", "status");
-  node.setAttribute("aria-live", "polite");
-  const confirmation = `Selected route: ${routeMemoryConfirmation}. Route recorded for this delivery.`;
-  if (node.textContent !== confirmation) {
-    node.textContent = confirmation;
-  }
-};
+const stampRouteMemoryConfirmation = () => stampRouteMemoryConfirmationSurface({
+  confirmationLabel: routeMemoryConfirmation,
+  confirmationDeliveryId: routeMemoryConfirmationDeliveryId,
+  deliveryId: state.delivery.id,
+});
 if (typeof document !== "undefined" && typeof MutationObserver !== "undefined") {
   const host = document.querySelector("#routeRiskChoice");
   if (host) {
@@ -1316,39 +1299,8 @@ const presentationOrchestrator = createPresentationOrchestrator({
 // this fold. See #1726 review.
 const aimReticle = document.querySelector("#aimReticle");
 const targetLossPrompt = document.querySelector("#targetLossPrompt");
-let lastHadTargetMs = null;
-let targetLossFirstFramePending = false;
-// The target-loss envelope must use the monotonic runtime clock,
-// not a pointer event timestamp (whose origin differs by browser).
-// Stamp that clock at the release edge: waiting for the next rAF to arm
-// the envelope makes a cold SwiftShader renderer begin the 100ms fade
-// late, leaving the prompt visible after the e2e's 400ms budget.
-const syncTargetLossFeedback = (nowMs, hasTarget) => {
-  if (hasTarget) {
-    lastHadTargetMs = nowMs;
-    if (aimReticle) {
-      aimReticle.style.transform = "translate3d(0, 0, 0) scale(1)";
-      aimReticle.dataset.targetLossActive = "false";
-    }
-    if (targetLossPrompt) targetLossPrompt.style.opacity = "0";
-    return;
-  }
-  if (lastHadTargetMs === null) return;
-  const feedback = targetLossFeedbackAt(
-    targetLossElapsedMs(lastHadTargetMs, nowMs, targetLossFirstFramePending),
-  );
-  targetLossFirstFramePending = false;
-  if (aimReticle) {
-    aimReticle.style.transform = `translate3d(${feedback.reticleOffsetX}px, ${feedback.reticleOffsetY}px, 0) scale(${feedback.reticleScale})`;
-    aimReticle.dataset.targetLossActive = String(feedback.active);
-  }
-  if (targetLossPrompt) {
-    targetLossPrompt.style.opacity = String(feedback.promptOpacity);
-  }
-  if (!feedback.active) {
-    lastHadTargetMs = null;
-  }
-};
+const targetLossFeedback = createTargetLossFeedback({ aimReticle, targetLossPrompt, targetLossFeedbackAt, targetLossElapsedMs });
+const syncTargetLossFeedback = targetLossFeedback.sync;
 
 const CONFIRM_FEEDBACK = INTERACTION_CONFIRM_FEEL;
 const MEMORY_RECOGNITION_FEEDBACK = IO_RECOGNITION_BEAT_FEEDBACK;
@@ -1752,55 +1704,7 @@ const syncIoLine = () => lineOrchestrator.syncIoLine();
 // — that's the runtime feedback envelope; the io-recognition-* vars
 // carry the AUTHORED-per-tier motion values.
 // Off-beat we zero them so nothing bleeds out of the beat.
-const applyIoRecognitionFeelCueVars = (cue) => {
-  const root = document.documentElement;
-  if (!cue) {
-    root.style.setProperty("--io-recognition-duration-ms", "0ms");
-    root.style.setProperty("--io-recognition-camera-dolly-cm", "0");
-    root.style.setProperty("--io-recognition-camera-yaw-deg", "0");
-    root.style.setProperty("--io-recognition-vignette-alpha", "0");
-    root.style.setProperty("--io-recognition-bloom-alpha", "0");
-    root.style.setProperty("--io-recognition-bloom-ring-alpha", "0");
-    root.style.setProperty("--io-recognition-line-reveal-delay-ms", "0ms");
-    root.style.setProperty("--io-recognition-line-reveal-duration-ms", "0ms");
-    root.style.setProperty("--io-recognition-easing", "linear");
-    return;
-  }
-  const reducedMotion = prefersReducedMotion();
-  root.style.setProperty(
-    "--io-recognition-duration-ms",
-    `${reducedMotion ? 0 : cue.durationMs}ms`,
-  );
-  root.style.setProperty(
-    "--io-recognition-camera-dolly-cm",
-    `${reducedMotion ? 0 : cue.cameraDollyCm}`,
-  );
-  root.style.setProperty(
-    "--io-recognition-camera-yaw-deg",
-    `${reducedMotion ? 0 : cue.cameraYawDegrees}`,
-  );
-  root.style.setProperty("--io-recognition-vignette-alpha", `${cue.vignetteAlpha}`);
-  root.style.setProperty("--io-recognition-bloom-alpha", `${cue.bloomAlpha}`);
-  // Pre-resolve the warm-ring alpha (bloomAlpha * 3.6, clamped) so the
-  // .panel box-shadow can consume a plain number in legacy rgba().
-  // calc() inside a color function's alpha slot invalidates the whole
-  // box-shadow declaration on engines that reject it — the recurring
-  // bloom-regex CI failure on PR #1139. Resolving here keeps the CSS
-  // grammar-safe on every engine.
-  root.style.setProperty(
-    "--io-recognition-bloom-ring-alpha",
-    `${Math.min(1, cue.bloomAlpha * 3.6)}`,
-  );
-  root.style.setProperty(
-    "--io-recognition-line-reveal-delay-ms",
-    `${reducedMotion ? 0 : cue.lineRevealDelayMs}ms`,
-  );
-  root.style.setProperty(
-    "--io-recognition-line-reveal-duration-ms",
-    `${reducedMotion ? 0 : cue.lineRevealDurationMs}ms`,
-  );
-  root.style.setProperty("--io-recognition-easing", cue.easing);
-};
+const applyIoRecognitionFeelCueVars = (cue) => applyIoRecognitionFeelCueVarsSurface(cue, cue ? prefersReducedMotion() : false);
 
 const feelCueEqual = (a, b) => {
   if (a === b) return true;
@@ -1819,8 +1723,8 @@ const feelCueEqual = (a, b) => {
 };
 
 const packetReleaseOrchestrator = createPacketReleaseOrchestrator({
-  setLastHadTargetMs: (value) => { lastHadTargetMs = value; },
-  setTargetLossFirstFramePending: (value) => { targetLossFirstFramePending = value; },
+  setLastHadTargetMs: targetLossFeedback.setLastHadTargetMs,
+  setTargetLossFirstFramePending: targetLossFeedback.setFirstFramePending,
   get aimReticle() { return aimReticle; },
   get targetLossPrompt() { return targetLossPrompt; },
   get recordPacketGestureSample() { return recordPacketGestureSample; },
@@ -2055,26 +1959,10 @@ let lastRenderedBeat = null;
 const renderText = () => presentationOrchestrator.renderText();
 
 function syncReturnToneSurfaces(buttons, committedReason) {
-  for (const button of buttons) {
-    if (!button) continue;
-    const owns = typeof committedReason === "string"
-      && !button.hidden
-      && button.dataset.returnReason === committedReason;
-    if (owns) {
-      if (
-        !button.hasAttribute("data-aftersign-return-surface")
-        || button.dataset.aftersignReturnTone !== committedReason
-      ) {
-        button.setAttribute("data-aftersign-return-surface", "");
-        applyAftersignReturnToneChoiceFeel(button, committedReason);
-      }
-    } else if (
-      button.hasAttribute("data-aftersign-return-surface")
-      || button.dataset.aftersignReturnTone
-    ) {
-      clearAftersignReturnToneChoiceFeel(button);
-    }
-  }
+  syncReturnToneSurfacesFor(buttons, committedReason, {
+    applyFeel: applyAftersignReturnToneChoiceFeel,
+    clearFeel: clearAftersignReturnToneChoiceFeel,
+  });
 }
 
 // Beat → AftersignSceneId lookup: `main.js`'s beat vocabulary
@@ -2165,7 +2053,7 @@ const publishPacketIntentEvaluation = () => {
 
 const packetOfferController = createPacketOfferController({
   playPressFeedback: playPacketPressFeedback,
-  resetTargetLoss: () => { lastHadTargetMs = null; targetLossFirstFramePending = false; if (targetLossPrompt) targetLossPrompt.style.opacity = "0"; },
+  resetTargetLoss: targetLossFeedback.reset,
   resetGestureLog: resetPacketGestureLog, recordGestureSample: recordPacketGestureSample,
   pressIntent: (input) => packetIntent.press(input),
   setLastOutcome: packetOrchestrator.setLastOutcomeForFailure,
@@ -2424,114 +2312,18 @@ const choiceOrchestrator = createChoiceOrchestrator({
 });
 const choose = (...a) => choiceOrchestrator.choose(...a);
 
-const advance = async () => {
-  // An untouched first packet has no delivery-outcome memory, but the visible
-  // Return to Io control must still reach the no-choice recognition beat.
-  if (state.packet.delivered) {
-    markStateDirty();
-    // #1113: the RETURN recognition beat carries the full feel envelope
-    // (glow/DOM feedback/impact burst) — a returning session must FEEL
-    // the recognition, not just read the line. deliverPacket() stamps
-    // this clock for the live delivery beat; the reload→return path
-    // reached the beat with the clock still null, so every envelope
-    // consumer (recognitionEnvelopeAt, syncRecognitionDomFeedback,
-    // impact-burst particles) computed as inactive and the e2e waits
-    // stalled. Same lifecycle as deliverPacket: stamp, reset burst
-    // bookkeeping, null the clock when the beat's window closes.
-    // #1128: arm the recognition clock in the tick loop (not here),
-    // so cold-CI rAF starvation cannot skip the burst window. See the
-    // pendingRecognitionArm declaration for the full rationale.
-    pendingRecognitionArm = true;
-    recognitionCueOwed = true;
-    recognitionClockOwner = "return";
-    state.interaction.recognitionBeatReport = null;
-    lastImpactBurstChirpAt = null;
-    recognitionBeatOrchestrator.impactBurstParticles = [];
-    setTimeout(() => {
-      publishRecognitionBeatReport(MEMORY_RECOGNITION_FEEDBACK.durationMs);
-      recognitionBeatOrchestrator.memoryRecognitionBeatStartedAt = null;
-      pendingRecognitionArm = false;
-      lastImpactBurstChirpAt = null;
-      recognitionBeatOrchestrator.impactBurstParticles = [];
-      markStateDirty();
-    }, MEMORY_RECOGNITION_FEEDBACK.durationMs);
-    // #1949: stamp the settle-gate clock on the reload→return path too,
-    // exactly as deliverPacket()'s timeout does. Without this stamp a
-    // restored/stale `recognitionEnteredAt` (a performance.now() value
-    // from a previous page's time origin) — or none at all — decides
-    // the `choose-return-tone` gate instead of this beat's real entry.
-    // Overwriting it here, synchronously before setBeat, guarantees the
-    // gate always measures from THIS transition.
-    if (!state.interaction || typeof state.interaction !== "object") {
-      state.interaction = {};
-    }
-    state.interaction.recognitionEnteredAt = performance.now();
-    setBeat("io-return-recognition");
-    // #2336 follow-up: persist the recognition beat on the reload→return
-    // path too. Without this save the authoritative record keeps the
-    // pre-transition `packet-delivered` beat, and a later page.reload()
-    // restores it and paints the returning-session line over it.
-    // Fire-and-forget, matching deliverPacket's save; a failed write must
-    // not break the in-memory transition.
-    void forceSave().catch(() => null);
-  }
-};
+// Return to Io: the recognition-clock body lives in packet-orchestrator.js (#3687).
+const advance = () => packetRuntimeOrchestrator.returnToIo();
 
 const waitForStoryIdle = async () => {
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   publishState();
 };
 
-const setSaveFailureNotice = (failed, { authoritative = false } = {}) => {
-  if (!line?.parentNode) return;
-  const noticeId = authoritative ? "saveFailureNotice" : "localSaveFailureNotice";
-  let notice = document.getElementById(noticeId);
-  if (!failed) {
-    notice?.remove();
-    return;
-  }
-  if (!notice) {
-    notice = document.createElement("p");
-    notice.id = noticeId;
-    notice.setAttribute("role", "status");
-    notice.setAttribute("aria-live", "polite");
-    notice.style.pointerEvents = "none";
-    line.insertAdjacentElement("afterend", notice);
-  }
-  setTextContentIfChanged(
-    notice,
-    authoritative
-      ? "Save failed. Your progress will retry on the next save."
-      : "Save failed locally. Your progress will retry on the next save.",
-  );
-};
+const setSaveFailureNotice = (failed, options) =>
+  setSaveFailureNoticeSurface(line, setTextContentIfChanged, failed, options);
 
-const setLoadFailureNotice = (failed) => {
-  if (!line?.parentNode) return;
-  const noticeId = "loadFailureNotice";
-  let notice = document.getElementById(noticeId);
-  if (!failed) {
-    notice?.remove();
-    return;
-  }
-  if (!notice) {
-    notice = document.createElement("div");
-    notice.id = noticeId;
-    notice.setAttribute("role", "alert");
-    notice.setAttribute("aria-live", "assertive");
-    const message = document.createElement("p");
-    message.textContent = "Unable to load saved progress. The displayed session may be incomplete.";
-    const retry = document.createElement("button");
-    retry.type = "button";
-    retry.id = "retryLoadSave";
-    retry.textContent = "Retry loading save";
-    retry.addEventListener("click", () => {
-      void reloadFromSave();
-    });
-    notice.append(message, retry);
-    line.insertAdjacentElement("afterend", notice);
-  }
-};
+const setLoadFailureNotice = (failed) => setLoadFailureNoticeSurface(line, reloadFromSave, failed);
 
 // #3568: deps for the moved persistence handlers, read at call time so
 // bindings declared later in this file raise no TDZ error.
@@ -2763,6 +2555,7 @@ Object.defineProperties(packetRuntimeBindings, {
   playKioskConfirm: { get: () => playKioskConfirm },
   markStateDirty: { get: () => markStateDirty },
   setBeat: { get: () => setBeat },
+  forceSave: { get: () => forceSave },
   deliveryRecognitionTimeout: { get: () => deliveryRecognitionTimeout, set: (value) => { deliveryRecognitionTimeout = value; } },
   memoryRefsFromMemory: { get: () => memoryRefsFromMemory },
   finishMemoryBeatCameraProbe: { get: () => finishMemoryBeatCameraProbe },
