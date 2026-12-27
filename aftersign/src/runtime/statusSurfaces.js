@@ -36,6 +36,8 @@ export const stampRouteMemoryConfirmation = ({ confirmationLabel, confirmationDe
 // Target-loss feel (#1723): the reticle snaps neutral on the release edge and
 // the prompt fades over the 100ms envelope. The clock is the monotonic
 // runtime clock, stamped at the release edge (see packet-release.js).
+const reticleTransform = (offsetX, offsetY, scale) => `translate3d(${offsetX}px, ${offsetY}px, 0) scale(${scale})`;
+
 export const createTargetLossFeedback = ({ aimReticle, targetLossPrompt, targetLossFeedbackAt, targetLossElapsedMs }) => {
   let lastHadTargetMs = null;
   let firstFramePending = false;
@@ -43,7 +45,7 @@ export const createTargetLossFeedback = ({ aimReticle, targetLossPrompt, targetL
     if (hasTarget) {
       lastHadTargetMs = nowMs;
       if (aimReticle) {
-        aimReticle.style.transform = "translate3d(0, 0, 0) scale(1)";
+        aimReticle.style.transform = reticleTransform(0, 0, 1);
         aimReticle.dataset.targetLossActive = "false";
       }
       if (targetLossPrompt) targetLossPrompt.style.opacity = "0";
@@ -53,7 +55,7 @@ export const createTargetLossFeedback = ({ aimReticle, targetLossPrompt, targetL
     const feedback = targetLossFeedbackAt(targetLossElapsedMs(lastHadTargetMs, nowMs, firstFramePending));
     firstFramePending = false;
     if (aimReticle) {
-      aimReticle.style.transform = `translate3d(${feedback.reticleOffsetX}px, ${feedback.reticleOffsetY}px, 0) scale(${feedback.reticleScale})`;
+      aimReticle.style.transform = reticleTransform(feedback.reticleOffsetX, feedback.reticleOffsetY, feedback.reticleScale);
       aimReticle.dataset.targetLossActive = String(feedback.active);
     }
     if (targetLossPrompt) targetLossPrompt.style.opacity = String(feedback.promptOpacity);
