@@ -48,6 +48,7 @@ export const renderEpisodeTwoActOneOrchestration = (
     onFirstDoorStep,
     onEnterActThree,
     onDeliverLetter,
+    onActThreeChildChoice,
     onRendered,
   } = {},
 ) => {
@@ -60,6 +61,7 @@ export const renderEpisodeTwoActOneOrchestration = (
       onFirstDoorStep,
       onEnterActThree,
       onDeliverLetter,
+      onActThreeChildChoice,
     );
     if (nextBeat) onRendered?.();
     return nextBeat;

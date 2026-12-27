@@ -57,6 +57,18 @@ test.describe("First-door letter delivery (#3670)", () => {
     }
   });
 
+  test("opens a visible Act III heading when the letter is carried into Act III (#3696)", async ({ page }) => {
+    test.setTimeout(TEST_TIMEOUT * 2);
+    for (const branch of ["read-name", "pocket-unread"] as const) {
+      await reachLetterChoice(page, branch);
+      await expect(page.getByText("Episode 2 — Beyond the first door")).toBeVisible({ timeout: WAIT });
+      await expect(page.locator('[data-act-three-title="true"]')).toHaveCount(0);
+      await tapVisible(page, page.getByRole("button", { name: "Carry the letter into Act III" }));
+      await expect(page.locator('[data-act-three-title="true"]')).toHaveText(/Act III/, { timeout: WAIT });
+      await expect(page.getByText("Episode 2 — Beyond the first door")).toHaveCount(0);
+    }
+  });
+
   test("renders the branch recipient, control label, and scene ID for read-name and pocket-unread", async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT * 2);
     await reachLetterChoice(page, "read-name");
@@ -84,7 +96,10 @@ test.describe("First-door letter delivery (#3670)", () => {
       await expect.poll(() => storyOf(page)).toMatchObject({ episodeTwoActThreeEntered: true, episodeTwoLetterDeliveredSceneId: null });
       await tapVisible(page, page.getByRole("button", { name: control }));
       await expect(page.locator(`[data-act-three-reaction="${step}"]`)).toHaveText(reaction, { timeout: WAIT });
-      await expect(page.locator('[data-episode-two-completion-title="true"]')).toHaveText("Episode 2 complete");
+      // #3705 — the end card now follows the Act III Follow/Decline answer.
+      await expect(page.locator('[data-episode-two-completion-title="true"]')).toHaveCount(0);
+      await tapVisible(page, page.getByRole("button", { name: "Follow the Child" }));
+      await expect(page.locator('[data-episode-two-completion-title="true"]')).toHaveText("Episode 2 complete", { timeout: WAIT });
       await expect(page.locator('[data-act-three-continuation="content-complete"]'))
         .toHaveText("This is the end of Episode 2 for now. No further story is available yet; your progress is saved and a future episode will continue from here.");
       await expect.poll(() => storyOf(page))

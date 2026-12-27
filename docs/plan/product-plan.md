@@ -4,7 +4,36 @@
 
 A phone player takes a delivery job, makes a consequential choice, and returns to a world that remembers mechanically: what the player can do next changes, not merely what Io says. Ship the smallest complete replayable loop at https://game.oodim.com/aftersign before adding characters or polish. Memory is progression; merged components are not acceptance.
 
-## Planning checkpoint — 2026-12-24 (supersedes everything below; sections below are history)
+## Planning checkpoint — 2026-12-26 (supersedes everything below; sections below are history)
+
+### M8 — ACTIVE. Deadline: 2027-02-04 · 40 days remaining · epic #3646
+
+The outcome, metric, acceptance and closeout question are unchanged (see the 2026-12-24 checkpoint below and #3646).
+
+Where it stands (board re-read 2026-12-26):
+- **#3647** (Continue to Act II feedback, episode-named headers) is no longer on the open board. Its closure evidence was not re-read this chunk.
+- **#3648** (corridor continues into Act III, letter goes to a recipient picked by the first-door choice) is OPEN, and its build child **#3670** is OPEN. Partly wired on main: `aftersign/e2e/first-door-letter-delivery.playtest.spec.ts` taps "Carry the letter into Act III" after each letter choice, and `aftersign/orchestrators/dialogue/line-orchestrator.js` stores `episodeTwoActThreeEntered` and `episodeTwoLetterDeliveredSceneId`.
+- **#3649** (follow or decline the Child, end card recalls it) is **CLOSED, but not built.** A grep of `aftersign/` for follow-the-child state or controls finds nothing at `4bd1814`. Per the last comment on #3649, its served evidence was the Act II `unaddressed-child-answer` suite, which never reaches Act III. **M8 acceptance criterion 4 (follow/decline stored) and criterion 6 (end card states the follow answer) have no open owner.**
+- **No M8 PLAYTEST/INTEGRATION story exists.** No open issue owns the served 390×844 taps-only spec that goes from boot to the Episode 2 end card through both first-door branches (#3646 criterion 7).
+- **New parked finding:** #3696 (label mismatch at "Carry the letter into Act III", `agent-needs-human`). It is on the M8 path. Do not act on it; the next closeout decides whether it still reproduces.
+
+### Story map (M8-E1, ordered by time remaining)
+
+| Order | # | Story | Kind | Status |
+|---|---|---|---|---|
+| 0 Gate | #3706 | PLAYTEST: taps-only 390×844 boot → first door (pocket-unread and read-name) → Act III recipient → Child follow/decline → Episode 2 end card, asserting each visible dialogue change, with fresh-context restore | playtest gate | OPEN, filed 2026-12-26; blocked by #3670 (and needs #3705 to reach the end card). |
+| 1 | #3647 | Continue to Act II feedback within 300 ms; headers name their episode | story | off the open board |
+| 2 **NOW** | #3648 → #3670 | Act III recipient decided by the first-door choice | story / build | OPEN. Merge rough by **2027-01-08**. |
+| 3 | #3705 | A player can follow or decline the Child's call in Act III; the answer is stored and the Episode 2 end card states door choice, follow answer and delivery outcome | story / build | OPEN, re-filed 2026-12-26 from #3649 (closed unbuilt); blocked by #3670. Merge by **2027-01-18**. |
+
+Note: the headers on #3705 and #3706 say "Epic: M8-E2". They mean this story map, which is M8-E1 (epic #3646). This is a labelling slip, not a second epic.
+| 4 | — | Blind closeout with the #3646 question | operator | Gate green by **2027-01-22**; first closeout by **2027-01-24**; second by **2027-01-31**. |
+
+Time-first sequencing (40 days): #3670 by 01-08; follow/decline plus end card by 01-18; gate green on deployed by 01-22; closeouts 01-24 and 01-31; 02-01 → 02-04 for false-memory P1s only. Cut list, in order: (1) the Child's decline branch shrinks to one line, still stored; (2) the recipient's reaction becomes plain text; (3) the friction items in #3646 that are not false memories. Never cut below two distinct Act III recipients plus a stored follow answer, and never move the date.
+
+Drift (serves no M8-E1 outcome; the operator decides): #3687, #3677 and #3220 (main.js / routeChoicePressing decomposition; hold until closeout so they don't churn the Act III path), #3681 (review-gate bug: operator lane), #3651 (harness convergence outcome: tooling), #3590 (parked; Io next-job acknowledgement is Episode 1 copy, not M8), #2080 (audit tracking).
+
+## Planning checkpoint — 2026-12-24 (history)
 
 ### M7 — CLOSED 2026-12-24 (epic #3030)
 

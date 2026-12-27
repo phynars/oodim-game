@@ -57,6 +57,38 @@ test('changes-requested alone fails; COMMENTED is not an approval', () => {
   }
 });
 
+test('an approval does not override another reviewer’s outstanding changes request', () => {
+  const r = evaluateGate({
+    changedFiles: ['.github/workflows/ci.yml'],
+    reviews: [
+      review('approver', 'APPROVED', '2026-10-30T01:00:00Z'),
+      review('blocker', 'CHANGES_REQUESTED', '2026-10-30T02:00:00Z'),
+    ],
+    author: AUTHOR,
+  });
+  assert.equal(r.pass, false, 'a separate reviewer still has an outstanding changes request');
+  assert.deepEqual(r.approvers, ['approver']);
+  assert.deepEqual(r.changesRequestedBy, ['blocker']);
+  const s = statusFor(r);
+  assert.equal(s.state, 'pending');
+  assert.match(s.description, /changes requested by blocker/);
+  assert.ok(s.description.length <= 140);
+});
+
+test('a dismissed changes request no longer blocks an approval', () => {
+  const r = evaluateGate({
+    changedFiles: ['.github/workflows/ci.yml'],
+    reviews: [
+      review('approver', 'APPROVED', '2026-10-30T01:00:00Z'),
+      review('blocker', 'CHANGES_REQUESTED', '2026-10-30T02:00:00Z'),
+      review('blocker', 'DISMISSED', '2026-10-30T03:00:00Z'),
+    ],
+    author: AUTHOR,
+  });
+  assert.equal(r.pass, true);
+  assert.deepEqual(r.changesRequestedBy, []);
+});
+
 test("a reviewer's latest decisive review wins, regardless of array order", () => {
   const approvedThenBlocked = [
     review('phynars-oodim', 'CHANGES_REQUESTED', '2026-10-30T02:00:00Z'),
@@ -195,6 +227,19 @@ test('review mode: posts status, then 1 without approval and 0 with one', async 
       ['abc123', STATUS_CONTEXT, 'success'],
     ],
   );
+});
+
+test('review mode: approval plus another reviewer’s changes request exits 1 with pending status', async () => {
+  const gh = fakeGitHub({
+    files: ['.github/workflows/ci.yml'],
+    reviews: [
+      review('approver', 'APPROVED', '2026-10-30T01:00:00Z'),
+      review('blocker', 'CHANGES_REQUESTED', '2026-10-30T02:00:00Z'),
+    ],
+  });
+  const code = await run({ env: { ...ENV, REVIEW_GATE_MODE: 'review' }, fetchImpl: gh.fetchImpl, ...quiet });
+  assert.equal(code, 1);
+  assert.deepEqual(gh.statuses.map((s) => s.state), ['pending']);
 });
 
 test('author comes from the PR API: a wrong PR_AUTHOR env cannot unlock self-approval', async () => {
