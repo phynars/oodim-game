@@ -204,28 +204,6 @@ test.describe("AFTERSIGN aftersign-job-take feel (phone tap)", () => {
     // marker to tolerate the setTimeout-driven auto-advance the
     // click callback schedules.
     await expect(offer).toBeEnabled({ timeout: WAIT_MS });
-    // Start frame capture before the finger commits the transition. Starting
-    // after the acknowledgement becomes visible misses the reported transient.
-    await page.evaluate(() => {
-      const samples: Array<{ top: number; bottom: number }> = [];
-      const startedAt = performance.now();
-      const sample = () => {
-        const acknowledgement = document.querySelector("#jobTakeAckLine");
-        if (acknowledgement) {
-          const { top, bottom } = acknowledgement.getBoundingClientRect();
-          samples.push({ top, bottom });
-        }
-        if (performance.now() - startedAt < 1_500) {
-          requestAnimationFrame(sample);
-        }
-      };
-      (
-        window as Window & {
-          __jobTakeAckBounds?: Array<{ top: number; bottom: number }>;
-        }
-      ).__jobTakeAckBounds = samples;
-      requestAnimationFrame(sample);
-    });
     await offer.tap();
 
     await expect
@@ -258,11 +236,52 @@ test.describe("AFTERSIGN aftersign-job-take feel (phone tap)", () => {
       "The lit stair, then. Keep the seal closed. Return with it whole; I will know you chose care.",
     );
 
-    // Regression #3711: when the accepted acknowledgement replaces the offer,
-    // the panel used to grow upward and briefly put its first row above the
-    // phone viewport. Sampling every rendered frame catches that transient;
-    // a settled-only visibility assertion would still pass with the bug.
-    await page.waitForTimeout(1_500);
+    // Regression #3711: the reported path then taps "Take the safe job" in
+    // Io's loop tray. Its return line grew the bottom-aligned card upward
+    // and, for ~200ms, put the receipt's first row 19px above a 390x844
+    // screen before the page re-scrolled. A settled-only check passes with
+    // that bug, so sample the receipt on every frame across the tap.
+    const safeJob = page
+      .locator("#ioLoopAffordance")
+      .getByRole("button", { name: "Take the safe job" });
+    await expect(safeJob).toBeVisible({ timeout: WAIT_MS });
+    await page.evaluate(() => {
+      const samples: Array<{ top: number; bottom: number }> = [];
+      const startedAt = performance.now();
+      const holder = window as Window & {
+        __jobTakeAckBounds?: Array<{ top: number; bottom: number }>;
+        __jobTakeAckSampled?: boolean;
+      };
+      holder.__jobTakeAckBounds = samples;
+      holder.__jobTakeAckSampled = false;
+      const sample = () => {
+        const line = document.querySelector("#jobTakeAckLine");
+        if (line) {
+          const { top, bottom } = line.getBoundingClientRect();
+          samples.push({ top, bottom });
+        }
+        if (performance.now() - startedAt < 1_500) {
+          requestAnimationFrame(sample);
+        } else {
+          holder.__jobTakeAckSampled = true;
+        }
+      };
+      requestAnimationFrame(sample);
+    });
+    await safeJob.tap();
+    await expect(
+      page.locator("#ioLoopAffordance").getByText(
+        "Bring it back sealed. We can talk when you're through.",
+        { exact: true },
+      ),
+    ).toBeVisible({ timeout: WAIT_MS });
+    await page.waitForFunction(
+      () =>
+        (window as Window & { __jobTakeAckSampled?: boolean })
+          .__jobTakeAckSampled === true,
+      undefined,
+      { timeout: WAIT_MS },
+    );
     const acknowledgementBoundsByFrame = await page.evaluate(
       () =>
         (
