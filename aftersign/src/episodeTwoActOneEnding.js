@@ -141,7 +141,14 @@ export const renderEpisodeTwoNextBeat = (
   );
   if (step !== "door") {
     const title = doc.createElement("strong");
-    title.textContent = "Episode 2 — Beyond the first door";
+    // #3696 — tapping "Carry the letter into Act III" must visibly open
+    // Act III, not leave the "Beyond the first door" heading in place.
+    if (actThreeEntered && step !== "through") {
+      title.setAttribute("data-act-three-title", "true");
+      title.textContent = "Episode 2, Act III — The letter's recipient";
+    } else {
+      title.textContent = "Episode 2 — Beyond the first door";
+    }
     const beyond = doc.createElement("p");
     beyond.setAttribute("data-episode-two-beyond-door", "true");
     beyond.textContent = BEYOND_FIRST_DOOR_COPY[answer] ?? BEYOND_FIRST_DOOR_COPY.refuse;
