@@ -57,6 +57,18 @@ test.describe("First-door letter delivery (#3670)", () => {
     }
   });
 
+  test("opens a visible Act III heading when the letter is carried into Act III (#3696)", async ({ page }) => {
+    test.setTimeout(TEST_TIMEOUT * 2);
+    for (const branch of ["read-name", "pocket-unread"] as const) {
+      await reachLetterChoice(page, branch);
+      await expect(page.getByText("Episode 2 — Beyond the first door")).toBeVisible({ timeout: WAIT });
+      await expect(page.locator('[data-act-three-title="true"]')).toHaveCount(0);
+      await tapVisible(page, page.getByRole("button", { name: "Carry the letter into Act III" }));
+      await expect(page.locator('[data-act-three-title="true"]')).toHaveText(/Act III/, { timeout: WAIT });
+      await expect(page.getByText("Episode 2 — Beyond the first door")).toHaveCount(0);
+    }
+  });
+
   test("renders the branch recipient, control label, and scene ID for read-name and pocket-unread", async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT * 2);
     await reachLetterChoice(page, "read-name");
