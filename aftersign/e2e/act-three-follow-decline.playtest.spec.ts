@@ -67,19 +67,25 @@ test.describe("Act III follow/decline (#3705)", () => {
     }
   });
 
-  test("restores the Decline answer and the end card in a fresh context", async ({ page, browser }) => {
-    test.setTimeout(TEST_TIMEOUT * 2);
-    const pendingSaves = trackPendingSaves(page);
-    const url = await reachDelivered(page, "read-name");
-    await tapVisible(page, page.getByRole("button", { name: "Decline and stay" }));
-    await expect(page.locator('[data-act-three-child-response="decline"]')).toHaveText(DECLINE_LINE, { timeout: WAIT });
-    await closeAfterSavesSettle(page, pendingSaves);
+  for (const { branch, label, id, line } of [
+    { branch: "read-name", label: "Decline and stay", id: "decline", line: DECLINE_LINE },
+    { branch: "pocket-unread", label: "Follow the Child", id: "follow", line: FOLLOW_LINE },
+  ] as const) {
+    test(`restores the ${label} answer and the end card in a fresh context`, async ({ page, browser }) => {
+      test.setTimeout(TEST_TIMEOUT * 2);
+      const pendingSaves = trackPendingSaves(page);
+      const url = await reachDelivered(page, branch);
+      await tapVisible(page, page.getByRole("button", { name: label }));
+      await expect(page.locator(`[data-act-three-child-response="${id}"]`)).toHaveText(line, { timeout: WAIT });
+      await closeAfterSavesSettle(page, pendingSaves);
 
-    const restored = await freshPhonePage(browser);
-    await restored.page.goto(url, { waitUntil: "load" });
-    await expect(restored.page.locator('[data-act-three-child-response="decline"]')).toHaveText(DECLINE_LINE, { timeout: WAIT });
-    await expect(restored.page.locator('[data-episode-two-completion-title="true"]')).toHaveText("Episode 2 complete");
-    await expect(restored.page.getByRole("button", { name: "Follow the Child" })).toHaveCount(0);
-    await restored.context.close();
-  });
+      const restored = await freshPhonePage(browser);
+      await restored.page.goto(url, { waitUntil: "load" });
+      await expect(restored.page.locator(`[data-act-three-child-response="${id}"]`)).toHaveText(line, { timeout: WAIT });
+      await expect(restored.page.locator('[data-episode-two-completion-title="true"]')).toHaveText("Episode 2 complete");
+      await expect(restored.page.getByRole("button", { name: "Follow the Child" })).toHaveCount(0);
+      await expect(restored.page.getByRole("button", { name: "Decline and stay" })).toHaveCount(0);
+      await restored.context.close();
+    });
+  }
 });
