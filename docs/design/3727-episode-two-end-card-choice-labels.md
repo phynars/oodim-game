@@ -48,6 +48,15 @@ The following are build-stage test plans. The named test file does not exist in 
 
 The build-stage tests must drive the served 390×844 page by pointer tap on visible choice controls, then use `window.__game` only to assert state where needed; the player-visible end-card text must be asserted from the DOM.
 
+## Consuming build issue and open questions
+
+The `#3727 build` issue consumes this design. Sprint planning files it after stage #3732 closes, and story #3727 tracks it until then. The build stage owns resolving the research's open questions, and must resolve them before writing the AC tests:
+
+| Open question | Owner | Resolution required |
+|---|---|---|
+| Which save fields hold the first-door, follow-or-decline and delivery display labels (existing fields or new ones) | `#3727 build` | Name the fields in the build PR and cover them with the AC-3 fresh-session test. |
+| Exact visible button text for each choice, including the confident Act II answer | `#3727 build` | Read it from the rendered controls on the served page and assert it verbatim in AC-1 and AC-2. Do not copy it from internal identifiers. |
+
 ## Risks
 
 - Exact label storage must not overwrite the first-door, follow-or-decline, or delivery label when later beats reuse internal choice identifiers.

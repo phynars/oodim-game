@@ -32,7 +32,7 @@ When Episode 2 completes, the ending card presents the stored display labels for
 - C1: pass — the specified work concerns the active AFTERSIGN flagship.
 - C2: pass — the later test design requires pointer taps on visible choice controls and reserves `window.__game` for assertions.
 - C3: pass — the design maps every AC to a named future test; no test has been written or run in this documentation stage.
-- C4: pass — this docs-only stage specifies a later served-page outcome and does not claim it is implemented or served.
+- C4: pass — this docs-only stage specifies a later served-page outcome and does not claim it is implemented or served. Consuming build issue: the `#3727 build` issue, which sprint planning files after this stage closes; no such issue exists as of this change. Until it is filed, story #3727 tracks the build.
 - C5: pass — all end-card wording is constrained to labels the player actually tapped.
 - C6: pass — this spec uses EARS ACs, links its research, and is listed in the document index.
 - C7: pass — the later behaviour is verifiable by served-page tests and a fresh-session save restore.
