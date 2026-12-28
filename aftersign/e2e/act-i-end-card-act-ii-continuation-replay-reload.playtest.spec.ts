@@ -7,6 +7,28 @@ import { expectVisibleInViewport, tapVisible, tap, WAIT, TEST_TIMEOUT, CONTINUE_
 test.describe("Act I end-card Act II continuation (#3054)", () => {
   test.use(PHONE);
 
+  test("labels the Episode 2 replay as returning to the Act II question", async ({ page }) => {
+    test.setTimeout(TEST_TIMEOUT * 2);
+    const id = Date.now();
+    const url = `/aftersign/?slot=act-two-replay-label-${id}&player=e2e-${id}`;
+    await playRoute(page, url, actOneEnd("blunt", "archive-decoy", "keep-official-record", "take"), { inViewport: true });
+    await tap(page, CONTINUE_TO_ACT_TWO);
+    const opening = page.locator('[data-act-two-opening-id="episode-two-act-two-take-opening"]');
+    await tapVisible(page, opening.getByRole("button", { name: /I know where to begin/ }));
+    await tapVisible(page, opening.getByRole("button", { name: "Enter the first door" }));
+    await tapVisible(page, page.getByRole("button", { name: "Step through the first door" }));
+    await tapVisible(page, page.getByRole("button", { name: "Read the name on the letter" }));
+    await tapVisible(page, page.getByRole("button", { name: "Carry the letter into Act III" }));
+    await tapVisible(page, page.getByRole("button", { name: "Hand the clerk the letter you read" }));
+    await tapVisible(page, page.getByRole("button", { name: "Follow the Child" }));
+    await expect(page.locator('[data-episode-two-completion-title="true"]')).toHaveText("Episode 2 complete", { timeout: WAIT });
+
+    const replay = page.locator('[data-episode-two-next-beat="true"]')
+      .getByRole("button", { name: "Replay Act II question (rewinds)" });
+    await tapVisible(page, replay);
+    await expect(opening).toContainText("Unaddressed Child: Where do you begin?", { timeout: WAIT });
+  });
+
   test("replays Act II once after an overlay tap and closing Release notes at 390x844 (#3586)", async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT);
     const id = Date.now();
@@ -17,7 +39,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
     await tapVisible(page, opening.getByRole("button", { name: /I know where to begin/ }));
     await tapVisible(page, opening.getByRole("button", { name: "Enter the first door" }));
 
-    const replay = page.locator('[data-episode-two-next-beat="true"]').getByRole("button", { name: "Replay the Child's question (rewinds)" });
+    const replay = page.locator('[data-episode-two-next-beat="true"]').getByRole("button", { name: "Replay Act II question (rewinds)" });
     await replay.scrollIntoViewIfNeeded();
     const replayBox = await replay.boundingBox();
     expect(replayBox, "Replay the Child's question needs an on-screen tap target").not.toBeNull();

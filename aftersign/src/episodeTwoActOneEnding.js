@@ -149,7 +149,7 @@ export const renderEpisodeTwoNextBeat = (
     return button;
   };
   const replay = makeButton(
-    "Replay the Child's question (rewinds)",
+    "Replay Act II question (rewinds)",
     { "data-act-two-continuation": "replay-act-two" },
     () => onReplayActTwo?.(),
   );
