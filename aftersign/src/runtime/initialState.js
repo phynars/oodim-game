@@ -1,4 +1,5 @@
-// AFTERSIGN initial runtime state. Kept separate from composition wiring so boot state is reusable.
+// AFTERSIGN initial runtime state, kept apart from main.js composition wiring
+// so boot state is reusable. Deps arrive as one named object (#3687).
 
 export function createInitialState(stored, {
   bootstrapPlayerId,
