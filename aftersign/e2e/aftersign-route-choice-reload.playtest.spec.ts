@@ -243,6 +243,23 @@ test.describe("AFTERSIGN route-choice reload playtest", () => {
         "a real reload should retain the restored packet-choice beat",
       ).toBe("packet-choice");
 
+      // #3687: the cold-boot state literal now comes from
+      // `createInitialState(stored, ...)` in
+      // aftersign/src/runtime/initialState.js. After the real reload, the
+      // hydrated packet must still be the seeded save's, not fresh-slot
+      // defaults, so the extraction keeps the restore path. Checked on
+      // screen: an undelivered, sealed packet leaves the packet control
+      // visible after the reload, and the bottom dialogue line is painted
+      // (not the empty fresh-slot boot).
+      await expect(
+        page.locator("#packetButton"),
+        "reloaded undelivered packet should still show its visible packet control",
+      ).toBeVisible({ timeout: WAIT_MS });
+      await expect(
+        page.locator("#line"),
+        "reloaded packet-choice should paint a visible dialogue line",
+      ).not.toHaveText("", { timeout: WAIT_MS });
+
       // Accessibility contract: each dynamic choice surface is a named group,
       // so its prompt remains associated with its buttons. At packet-choice,
       // the route and route-risk groups are exposed; the job and vigil groups
