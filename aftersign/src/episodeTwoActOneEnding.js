@@ -209,7 +209,16 @@ export const renderEpisodeTwoNextBeat = (
             const childLine = doc.createElement("p");
             childLine.setAttribute("data-act-three-child-response", childChoice);
             childLine.textContent = ACT_THREE_CHILD_CHOICE_COPY[childChoice];
-            scene.append(reaction, childLine, completionTitle, completion);
+            const endCard = doc.createElement("p");
+            endCard.setAttribute("data-episode-two-end-card", "true");
+            const firstDoorLabel = FIRST_DOOR_LETTER_CHOICES.find((choice) => choice.id === step)?.label;
+            const childChoiceLabel = ACT_THREE_CHILD_CHOICES.find((choice) => choice.id === childChoice)?.label;
+            endCard.textContent = [
+              firstDoorLabel ? `First door: ${firstDoorLabel}.` : null,
+              `Delivery: ${delivery.controlLabel}.`,
+              childChoiceLabel ? `Follow or decline: ${childChoiceLabel}.` : null,
+            ].filter(Boolean).join(" ");
+            scene.append(reaction, childLine, completionTitle, completion, endCard);
           } else {
             const ask = doc.createElement("p");
             ask.setAttribute("data-act-three-child-ask", "true");
@@ -337,7 +346,9 @@ export const renderEpisodeTwoActTwoOpening = (
     endCard.setAttribute("data-act-two-end-card", "true");
     endCard.textContent = [
       `Act II complete. Shortcut answer: ${opening.answer}.`,
-      `Unaddressed Child: Where do you begin? Your answer: ${UNADDRESSED_CHILD_ANSWER_COPY[childAnswer]}`,
+      `Unaddressed Child: Where do you begin? Your answer: ${childAnswer === "i-know-where-to-begin"
+        ? opening.answer === "take" ? "I know where to begin by the quiet door." : "I know where to begin the long way."
+        : UNADDRESSED_CHILD_ANSWER_COPY[childAnswer]}`, 
       opening.unaddressedChildCallAnswer
         ? `Unaddressed Child call: ${UNADDRESSED_CHILD_CALL_COPY[opening.unaddressedChildCallAnswer]}.`
         : null,
