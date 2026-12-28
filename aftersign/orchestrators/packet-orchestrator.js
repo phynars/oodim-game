@@ -206,8 +206,12 @@ export const createPacketRuntimeOrchestrator = (deps) => {
     // Board-offer deliveries own their route outcome. Preserve an earlier
     // explicit listen only when no new choice exists; never carry a skipped
     // route into a later job that has no route control of its own.
-    const carriesPriorRouteAttention = deps.state.delivery.id === "blue-packet"
-      || priorRouteAttention === deps.SECOND_ACTION.DONE;
+    // A red-tag delivery is a new job (#3421): its route credit comes only
+    // from a choice made on that job, never from the blue packet's memory.
+    const carriesPriorRouteAttention = deps.state.delivery.id !== "red-tag" && (
+      deps.state.delivery.id === "blue-packet"
+      || priorRouteAttention === deps.SECOND_ACTION.DONE
+    );
     const thisDeliveryRouteAttention = deps.state.player.secondAction
       ?? (carriesPriorRouteAttention ? priorRouteAttention : null);
     const thisDeliverySealedAcknowledged = deps.state.packet.sealed === true
