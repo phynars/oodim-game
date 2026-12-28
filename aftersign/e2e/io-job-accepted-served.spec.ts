@@ -124,7 +124,8 @@ async function sealPacket(page: Page): Promise<void> {
   await waitForBeat(page, "packet-choice");
 }
 
-// Hold and pull the rendered control through browser-routed pointer input.
+// Hold and pull the rendered control through browser-routed pointer input
+// (page.mouse), so PacketIntentController commits OPENED via the real intent path.
 async function openPacketByGesture(page: Page): Promise<void> {
   const packet = page.locator("#packetButton");
   await expect(packet).toBeVisible({ timeout: WAIT_MS });
