@@ -62,6 +62,10 @@ test.describe("Act III follow/decline (#3705)", () => {
       await expect(page.getByText(other)).toHaveCount(0);
       await expect(page.locator('[data-episode-two-completion-title="true"]')).toHaveText("Episode 2 complete");
       await expect(page.locator('[data-episode-two-completion-title="true"]')).toBeInViewport();
+      const startFresh = page.locator(".slice-save-controls #resetButton");
+      const startFreshBox = await startFresh.boundingBox();
+      expect(startFreshBox, "Start fresh must have a visible tap target after Follow the Child").not.toBeNull();
+      expect(startFreshBox!.y + startFreshBox!.height, "Start fresh must fit without scrolling after Follow the Child").toBeLessThanOrEqual(844);
       await expect(page.getByRole("button", { name: "Follow the Child" })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Decline and stay" })).toHaveCount(0);
     }
