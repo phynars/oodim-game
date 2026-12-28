@@ -136,9 +136,9 @@ async function openPacketByGesture(page: Page): Promise<void> {
   const startY = box.y + box.height / 2;
   await page.mouse.move(startX, startY);
   await page.mouse.down();
-  await page.waitForTimeout(450);
+  await page.waitForTimeout(450); // pacing: hold duration is the gesture input itself
   await page.mouse.move(startX + 12, startY);
-  await page.waitForTimeout(450);
+  await page.waitForTimeout(450); // pacing: pull dwell before release is part of the gesture input
   await page.mouse.up();
   await waitForBeat(page, "packet-choice");
 }
