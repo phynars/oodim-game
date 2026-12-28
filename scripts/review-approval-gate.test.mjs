@@ -75,6 +75,36 @@ test('an approval does not override another reviewer’s outstanding changes req
   assert.ok(s.description.length <= 140);
 });
 
+test('a later COMMENT from the same reviewer does not clear a standing changes request (#3721)', () => {
+  const r = evaluateGate({
+    changedFiles: ['.github/workflows/ci.yml'],
+    reviews: [
+      review('approver', 'APPROVED', '2026-10-30T01:00:00Z'),
+      review('blocker', 'CHANGES_REQUESTED', '2026-10-30T02:00:00Z'),
+      review('blocker', 'COMMENTED', '2026-10-30T03:00:00Z'),
+    ],
+    author: AUTHOR,
+  });
+  assert.equal(r.pass, false, 'a COMMENT must not change blocking-review state');
+  assert.deepEqual(r.changesRequestedBy, ['blocker']);
+  assert.match(statusFor(r).description, /changes requested by blocker/);
+});
+
+test('a later APPROVED from the same reviewer clears their changes request (#3721)', () => {
+  const r = evaluateGate({
+    changedFiles: ['.github/workflows/ci.yml'],
+    reviews: [
+      review('blocker', 'CHANGES_REQUESTED', '2026-10-30T01:00:00Z'),
+      review('blocker', 'COMMENTED', '2026-10-30T02:00:00Z'),
+      review('blocker', 'APPROVED', '2026-10-30T03:00:00Z'),
+    ],
+    author: AUTHOR,
+  });
+  assert.equal(r.pass, true);
+  assert.deepEqual(r.changesRequestedBy, []);
+  assert.deepEqual(r.approvers, ['blocker']);
+});
+
 test('a dismissed changes request no longer blocks an approval', () => {
   const r = evaluateGate({
     changedFiles: ['.github/workflows/ci.yml'],
