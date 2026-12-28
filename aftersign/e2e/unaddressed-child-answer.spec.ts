@@ -62,7 +62,9 @@ test.describe("Unaddressed Child answer (#3055, moved to Act II by #3067)", () =
 
   test("persists each tapped Unaddressed Child answer in the authoritative slot save", async ({ page, browser }) => {
     test.setTimeout(300_000);
-    for (const [id, label] of ANSWERS) {
+    for (const [id] of ANSWERS) {
+      // #3734: the end card quotes the tapped button label verbatim.
+      const label = TAKE_BUTTON_TEXT[id];
       const { slot, player } = ids(id);
       await reachChild(page, slot, player);
       await chooseNikoTakeAndContinue(page);
@@ -110,7 +112,7 @@ test.describe("Unaddressed Child answer (#3055, moved to Act II by #3067)", () =
       try {
         const card = restored.locator('[data-act-two-end-card="true"]');
         await expect(card).toBeVisible({ timeout: WAIT_MS });
-        await expect(card).toContainText("Your answer: I know where to begin.");
+        await expect(card).toContainText("Your answer: I know where to begin by the quiet door.");
       } finally { await context.close(); }
     }).toPass({ timeout: 90_000, intervals: [1_000, 2_000, 5_000] });
   });
@@ -123,7 +125,7 @@ test.describe("Unaddressed Child answer (#3055, moved to Act II by #3067)", () =
     const answer = page.locator(`${ACT_TWO_REFUSE} button[data-unaddressed-child-answer="i-know-where-to-begin"]`);
     await expect(answer).toHaveText("I know where to begin the long way.");
     await tap(page, `${ACT_TWO_REFUSE} button[data-unaddressed-child-answer="i-know-where-to-begin"]`);
-    const expected = ["Shortcut answer: refuse", "Where do you begin?", "Your answer: I know where to begin."];
+    const expected = ["Shortcut answer: refuse", "Where do you begin?", "Your answer: I know where to begin the long way."];
     const card = page.locator('[data-act-two-end-card="true"]');
     await expect(card).toBeVisible({ timeout: WAIT_MS });
     for (const text of expected) await expect(card).toContainText(text);

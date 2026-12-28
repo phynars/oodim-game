@@ -110,7 +110,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await expect(confidentAnswer).toBeVisible({ timeout: WAIT });
       const selectedAnswer = answer === "take" ? confidentAnswer : uncertainAnswer;
       const selectedAnswerCopy = answer === "take"
-        ? "I know where to begin."
+        ? "I know where to begin by the quiet door."
         : "I don't know.";
       await tapVisible(page, selectedAnswer);
       const childResponse = opening.locator('[data-unaddressed-child-response="true"]');
