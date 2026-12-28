@@ -235,6 +235,74 @@ test.describe("AFTERSIGN aftersign-job-take feel (phone tap)", () => {
     await expect(acknowledgement).toHaveText(
       "The lit stair, then. Keep the seal closed. Return with it whole; I will know you chose care.",
     );
+
+    // Regression #3711: the reported path then taps "Take the safe job" in
+    // Io's loop tray. Its return line grew the bottom-aligned card upward
+    // and, for ~200ms, put the receipt's first row 19px above a 390x844
+    // screen before the page re-scrolled. A settled-only check passes with
+    // that bug, so sample the receipt on every frame across the tap.
+    const safeJob = page
+      .locator("#ioLoopAffordance")
+      .getByRole("button", { name: "Take the safe job" });
+    await expect(safeJob).toBeVisible({ timeout: WAIT_MS });
+    await page.evaluate(() => {
+      const samples: Array<{ top: number; bottom: number }> = [];
+      const startedAt = performance.now();
+      const holder = window as Window & {
+        __jobTakeAckBounds?: Array<{ top: number; bottom: number }>;
+        __jobTakeAckSampled?: boolean;
+      };
+      holder.__jobTakeAckBounds = samples;
+      holder.__jobTakeAckSampled = false;
+      const sample = () => {
+        const line = document.querySelector("#jobTakeAckLine");
+        if (line) {
+          const { top, bottom } = line.getBoundingClientRect();
+          samples.push({ top, bottom });
+        }
+        if (performance.now() - startedAt < 1_500) {
+          requestAnimationFrame(sample);
+        } else {
+          holder.__jobTakeAckSampled = true;
+        }
+      };
+      requestAnimationFrame(sample);
+    });
+    await safeJob.tap();
+    await expect(
+      page.locator("#ioLoopAffordance").getByText(
+        "Bring it back sealed. We can talk when you're through.",
+        { exact: true },
+      ),
+    ).toBeVisible({ timeout: WAIT_MS });
+    await page.waitForFunction(
+      () =>
+        (window as Window & { __jobTakeAckSampled?: boolean })
+          .__jobTakeAckSampled === true,
+      undefined,
+      { timeout: WAIT_MS },
+    );
+    const acknowledgementBoundsByFrame = await page.evaluate(
+      () =>
+        (
+          window as Window & {
+            __jobTakeAckBounds?: Array<{ top: number; bottom: number }>;
+          }
+        ).__jobTakeAckBounds ?? [],
+    );
+    expect(
+      acknowledgementBoundsByFrame,
+      "the accepted acknowledgement must be sampled during the offer transition",
+    ).not.toHaveLength(0);
+    expect(
+      Math.min(...acknowledgementBoundsByFrame.map(({ top }) => top)),
+      "the accepted acknowledgement must never be clipped above the phone viewport during the offer transition",
+    ).toBeGreaterThanOrEqual(0);
+    expect(
+      Math.max(...acknowledgementBoundsByFrame.map(({ bottom }) => bottom)),
+      "the accepted acknowledgement must never be clipped below the phone viewport during the offer transition",
+    ).toBeLessThanOrEqual(PHONE_VIEWPORT.height);
+
     await expect(page.locator("#ioJobAcceptedLine")).toHaveCount(0);
 
     // Tapping the visible packet leaves the offer beat, taking the transient
