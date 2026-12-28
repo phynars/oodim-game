@@ -72,6 +72,11 @@ test.describe("Act III follow/decline (#3705)", () => {
       expect(startFreshBox!.y, `Start fresh top must be on screen after ${label}`).toBeGreaterThanOrEqual(0);
       expect(startFreshBox!.y + startFreshBox!.height, `Start fresh must fit without scrolling after ${label}`).toBeLessThanOrEqual(844);
       await expect(page.locator("html")).not.toHaveAttribute("data-more-below", "true");
+      // The whole end card fits the phone: nothing is left to swipe up to
+      // (the player swiped 400px on this screen). 2px absorbs sub-pixel
+      // rounding of the button row.
+      const overflow = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+      expect(overflow, `the Episode 2 end card must not scroll after ${label}`).toBeLessThanOrEqual(2);
       await expect(page.getByRole("button", { name: "Follow the Child" })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Decline and stay" })).toHaveCount(0);
     }
