@@ -1,5 +1,16 @@
 // Presentation-only DOM wiring for the served AFTERSIGN surface.
 // Dependencies are injected so this module neither owns game state nor audio.
+// #3718: one label map for the delivery control, used by every beat that
+// shows it, so a board job never reads as the generic "Deliver packet".
+const DELIVERY_ACTION_LABELS = {
+  ledger: "Deliver ledger",
+  "night-transfer": "Deliver night transfer",
+  "signed-receipt": "Deliver signed receipt",
+};
+function deliveryActionLabel(deliveryId) {
+  return DELIVERY_ACTION_LABELS[deliveryId] ?? "Deliver packet";
+}
+
 export const createPresentationOrchestrator = ({
   document,
   window,
@@ -1445,16 +1456,11 @@ export const createPresentationOrchestrator = ({
           : "I ran early",
       );
       const isThirdNpcRedTagDelivery = rt.state.delivery.id === "red-tag";
-      const deliveryButtonLabel = {
-        ledger: "Deliver ledger",
-        "night-transfer": "Deliver night transfer",
-        "signed-receipt": "Deliver signed receipt",
-      }[rt.state.delivery.id];
       rt.setTextContentIfChanged(
         rt.deliverButton,
         isThirdNpcRedTagDelivery
           ? "Deliver red tag to Saint Orra"
-          : deliveryButtonLabel ?? "Deliver packet",
+          : deliveryActionLabel(rt.state.delivery.id),
       );
       if (isThirdNpcRedTagDelivery) {
         rt.deliverButton.dataset.redTagDeliveryTarget = "third-npc";
@@ -1619,7 +1625,10 @@ export const createPresentationOrchestrator = ({
       rt.acknowledgeRouteButton.disabled = false;
       rt.skipRouteButton.disabled = false;
     } else {
-      rt.setTextContentIfChanged(rt.deliverButton, "Deliver packet");
+      // #3718: the delivery control is shown before the packet is opened
+      // too (e.g. right after "Take the next job"); name the taken job
+      // here as well, not the generic "Deliver packet".
+      rt.setTextContentIfChanged(rt.deliverButton, deliveryActionLabel(rt.state.delivery?.id));
       rt.stampAftersignChoice(rt.deliverButton, "deliver-packet");
       rt.acknowledgeRouteButton.disabled = true;
       rt.skipRouteButton.disabled = true;
