@@ -1457,7 +1457,28 @@ let aftersignVerticalSlice = (() => {
 const orraMemoryFromStored = coerceOrraRecognitionMemory(stored?.npcs?.orra?.memory);
 const orraLineFromStored = selectOrraRecognitionLine(orraMemoryFromStored);
 
-const state = createInitialState(stored, bootstrapPlayerId, restoreFlagshipBeat, NIKO_SHORTCUT_CHOICES, isFirstDoorStep, EPISODE_TWO_JOBS, orraMemoryFromStored, orraLineFromStored, lineCopyForOrraLineId, ORRA_FIRST_CONTACT_LINE_ID, selectBootIoMemory, durableIoMemory, selectIoReturnGreeting, coerceLastSeenBucket, emptySave, MOVEMENT, MOBILE_MOVE_PAD, CONFIRM_FEEDBACK, MEMORY_RECOGNITION_FEEDBACK, FAILURE_FEEDBACK, packetIntent);
+const state = createInitialState(stored, {
+  bootstrapPlayerId,
+  restoreFlagshipBeat,
+  NIKO_SHORTCUT_CHOICES,
+  isFirstDoorStep,
+  EPISODE_TWO_JOBS,
+  orraMemoryFromStored,
+  orraLineFromStored,
+  lineCopyForOrraLineId,
+  ORRA_FIRST_CONTACT_LINE_ID,
+  selectBootIoMemory,
+  durableIoMemory,
+  selectIoReturnGreeting,
+  coerceLastSeenBucket,
+  emptySave,
+  MOVEMENT,
+  MOBILE_MOVE_PAD,
+  CONFIRM_FEEDBACK,
+  MEMORY_RECOGNITION_FEEDBACK,
+  FAILURE_FEEDBACK,
+  packetIntent,
+});
 
 // #3393 AC-4: a red-tag packet exposes the same visible sealed action on
 // fresh and restored paths; the post-tap receipt names that action.

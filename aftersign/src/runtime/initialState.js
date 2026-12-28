@@ -1,6 +1,27 @@
 // AFTERSIGN initial runtime state. Kept separate from composition wiring so boot state is reusable.
 
-export function createInitialState(stored, bootstrapPlayerId, restoreFlagshipBeat, NIKO_SHORTCUT_CHOICES, isFirstDoorStep, EPISODE_TWO_JOBS, orraMemoryFromStored, orraLineFromStored, lineCopyForOrraLineId, ORRA_FIRST_CONTACT_LINE_ID, selectBootIoMemory, durableIoMemory, selectIoReturnGreeting, coerceLastSeenBucket, emptySave, MOVEMENT, MOBILE_MOVE_PAD, CONFIRM_FEEDBACK, MEMORY_RECOGNITION_FEEDBACK, FAILURE_FEEDBACK, packetIntent) {
+export function createInitialState(stored, {
+  bootstrapPlayerId,
+  restoreFlagshipBeat,
+  NIKO_SHORTCUT_CHOICES,
+  isFirstDoorStep,
+  EPISODE_TWO_JOBS,
+  orraMemoryFromStored,
+  orraLineFromStored,
+  lineCopyForOrraLineId,
+  ORRA_FIRST_CONTACT_LINE_ID,
+  selectBootIoMemory,
+  durableIoMemory,
+  selectIoReturnGreeting,
+  coerceLastSeenBucket,
+  emptySave,
+  MOVEMENT,
+  MOBILE_MOVE_PAD,
+  CONFIRM_FEEDBACK,
+  MEMORY_RECOGNITION_FEEDBACK,
+  FAILURE_FEEDBACK,
+  packetIntent,
+}) {
 return {
   slug: "aftersign",
   scene: {
