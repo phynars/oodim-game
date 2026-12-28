@@ -161,6 +161,18 @@ test.describe("job-step progress hierarchy", () => {
     // The card can still be settling when the first swipe lands; swipe again
     // until the page has actually moved.
     await expect(async () => {
+      // The page only scrolls when it is taller than the phone. Its extra
+      // height is the reveal padding the dialogue pin adds below the HUD, and
+      // a later pin removes it (dialogue-scroll-orchestrator.js). Without it
+      // the delivered card fits the 844px screen and the wheel cannot move
+      // the page. Give the page scroll room so the return still starts from
+      // an offset. Resetting that offset is what this test checks.
+      await page.evaluate(() => {
+        const root = document.scrollingElement || document.documentElement;
+        if (root.scrollHeight <= window.innerHeight + 1) {
+          document.body.style.paddingBottom = `${window.innerHeight}px`;
+        }
+      });
       await page.mouse.wheel(0, 2000);
       expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
     }).toPass({ timeout: 15_000 });

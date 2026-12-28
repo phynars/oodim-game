@@ -186,6 +186,32 @@ test.describe("AFTERSIGN Io loop copy is served and player-driven (#2688)", () =
     await expect(line).not.toContainText("Red tag delivered to Saint Orra");
   });
 
+  // #3718: after "Take the next job" a phone player can tap the delivery
+  // control straight away, before opening the packet. That control must
+  // already name the board job the player took, never the generic
+  // "Deliver packet" while Io and the receipt talk about a ledger.
+  test("the delivery control names the taken board job before the packet is opened (#3718)", async ({ page }) => {
+    await playToLoopAffordance(page, "sealed", "blunt");
+    const firstOffer = page.locator("#offeredJobs button[data-offered-job-id]").first();
+    await expect(firstOffer).toBeVisible({ timeout: WAIT_MS });
+    const offerId = await firstOffer.getAttribute("data-offered-job-id");
+    const action = {
+      "job-low-risk-errand": "Deliver ledger",
+      "job-night-transfer": "Deliver night transfer",
+      "job-signed-receipt": "Deliver signed receipt",
+    }[offerId ?? ""];
+    expect(action, `mapped delivery for board offer ${offerId}`).toBeDefined();
+
+    const safeJob = page.locator("#ioLoopAffordance").getByRole("button", { name: "Take the next job" });
+    await expect(safeJob).toBeVisible({ timeout: WAIT_MS });
+    await safeJob.tap();
+    await expect(firstOffer).toHaveAttribute("aria-pressed", "true");
+
+    const deliver = page.locator("#deliverButton");
+    await expect(deliver).toBeVisible({ timeout: WAIT_MS });
+    await expect(deliver).toHaveText(action!);
+  });
+
   // #3349 — a first run on the lit stair must not narrate the second,
   // fork-less job: Io names the job delivered, never "You chose the lit stair".
   test("a second job after the lit stair speaks its own delivered line, not the first route (#3349)", async ({ page }) => {
