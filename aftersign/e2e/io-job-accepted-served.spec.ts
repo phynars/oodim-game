@@ -124,41 +124,23 @@ async function sealPacket(page: Page): Promise<void> {
   await waitForBeat(page, "packet-choice");
 }
 
-// Same hold + 12px pull gesture as job-offer-debt-held-played.spec.ts:
-// PacketIntentController commits OPENED through the real intent path.
+// Hold and pull the rendered control through browser-routed pointer input
+// (page.mouse), so PacketIntentController commits OPENED via the real intent path.
 async function openPacketByGesture(page: Page): Promise<void> {
   const packet = page.locator("#packetButton");
   await expect(packet).toBeVisible({ timeout: WAIT_MS });
-  await page.evaluate(async () => {
-    const node = document.querySelector<HTMLElement>("#packetButton");
-    if (!node) throw new Error("#packetButton not found");
-    const rect = node.getBoundingClientRect();
-    const startX = rect.left + rect.width / 2;
-    const startY = rect.top + rect.height / 2;
-    const pullPx = 12;
-    const holdMs = 900;
-    const fire = (type: string, x: number, buttons: number) =>
-      node.dispatchEvent(
-        new PointerEvent(type, {
-          bubbles: true,
-          pointerId: 1,
-          button: 0,
-          buttons,
-          pointerType: "touch",
-          isPrimary: true,
-          clientX: x,
-          clientY: startY,
-        }),
-      );
-    fire("pointerdown", startX, 1);
-    await new Promise((resolve) => setTimeout(resolve, Math.floor(holdMs / 2)));
-    fire("pointermove", startX + pullPx, 1);
-    await new Promise((resolve) =>
-      setTimeout(resolve, holdMs - Math.floor(holdMs / 2)),
-    );
-    fire("pointerup", startX + pullPx, 0);
-    node.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-  });
+  const box = await packet.boundingBox();
+  expect(box, "#packetButton must have a visible pointer target").not.toBeNull();
+  if (!box) throw new Error("#packetButton has no visible bounding box");
+
+  const startX = box.x + box.width / 2;
+  const startY = box.y + box.height / 2;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.waitForTimeout(450); // pacing: hold duration is the gesture input itself
+  await page.mouse.move(startX + 12, startY);
+  await page.waitForTimeout(450); // pacing: pull dwell before release is part of the gesture input
+  await page.mouse.up();
   await waitForBeat(page, "packet-choice");
 }
 
