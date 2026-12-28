@@ -214,4 +214,5 @@ test.describe("AFTERSIGN Io loop copy is served and player-driven (#2688)", () =
     await expect(line).toContainText(done!, { timeout: WAIT_MS });
     await expect(line).not.toContainText(/lit stair/i);
   });
+
 });

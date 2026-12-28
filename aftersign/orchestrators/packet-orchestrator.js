@@ -203,11 +203,13 @@ export const createPacketRuntimeOrchestrator = (deps) => {
     const priorStreak = Number.isFinite(priorStreakFact?.count)
       ? priorStreakFact.count
       : (priorWasSealedAcknowledged ? 1 : 0);
-    // A red-tag delivery is a new job. Its route credit must come only from a
-    // choice made on that job, not from the blue packet's remembered choice.
-    const thisDeliveryRouteAttention = deps.state.delivery.id === "red-tag"
-      ? deps.state.player.secondAction
-      : deps.state.player.secondAction ?? priorRouteAttention;
+    // Board-offer deliveries own their route outcome. Preserve an earlier
+    // explicit listen only when no new choice exists; never carry a skipped
+    // route into a later job that has no route control of its own.
+    const carriesPriorRouteAttention = deps.state.delivery.id === "blue-packet"
+      || priorRouteAttention === deps.SECOND_ACTION.DONE;
+    const thisDeliveryRouteAttention = deps.state.player.secondAction
+      ?? (carriesPriorRouteAttention ? priorRouteAttention : null);
     const thisDeliverySealedAcknowledged = deps.state.packet.sealed === true
       && thisDeliveryRouteAttention === deps.SECOND_ACTION.DONE;
     const sealedStreak = thisDeliverySealedAcknowledged ? priorStreak + 1 : 0;
@@ -217,10 +219,11 @@ export const createPacketRuntimeOrchestrator = (deps) => {
       : sealedStreak >= 2
         ? { kind: "courier-history", subject: "player", object: "sealed-streak", count: sealedStreak, sessionId: deps.sessionId, source: "server" }
         : null;
-    // Each red-tag delivery owns its route fact. Do not reuse the blue packet's
-    // route attention when the player has not made a red-tag route choice.
+    // A later board-offer job must not inherit a skipped route from the blue
+    // packet. An explicit current choice always wins; an earlier listen remains
+    // available for #2799's no-tap follow-up delivery.
     const routeAttentionFact = secondActionFact ?? (
-      deps.state.delivery.id === "red-tag" ? null : priorRouteAttentionFact
+      carriesPriorRouteAttention ? priorRouteAttentionFact : null
     );
     deps.state.npcs.io.memory = [
       packetOutcomeFact,

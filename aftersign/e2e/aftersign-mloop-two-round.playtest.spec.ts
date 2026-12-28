@@ -191,4 +191,41 @@ test.describe("AFTERSIGN M-LOOP round-two entry", () => {
     await waitForBeat(page, "io-next-job");
     await tapChoice(page, "deliver-packet");
   });
+
+  test("a skipped blue-packet route does not appear on the next ledger job", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.goto(`/aftersign/?slot=skipped-route-ledger-${Date.now()}`, {
+      waitUntil: "load",
+    });
+    await waitForReady(page);
+
+    // The player taps the visible skip control on the blue packet, then plays
+    // the next ledger offer without any route tap. On main, that later return
+    // incorrectly renders the blue packet's skipped-route recognition lines.
+    await waitForBeat(page, "packet-offered");
+    await page.locator('button[data-offered-job-id="job-safe-delivery"]').tap();
+    await page.locator("#packetButton").tap();
+    await waitForBeat(page, "packet-choice");
+    await tapChoice(page, "skip-kiosk-acknowledge");
+    await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
+    await waitForBeat(page, "io-return-recognition");
+    await page.locator('button[data-return-reason="blunt"]:not([disabled])').tap();
+    await waitForBeat(page, "return-tone-choice");
+    await tapChoice(page, "ask-for-next-job");
+    await waitForBeat(page, "io-next-job");
+    await tapChoice(page, "deliver-packet");
+    await waitForBeat(page, "packet-offered");
+
+    const ledgerOffer = page.locator('button[data-offered-job-id="job-low-risk-errand"]');
+    await expect(ledgerOffer).toBeVisible();
+    await ledgerOffer.tap();
+    await page.locator("#packetButton").tap();
+    await tapChoice(page, "deliver-packet");
+    await returnToIoAfterDelivery(page);
+    await waitForBeat(page, "io-return-recognition");
+
+    await expect(page.locator("#ioSkippedRouteLine")).toHaveCount(0);
+    await expect(page.locator("#ioRouteReturnLine")).toHaveCount(0);
+  });
 });
