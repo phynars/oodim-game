@@ -61,11 +61,13 @@ export const createTerminalEndingRenderer = ({
       if (maudEntry.disabled) return;
       maudEntry.disabled = true;
       maudEntry.setAttribute("data-pending", "true");
+      maudEntry.setAttribute("data-continuation-state", "pending");
       maudEntry.setAttribute("aria-busy", "true");
       maudEntry.textContent = "Opening Bell Archive…";
       const restore = () => {
         maudEntry.disabled = false;
         maudEntry.removeAttribute("data-pending");
+        maudEntry.removeAttribute("data-continuation-state");
         maudEntry.removeAttribute("aria-busy");
         maudEntry.textContent = "Carry the name to the Bell Archive";
       };
