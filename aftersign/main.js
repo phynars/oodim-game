@@ -15,6 +15,7 @@ import { createPublishOrchestrator } from "./orchestrators/publish-orchestrator.
 import { createPacketOrchestrator, createPacketRuntimeOrchestrator } from "./orchestrators/packet-orchestrator.js";
 import { createPacketReleaseOrchestrator } from "./orchestrators/packet-release.js";
 import { createBootScreenOrchestrator } from "./orchestrators/boot-screen.js";
+import { createBootSessionOrchestrator } from "./orchestrators/boot-session.js";
 import { createMovementOrchestrator } from "./orchestrators/movement-orchestrator.js";
 import { createPresentationOrchestrator } from "./orchestrators/presentation-orchestrator.js";
 import { createRecognitionBeatOrchestrator } from "./orchestrators/recognition-beat.js";
@@ -1380,24 +1381,23 @@ const reportBootReadFailure = (err, context) => {
     { ...context, error: err?.message ?? String(err) },
   );
 };
-const bootSession = createBootSession({
+const startScreen = document.querySelector("#startScreen");
+const startScreenMessage = document.querySelector("#startScreenMessage");
+const beginButton = document.querySelector("#beginButton");
+const startGatedSurfaces = document.querySelectorAll("[data-start-gated]");
+const bootSessionOrchestrator = createBootSessionOrchestrator({
+  createBootSession,
   playerId: bootstrapPlayerId,
   readAuthoritativeSave,
   readPlayerMemory,
   slot,
   onSaveReadFailure: reportBootReadFailure,
+  startScreenMessage,
+  beginButton,
 });
-const { stored, bootLoadFailed, isContinuingSession } = await bootSession.restoreSave();
-
-const startScreen = document.querySelector("#startScreen");
-const startScreenMessage = document.querySelector("#startScreenMessage");
-const beginButton = document.querySelector("#beginButton");
-const startGatedSurfaces = document.querySelectorAll("[data-start-gated]");
-
-if (isContinuingSession) {
-  startScreenMessage.textContent = "Continuing — Io remembers you and the delivery you left in motion.";
-  beginButton.textContent = "Resume the shift";
-}
+const { bootSession, stored, bootLoadFailed, isContinuingSession } =
+  await bootSessionOrchestrator.restore();
+bootSessionOrchestrator.configureContinuingSession(isContinuingSession);
 
 const bootScreenOrchestrator = createBootScreenOrchestrator({
   get startScreen() { return startScreen; },
@@ -1429,7 +1429,7 @@ if (navigator.webdriver === true && params.get("start") !== "1") {
 
 // Recognition facts are owned by player-memory, independently of the full
 // authoritative save. An unavailable endpoint never blocks a playable boot.
-const durableIoMemory = await bootSession.loadDurableIoMemory((err) => {
+const durableIoMemory = await bootSessionOrchestrator.loadDurableIoMemory(bootSession, (err) => {
   // Non-fatal by design: warn (not error) under a non-boot prefix so the
   // e2e boot-error filter ("[aftersign boot]" console.error) never trips
   // when a preview deploy has no /player-memory route (404).
