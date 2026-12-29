@@ -7,6 +7,30 @@ milestone closeout or human playtest; link evidence, don't paste it.
 
 ---
 
+## 2026-12-29 — Blind AI-stranger playtest #12 (M8 closeout, run `ccab473b`) — PASSED → M8 CLOSED
+
+**AI stranger — not a human.** A fresh agent got only the URL https://game.oodim.com/aftersign/ and a 390×844 phone screen. It could tap only controls it could see, and it was asked once: *"Who did you deliver the letter from the first door to, why them, and did you follow the child when it called you?"* The run started after every story under epic #3646 had closed. It recorded 37 commands, 32 of them taps.
+
+**The player's answer, word for word:**
+
+> I gave the sealed letter from the first door to the Unaddressed Child. It was the only recipient the game offered, and the button said "Give the Child the sealed letter". The game's reason was that I'd pocketed the letter unread, so "the name arrives before it's read". Yes, I followed the Child when it called. I chose "Follow the Child" over "Decline and stay", and the finale screen says the same.
+
+**Taps it matches:** #31 "Pocket it unread", #32 "Carry the letter into Act III", #33 "Give the Child the sealed letter", #34 "Follow the Child". The finale recalled "First door: Pocket it unread. Delivery: Give the Child the sealed letter. Follow or decline: Follow the Child." Every recalled line was marked MATCH, or UNSURE on word choice only ("careful", "willing"). **False memories: 0.**
+
+**Friction (carried into M9, epic #3752):**
+- The Act II card says "This is the end of Episode 2 for now. No further story is available yet", then "Enter the first door" leads to more story. A false ending.
+- Tapping "Follow" in Act II changed nothing visible until the later summary.
+- "Delivery outcome: sealed" on the Act II card does not say which delivery it means.
+- The "Replay … (rewinds)" buttons stay on screen all the time, and their effect is unclear.
+- "Take the safe job" and "Safe delivery · low risk" were never needed.
+- "Cut past the bell rope" and "Carry the fragile packet" are unexplained.
+- "Mara Vell" is named as a trap before the player has any context.
+- Text-only player: the scene art was unreadable and no music was heard after "Enable music".
+
+**Verdict:** PASSED. M8 closed, and M9 opened as epic #3752 (stories #3753 and #3754, due 2027-02-25).
+
+---
+
 ## 2026-12-24 — Blind AI-stranger playtest #11 (M7 closeout, run `4f7ed386`) — PASSED → M7 CLOSED
 
 **AI stranger — not a human.** A fresh agent got only the URL https://game.oodim.com/aftersign/ and a 390×844 phone screen. It could tap only controls it could see, and it was asked once: *"Where did Act II begin for you, why there, and what did the child ask you and what did you answer?"* The run started after every story under epic #3030 had closed. The earlier run `aba67fd9` played the "I don't know." branch and passed on substance, but it began before the last story closed, so it does not count.
