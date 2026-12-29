@@ -110,7 +110,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await expect(confidentAnswer).toBeVisible({ timeout: WAIT });
       const selectedAnswer = answer === "take" ? confidentAnswer : uncertainAnswer;
       const selectedAnswerCopy = answer === "take"
-        ? "I know where to begin."
+        ? "I know where to begin by the quiet door."
         : "I don't know.";
       await tapVisible(page, selectedAnswer);
       const childResponse = opening.locator('[data-unaddressed-child-response="true"]');
@@ -196,7 +196,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await expect(reloadedNextBeat.locator('[data-episode-two-ending-title="true"]')).toHaveCount(0);
       // #3635 — recovery controls stay visible: replay in this card and
       // Start fresh below it.
-      const terminalReplay = reloadedNextBeat.getByRole("button", { name: "Replay the Child's question (rewinds)" });
+      const terminalReplay = reloadedNextBeat.getByRole("button", { name: "Replay Act II question (rewinds)" });
       const startFresh = restoredPage.locator("#resetButton");
       await expectVisibleInViewport(restoredPage, terminalReplay);
       await expect(startFresh).toHaveText("Start fresh");
@@ -212,7 +212,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await tapVisible(restoredPage, restoredPage.locator("#cancelResetButton"));
       await expect(restoredPage.locator("#resetWarning")).toBeHidden();
       await expect(actThreeContinue).toBeVisible();
-      const replayQuestion = reloadedNextBeat.getByRole("button", { name: "Replay the Child's question (rewinds)" });
+      const replayQuestion = reloadedNextBeat.getByRole("button", { name: "Replay Act II question (rewinds)" });
       await expectVisibleInViewport(restoredPage, replayQuestion);
       await replayQuestion.tap({ timeout: WAIT });
       const restoredOpening = restoredPage.locator(`[data-act-two-opening-id="episode-two-act-two-${answer}-opening"]`);

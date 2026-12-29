@@ -887,7 +887,8 @@
          spacing only on that board, so shorter beats keep their layout (the
          #3537 Io-to-vigil spec relies on io-next-job overflowing). */
       @media (max-height: 850px) {
-        .panel:has([data-beat-id="packet-offered"]) .slice-save-controls {
+        .panel:has([data-beat-id="packet-offered"]) .slice-save-controls,
+        .panel:has([data-episode-two-completion-title="true"]) .slice-save-controls {
           margin-top: 1px;
           padding-top: 0;
         }
