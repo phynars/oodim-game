@@ -64,7 +64,7 @@ test.describe("Act III follow/decline (#3705)", () => {
       await expect(finale).toHaveText("Episode 2 finale");
       await expect(finale).toBeInViewport();
       await expect(page.locator('[data-act-three-continuation="content-complete"]')).toContainText(
-        "This is the final screen for Episode 2. There is no further interactive story yet; your progress is saved, and you can safely leave this page until a future episode continues from here.",
+        "This is the final screen for Episode 2. No further story yet; your progress is saved, so you can safely leave until the next episode.",
       );
       // #3739: from the top of the page, every end-card control fits the
       // 844px fold and the "Scroll for more controls" cue is not shown.

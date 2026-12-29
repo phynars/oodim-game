@@ -204,7 +204,7 @@ export const renderEpisodeTwoNextBeat = (
           completionTitle.textContent = "Episode 2 finale";
           const completion = doc.createElement("p");
           completion.setAttribute("data-act-three-continuation", "content-complete");
-          completion.textContent = "This is the final screen for Episode 2. There is no further interactive story yet; your progress is saved, and you can safely leave this page until a future episode continues from here.";
+          completion.textContent = "This is the final screen for Episode 2. No further story yet; your progress is saved, so you can safely leave until the next episode.";
           if (childChoice) {
             const childLine = doc.createElement("p");
             childLine.setAttribute("data-act-three-child-response", childChoice);
