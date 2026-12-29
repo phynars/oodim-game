@@ -1,6 +1,8 @@
 // Tactile feedback for the three visible Io return-action buttons.
 // This module deliberately owns presentation only: callers invoke it before
 // their story commit, and unavailable haptics/audio never block that commit.
+import { attachDelegatedPressEnvelope, attachPressEnvelope } from "../pressEnvelope.js";
+
 export const IO_RETURN_ACTION_FEEL = Object.freeze({
   pressScale: 0.96,
   // PR #1889 (Soren, REQUEST_CHANGES): a companion "press hold"
@@ -100,18 +102,26 @@ const DEFAULT_SELECTOR = "[data-io-return-action-feedback-target]";
  */
 export const armIoReturnActionFeedback = (root, cues = {}) => {
   const host = root || (typeof document !== "undefined" ? document : null);
-  if (!host || typeof host.addEventListener !== "function") return () => {};
-  const selector = cues.selector || DEFAULT_SELECTOR;
+  // Shared lifecycle (pressEnvelope.js): capture-phase delegated listeners
+  // on the stable ancestor, so re-rendered button nodes still participate.
+  return attachDelegatedPressEnvelope(host, {
+    selector: cues.selector || DEFAULT_SELECTOR,
+    ...createIoReturnActionEnvelope(cues),
+  });
+};
 
-  const matchButton = (event) => {
-    const target = event.target;
-    if (!target || typeof target.closest !== "function") return null;
-    return target.closest(selector);
-  };
+// One envelope configuration for both attachment shapes, so the delegated
+// production path and the per-node wrapper cannot drift apart.
+const PRESS_ENVELOPE_ATTRIBUTE = "data-io-return-action-press-envelope";
 
-  const onPointerDown = (event) => {
-    const button = matchButton(event);
-    if (!button) return;
+const createIoReturnActionEnvelope = (cues) => ({
+  // Keep the envelope's re-arm marker separate from the public
+  // presentation marker below: `pressed` is a visible Io state, while
+  // `pressing` is the helper's transient lifecycle state.
+  attribute: PRESS_ENVELOPE_ATTRIBUTE,
+  holdProperty: "--io-return-action-press-hold-ms",
+  computedHold: false,
+  onPressed: (button) => {
     button.style.setProperty("--io-return-action-press-scale", String(IO_RETURN_ACTION_FEEL.pressScale));
     button.style.setProperty("--io-return-action-press-lift-px", `${IO_RETURN_ACTION_FEEL.pressLiftPx}px`);
     // Single composed transform — lift + compression together — so
@@ -120,11 +130,8 @@ export const armIoReturnActionFeedback = (root, cues = {}) => {
     button.style.transform = composePressTransform();
     button.style.transition = `transform ${IO_RETURN_ACTION_FEEL.pressTransitionMs}ms ease-out`;
     button.dataset.ioReturnActionFeedback = "pressed";
-  };
-
-  const onRelease = (event) => {
-    const button = matchButton(event);
-    if (!button) return;
+  },
+  onRelease: (button) => {
     button.style.transition = `transform ${IO_RETURN_ACTION_FEEL.releaseDurationMs}ms ${releaseEasing}`;
     // Return to identity — clears both the lift and the compression
     // in one write; matches the single-owner discipline of pointerdown.
@@ -134,72 +141,36 @@ export const armIoReturnActionFeedback = (root, cues = {}) => {
     // happened; the cue must survive an intervening re-render.
     //
     // PR #1885 (Soren, second REQUEST_CHANGES): NO try/catch here.
-    // Swallowing errors hid the real failure (`state._runtime.audio`
-    // undefined, or an out-of-scope helper) and left the e2e hanging
+    // Swallowing errors hid the real failure and left the e2e hanging
     // on the cue poll with no diagnostic. Callers own their own
     // safety inside the callback.
     setTimeout(() => {
       cues.haptic?.();
       cues.audio?.();
     }, IO_RETURN_ACTION_FEEL.couplingDelayMs);
-  };
-
-  // Capture phase so we win against any stopPropagation() further
-  // down and so we run before the beat-advancing click handler.
-  host.addEventListener("pointerdown", onPointerDown, true);
-  host.addEventListener("pointerup", onRelease, true);
-  host.addEventListener("pointercancel", onRelease, true);
-
-  return () => {
-    host.removeEventListener("pointerdown", onPointerDown, true);
-    host.removeEventListener("pointerup", onRelease, true);
-    host.removeEventListener("pointercancel", onRelease, true);
-  };
-};
+  },
+  // Clear the private re-arm marker when the hold ends so the next tap on
+  // the same node presses again. Presentation state is owned by release.
+  onCleanup: (button) => {
+    if (button.getAttribute(PRESS_ENVELOPE_ATTRIBUTE) === "pressing") {
+      button.removeAttribute(PRESS_ENVELOPE_ATTRIBUTE);
+    }
+  },
+});
 
 /**
  * Back-compat wrapper: attach feedback to a specific button node.
  *
  * NOTE (PR #1885, AI008): prefer `armIoReturnActionFeedback` on a
- * stable ancestor for anything that re-renders. This per-node
- * variant is retained only for the unit test and for callers whose
- * button node lifetime is guaranteed longer than the tap gesture.
+ * stable ancestor for anything that re-renders. Both shapes compose the
+ * same shared press-envelope lifecycle and configuration.
  *
  * @param {HTMLElement | null | undefined} button
  * @param {{ haptic?: () => void, audio?: () => void }} [cues]
  * @returns {() => void}
  */
-export const attachIoReturnActionFeedback = (button, cues = {}) => {
-  if (!button || typeof button.addEventListener !== "function") return () => {};
-
-  const onPointerDown = () => {
-    button.style.setProperty("--io-return-action-press-scale", String(IO_RETURN_ACTION_FEEL.pressScale));
-    button.style.setProperty("--io-return-action-press-lift-px", `${IO_RETURN_ACTION_FEEL.pressLiftPx}px`);
-    button.style.transform = composePressTransform();
-    button.style.transition = `transform ${IO_RETURN_ACTION_FEEL.pressTransitionMs}ms ease-out`;
-    button.dataset.ioReturnActionFeedback = "pressed";
-  };
-
-  const onRelease = () => {
-    button.style.transition = `transform ${IO_RETURN_ACTION_FEEL.releaseDurationMs}ms ${releaseEasing}`;
-    button.style.transform = prefersReducedMotion() ? "" : "translateY(0) scale(1)";
-    button.dataset.ioReturnActionFeedback = "released";
-    setTimeout(() => {
-      cues.haptic?.();
-      cues.audio?.();
-    }, IO_RETURN_ACTION_FEEL.couplingDelayMs);
-  };
-
-  button.addEventListener("pointerdown", onPointerDown);
-  button.addEventListener("pointerup", onRelease);
-  button.addEventListener("pointercancel", onRelease);
-
-  return () => {
-    button.removeEventListener("pointerdown", onPointerDown);
-    button.removeEventListener("pointerup", onRelease);
-    button.removeEventListener("pointercancel", onRelease);
-  };
-};
+export const attachIoReturnActionFeedback = (button, cues = {}) =>
+  attachPressEnvelope(button, createIoReturnActionEnvelope(cues));
 
 // -----------------------------------------------------------------
 // Audio scheduler (PR #1885 iter-6, addressing Soren's REQUEST_CHANGES).
