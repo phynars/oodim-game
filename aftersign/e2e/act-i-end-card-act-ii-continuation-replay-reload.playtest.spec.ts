@@ -21,7 +21,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
     await tapVisible(page, page.getByRole("button", { name: "Carry the letter into Act III" }));
     await tapVisible(page, page.getByRole("button", { name: "Hand the clerk the letter you read" }));
     await tapVisible(page, page.getByRole("button", { name: "Follow the Child" }));
-    await expect(page.locator('[data-episode-two-completion-title="true"]')).toHaveText("Episode 2 complete", { timeout: WAIT });
+    await expect(page.locator('[data-episode-two-completion-title="true"]')).toHaveText("Episode 2 finale", { timeout: WAIT });
 
     const replay = page.locator('[data-episode-two-next-beat="true"]')
       .getByRole("button", { name: "Replay Act II question (rewinds)" });
