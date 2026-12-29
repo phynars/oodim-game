@@ -82,7 +82,7 @@ async function waitForBeat(page: Page, beat: string): Promise<FlagshipSnapshot> 
 test.describe("AFTERSIGN io-return-action audio — played cue coupling", () => {
   test.use({ viewport: PHONE_VIEWPORT, hasTouch: true, isMobile: true });
 
-  test("a real tap on #acknowledgeRouteButton at io-return-recognition stamps state._runtime.audio.lastCue to 'io-return-action' and marks the button dataset released", async ({
+  test("a real player tap releases #acknowledgeRouteButton and stamps state._runtime.audio.lastCue to 'io-return-action'", async ({
     page,
   }) => {
     test.setTimeout(COLD_START_MS);

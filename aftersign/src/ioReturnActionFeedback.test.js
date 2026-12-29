@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 describe("attachIoReturnActionFeedback", () => {
-  it("presses to 0.96, releases over 180ms, then couples haptic and audio at 28ms", () => {
+  it.each(["pointerup", "pointercancel"])("presses to 0.96, then releases and couples cues on %s", (releaseEvent) => {
     vi.useFakeTimers();
     const button = document.createElement("button");
     const haptic = vi.fn();
@@ -24,7 +24,9 @@ describe("attachIoReturnActionFeedback", () => {
     const detach = attachIoReturnActionFeedback(button, { haptic, audio });
 
     button.dispatchEvent(new Event("pointerdown"));
+    button.dispatchEvent(new Event("pointerdown"));
     expect(button.dataset.ioReturnActionFeedback).toBe("pressed");
+    expect(button.dataset.ioReturnActionPressEnvelope).toBe("pressing");
     // PR #1889 (Soren, REQUEST_CHANGES): the transform is now composed
     // — lift + compression together — so this module is the SINGLE
     // owner of `style.transform` on these buttons. A companion
@@ -41,7 +43,7 @@ describe("attachIoReturnActionFeedback", () => {
     );
     expect(button.style.transition).toContain(`${IO_RETURN_ACTION_FEEL.pressTransitionMs}ms`);
 
-    button.dispatchEvent(new Event("pointerup"));
+    button.dispatchEvent(new Event(releaseEvent));
     expect(button.dataset.ioReturnActionFeedback).toBe("released");
     // Return to identity clears BOTH channels in one write — no
     // dangling translateY(1px) after release.

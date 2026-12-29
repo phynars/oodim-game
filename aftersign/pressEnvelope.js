@@ -19,27 +19,44 @@ export function attachPressEnvelope(button, {
   canArm = () => true,
   onArm,
   onPressed,
+  onRelease,
   onCleanup,
   onPointerDown,
+  onPointerRelease,
 }) {
-  if (!(button instanceof HTMLButtonElement) || attachedButtons.has(button)) return;
+  if (!(button instanceof HTMLButtonElement) || attachedButtons.has(button)) return () => {};
   attachedButtons.add(button);
 
-  button.addEventListener(
-    "pointerdown",
-    (event) => {
-      onPointerDown?.(button, event);
-      if (button.getAttribute(attribute) === "pressing" || !canArm(button)) return;
+  let cleanupTimer = null;
+  const onDown = (event) => {
+    onPointerDown?.(button, event);
+    if (button.getAttribute(attribute) === "pressing" || !canArm(button)) return;
 
-      const holdMs = resolvePressHoldMs(button, holdProperty, { computed: computedHold });
-      const lifecycle = onArm?.(button, event);
-      button.setAttribute(attribute, "pressing");
-      onPressed?.(button, event);
+    const holdMs = resolvePressHoldMs(button, holdProperty, { computed: computedHold });
+    const lifecycle = onArm?.(button, event);
+    button.setAttribute(attribute, "pressing");
+    onPressed?.(button, event);
 
-      window.setTimeout(() => {
-        onCleanup?.(button, lifecycle);
-      }, holdMs);
-    },
-    { passive: true },
-  );
+    cleanupTimer = window.setTimeout(() => {
+      cleanupTimer = null;
+      onCleanup?.(button, lifecycle);
+    }, holdMs);
+  };
+
+  const onEnd = (event) => {
+    onPointerRelease?.(button, event);
+    onRelease?.(button, event);
+  };
+
+  button.addEventListener("pointerdown", onDown, { passive: true });
+  button.addEventListener("pointerup", onEnd, { passive: true });
+  button.addEventListener("pointercancel", onEnd, { passive: true });
+
+  return () => {
+    if (cleanupTimer !== null) window.clearTimeout(cleanupTimer);
+    button.removeEventListener("pointerdown", onDown);
+    button.removeEventListener("pointerup", onEnd);
+    button.removeEventListener("pointercancel", onEnd);
+    attachedButtons.delete(button);
+  };
 }

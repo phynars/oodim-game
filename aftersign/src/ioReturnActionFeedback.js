@@ -1,6 +1,8 @@
 // Tactile feedback for the three visible Io return-action buttons.
 // This module deliberately owns presentation only: callers invoke it before
 // their story commit, and unavailable haptics/audio never block that commit.
+import { attachPressEnvelope } from "../pressEnvelope.js";
+
 export const IO_RETURN_ACTION_FEEL = Object.freeze({
   pressScale: 0.96,
   // PR #1889 (Soren, REQUEST_CHANGES): a companion "press hold"
@@ -170,35 +172,30 @@ export const armIoReturnActionFeedback = (root, cues = {}) => {
  * @returns {() => void}
  */
 export const attachIoReturnActionFeedback = (button, cues = {}) => {
-  if (!button || typeof button.addEventListener !== "function") return () => {};
-
-  const onPointerDown = () => {
-    button.style.setProperty("--io-return-action-press-scale", String(IO_RETURN_ACTION_FEEL.pressScale));
-    button.style.setProperty("--io-return-action-press-lift-px", `${IO_RETURN_ACTION_FEEL.pressLiftPx}px`);
-    button.style.transform = composePressTransform();
-    button.style.transition = `transform ${IO_RETURN_ACTION_FEEL.pressTransitionMs}ms ease-out`;
-    button.dataset.ioReturnActionFeedback = "pressed";
-  };
-
-  const onRelease = () => {
-    button.style.transition = `transform ${IO_RETURN_ACTION_FEEL.releaseDurationMs}ms ${releaseEasing}`;
-    button.style.transform = prefersReducedMotion() ? "" : "translateY(0) scale(1)";
-    button.dataset.ioReturnActionFeedback = "released";
-    setTimeout(() => {
-      cues.haptic?.();
-      cues.audio?.();
-    }, IO_RETURN_ACTION_FEEL.couplingDelayMs);
-  };
-
-  button.addEventListener("pointerdown", onPointerDown);
-  button.addEventListener("pointerup", onRelease);
-  button.addEventListener("pointercancel", onRelease);
-
-  return () => {
-    button.removeEventListener("pointerdown", onPointerDown);
-    button.removeEventListener("pointerup", onRelease);
-    button.removeEventListener("pointercancel", onRelease);
-  };
+  return attachPressEnvelope(button, {
+    // Keep the envelope's re-arm marker separate from the public
+    // presentation marker below: `pressed` is a visible Io state, while
+    // `pressing` is the helper's transient lifecycle state.
+    attribute: "data-io-return-action-press-envelope",
+    holdProperty: "--io-return-action-press-hold-ms",
+    computedHold: false,
+    onPressed: (target) => {
+      target.style.setProperty("--io-return-action-press-scale", String(IO_RETURN_ACTION_FEEL.pressScale));
+      target.style.setProperty("--io-return-action-press-lift-px", `${IO_RETURN_ACTION_FEEL.pressLiftPx}px`);
+      target.style.transform = composePressTransform();
+      target.style.transition = `transform ${IO_RETURN_ACTION_FEEL.pressTransitionMs}ms ease-out`;
+      target.dataset.ioReturnActionFeedback = "pressed";
+    },
+    onRelease: (target) => {
+      target.style.transition = `transform ${IO_RETURN_ACTION_FEEL.releaseDurationMs}ms ${releaseEasing}`;
+      target.style.transform = prefersReducedMotion() ? "" : "translateY(0) scale(1)";
+      target.dataset.ioReturnActionFeedback = "released";
+      setTimeout(() => {
+        cues.haptic?.();
+        cues.audio?.();
+      }, IO_RETURN_ACTION_FEEL.couplingDelayMs);
+    },
+  });
 };
 
 // -----------------------------------------------------------------
