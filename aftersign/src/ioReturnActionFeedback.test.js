@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  armIoReturnActionFeedback,
   attachIoReturnActionFeedback,
   IO_RETURN_ACTION_AUDIO,
   IO_RETURN_ACTION_FEEL,
@@ -60,6 +61,80 @@ describe("attachIoReturnActionFeedback", () => {
     expect(audio).toHaveBeenCalledTimes(1);
 
     detach();
+  });
+});
+
+describe("Io return-action press envelope re-arm", () => {
+  const pressAndRelease = (button) => {
+    button.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    button.dispatchEvent(new Event("pointerup", { bubbles: true }));
+  };
+
+  it("per-node wrapper presses again after the hold clears the private marker", () => {
+    vi.useFakeTimers();
+    const button = document.createElement("button");
+    const haptic = vi.fn();
+    const detach = attachIoReturnActionFeedback(button, { haptic });
+
+    pressAndRelease(button);
+    expect(button.dataset.ioReturnActionPressEnvelope).toBe("pressing");
+    vi.advanceTimersByTime(96);
+    expect(button.hasAttribute("data-io-return-action-press-envelope")).toBe(false);
+
+    button.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(button.dataset.ioReturnActionFeedback).toBe("pressed");
+    expect(button.dataset.ioReturnActionPressEnvelope).toBe("pressing");
+    button.dispatchEvent(new Event("pointerup", { bubbles: true }));
+    vi.advanceTimersByTime(IO_RETURN_ACTION_FEEL.couplingDelayMs);
+    expect(haptic).toHaveBeenCalledTimes(2);
+    detach();
+  });
+
+  it("delegated production path uses the shared envelope, re-arms, and survives node replacement", () => {
+    vi.useFakeTimers();
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    const haptic = vi.fn();
+    const audio = vi.fn();
+    const detach = armIoReturnActionFeedback(root, { haptic, audio });
+
+    const first = document.createElement("button");
+    first.setAttribute("data-io-return-action-feedback-target", "");
+    root.appendChild(first);
+
+    first.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    // A duplicate down during the hold must not re-arm.
+    first.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(first.dataset.ioReturnActionFeedback).toBe("pressed");
+    expect(first.dataset.ioReturnActionPressEnvelope).toBe("pressing");
+    first.dispatchEvent(new Event("pointercancel", { bubbles: true }));
+    expect(first.dataset.ioReturnActionFeedback).toBe("released");
+    vi.advanceTimersByTime(96);
+    expect(first.hasAttribute("data-io-return-action-press-envelope")).toBe(false);
+    expect(haptic).toHaveBeenCalledTimes(1);
+    expect(audio).toHaveBeenCalledTimes(1);
+
+    // Re-render replaces the node; the fresh node still participates.
+    const second = document.createElement("button");
+    second.setAttribute("data-io-return-action-feedback-target", "");
+    root.replaceChild(second, first);
+    pressAndRelease(second);
+    expect(second.dataset.ioReturnActionFeedback).toBe("released");
+    vi.advanceTimersByTime(IO_RETURN_ACTION_FEEL.couplingDelayMs);
+    expect(haptic).toHaveBeenCalledTimes(2);
+
+    // Untagged buttons are ignored.
+    const other = document.createElement("button");
+    root.appendChild(other);
+    pressAndRelease(other);
+    expect(other.dataset.ioReturnActionFeedback).toBeUndefined();
+
+    detach();
+    vi.advanceTimersByTime(200);
+    pressAndRelease(second);
+    vi.advanceTimersByTime(IO_RETURN_ACTION_FEEL.couplingDelayMs);
+    expect(haptic).toHaveBeenCalledTimes(2);
+    root.remove();
   });
 });
 
