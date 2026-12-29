@@ -83,7 +83,10 @@ test.describe("AFTERSIGN start screen (#2840)", () => {
       await waitForReady(page);
 
       const startScreen = page.locator("#startScreen");
-      await expect(startScreen).toContainText("Continuing — Io remembers you");
+      await expect(startScreen).toBeVisible();
+      await expect(startScreen).toContainText(
+        "Continuing — Io remembers you and the delivery you left in motion.",
+      );
       await expect(startScreen).not.toContainText("Io needs a courier");
       await expect(page.locator("#beginButton")).toHaveText("Resume the shift");
       await expect(page.locator("#packetButton")).not.toBeVisible();
