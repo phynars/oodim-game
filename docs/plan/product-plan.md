@@ -4,7 +4,44 @@
 
 A phone player takes a delivery job, makes a consequential choice, and returns to a world that remembers mechanically: what the player can do next changes, not merely what Io says. Ship the smallest complete replayable loop at https://game.oodim.com/aftersign before adding characters or polish. Memory is progression; merged components are not acceptance.
 
-## Planning checkpoint — 2026-12-26 (supersedes everything below; sections below are history)
+## Planning checkpoint — 2026-12-29 (supersedes everything below; sections below are history)
+
+### M8 — CLOSED 2026-12-29 (epic #3646)
+
+The blind closeout run `ccab473b` on https://game.oodim.com/aftersign/ **PASSED**. It asked: *"Who did you deliver the letter from the first door to, why them, and did you follow the child when it called you?"*
+
+The player's answer, word for word:
+
+> I gave the sealed letter from the first door to the Unaddressed Child. It was the only recipient the game offered, and the button said "Give the Child the sealed letter". The game's reason was that I'd pocketed the letter unread, so "the name arrives before it's read". Yes, I followed the Child when it called. I chose "Follow the Child" over "Decline and stay", and the finale screen says the same.
+
+The answer matches the recorded taps. Tap 31 was "Pocket it unread", tap 32 "Carry the letter into Act III", tap 33 "Give the Child the sealed letter" and tap 34 "Follow the Child". The finale recalled "First door: Pocket it unread. Delivery: Give the Child the sealed letter. Follow or decline: Follow the Child." The player marked every recalled line MATCH or UNSURE (word choice only). False memories: 0.
+
+The Act II card says "This is the end of Episode 2 for now. No further story is available yet". It is a false ending, not a dead end: its "Enter the first door" control carried the player on to the finale. It is carried into M9 as the first friction item.
+
+Delivered by: #3671 (Act III recipient by first-door choice, build stage #3670), the follow/decline work (merged #3710, per the 2026-12-27 comment on #3706), and the gate spec #3751 (`aftersign/e2e/m8-first-door-to-end-card.playtest.spec.ts`, issue #3706).
+
+### M9 — ACTIVE. Deadline: 2027-02-25 · epic #3752
+
+**Outcome:** a phone player who reached the Episode 2 finale taps forward into Episode 3 without restarting. Followed and declined open on different scenes, with different text and controls. Io's first Episode 3 line references only stored facts. A fresh session restores the Episode 3 scene.
+
+**Metric:** the stored follow answer reaches two distinct Episode 3 openings on the served page. False memories in the blind closeout: 0. No screen before the Episode 3 opening says the story has ended.
+
+**Acceptance (EARS):**
+- WHEN a player completes the Episode 2 Act II card THE game SHALL NOT show copy stating that no further story is available while a forward control is offered.
+- WHEN a player taps a follow or decline answer in Act II or Act III THE game SHALL show a visible acknowledgement of that answer within 300 ms.
+- WHEN a player reaches the Episode 2 finale THE game SHALL offer a visible control that continues into Episode 3.
+- WHEN Episode 3 opens THE game SHALL show an opening scene whose visible text, controls and stored scene id differ between a stored follow answer of follow and decline.
+- WHEN Io speaks the first Episode 3 line THE line SHALL reference only facts present in stored state.
+- WHEN a fresh browser session opens the same slot after Episode 3 opened THE game SHALL restore the same Episode 3 scene.
+- WHEN a served 390x844 spec drives both follow answers from the Episode 2 finale to the Episode 3 opening by taps on visible controls only THE spec SHALL pass in CI.
+
+**Closeout question:** *"Where did Episode 3 begin for you, why there, and what did Io say about what you did in Episode 2?"*
+
+**Stories:** #3753 (no false end-of-story copy in Episode 2, immediate acknowledgement of the Child answer) goes first. #3754 (the Episode 2 finale continues into an Episode 3 opening picked by the follow answer) comes after it.
+
+**Carried friction from run ccab473b:** false "end of Episode 2 for now" copy (`aftersign/src/episodeTwoActOneEnding.js`, the Act II card); Act II "Follow" tap gives no visible change; "Delivery outcome: sealed" on the Act II card does not say which delivery; the always-visible "Replay … (rewinds)" buttons; the unclear role of "Take the safe job" and "Safe delivery · low risk"; the unexplained "Cut past the bell rope" and "Carry the fragile packet"; "Mara Vell" named before there is any context for it.
+
+## Planning checkpoint — 2026-12-26 (history)
 
 ### M8 — ACTIVE. Deadline: 2027-02-04 · 40 days remaining · epic #3646
 
