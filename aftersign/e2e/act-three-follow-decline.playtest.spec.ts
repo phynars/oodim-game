@@ -60,8 +60,12 @@ test.describe("Act III follow/decline (#3705)", () => {
       await tapVisible(page, page.getByRole("button", { name: label }));
       await expect(page.locator(`[data-act-three-child-response="${id}"]`)).toHaveText(line, { timeout: WAIT });
       await expect(page.getByText(other)).toHaveCount(0);
-      await expect(page.locator('[data-episode-two-completion-title="true"]')).toHaveText("Episode 2 complete");
-      await expect(page.locator('[data-episode-two-completion-title="true"]')).toBeInViewport();
+      const finale = page.locator('[data-episode-two-completion-title="true"]');
+      await expect(finale).toHaveText("Episode 2 finale");
+      await expect(finale).toBeInViewport();
+      await expect(page.locator('[data-act-three-continuation="content-complete"]')).toContainText(
+        "This is the final screen for Episode 2. No further story yet; your progress is saved, so you can safely leave until the next episode.",
+      );
       // #3739: from the top of the page, every end-card control fits the
       // 844px fold and the "Scroll for more controls" cue is not shown.
       await page.evaluate(() => window.scrollTo(0, 0));
@@ -97,7 +101,7 @@ test.describe("Act III follow/decline (#3705)", () => {
       const restored = await freshPhonePage(browser);
       await restored.page.goto(url, { waitUntil: "load" });
       await expect(restored.page.locator(`[data-act-three-child-response="${id}"]`)).toHaveText(line, { timeout: WAIT });
-      await expect(restored.page.locator('[data-episode-two-completion-title="true"]')).toHaveText("Episode 2 complete");
+      await expect(restored.page.locator('[data-episode-two-completion-title="true"]')).toHaveText("Episode 2 finale");
       await expect(restored.page.getByRole("button", { name: "Follow the Child" })).toHaveCount(0);
       await expect(restored.page.getByRole("button", { name: "Decline and stay" })).toHaveCount(0);
       await restored.context.close();
