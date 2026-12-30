@@ -746,6 +746,7 @@ import {
 } from "./orchestrators/persistence-orchestrator.js";
 import { attachRuntimeInputAdapters } from "./src/runtime/inputAdapters.js";
 import { attachVigilChoiceController } from "./src/vigilChoiceController.js";
+import { createVigilTrayController } from "./src/vigilTrayController.js";
 import { readPlayerMemory, selectBootIoMemory, writePlayerMemory } from "./src/runtime/playerMemory.js";
 import { createCameraPoseSampler } from "./src/runtime/feedbackRuntime.js";
 import { targetLossFeedbackAt } from "./src/targetLossFeedback.ts";
@@ -933,31 +934,13 @@ const vigilChoice = document.querySelector("#vigilChoice");
 const openVigilChoiceButton = document.querySelector("#openVigilChoiceButton");
 const vigilChoiceCue = document.querySelector("#vigilChoiceCue");
 const vigilActionButtons = vigilChoice?.querySelectorAll("button[data-choice-id]");
-let vigilChoiceExpanded = false;
-openVigilChoiceButton?.addEventListener("click", () => {
-  vigilChoiceExpanded = true;
-  openVigilChoiceButton.setAttribute("aria-expanded", "true");
-  openVigilChoiceButton.hidden = true;
-  vigilActionButtons?.forEach((button) => { button.hidden = false; });
-  // #3500: the expanded tray is taller than its opener. Bottom-pinning it
-  // left Io's line straddling the fixed top controls on a 390x844 phone, its
-  // top rows cut off, so the tray starts just below those controls.
-  // #3537: pin the tray itself, not the control above it. Anchoring on
-  // View next jobs left Io's older return controls half-visible under the
-  // top controls; the vigil tray supersedes that dialogue on this path.
-  scrollDialogueToNewestSection(vigilChoice, { alignStart: true, clearTopChrome: true });
-  // #3639: a phone route with every vigil action already in view must not
-  // advertise scrolling. Measure after the tray is pinned, so the cue only
-  // appears when an action actually remains below the viewport.
-  window.requestAnimationFrame(() => {
-    // The cue itself can push the final action below the fold. Hide it before
-    // measuring, then reveal it only if actions overflow without that prompt.
-    vigilChoiceCue.hidden = true;
-    const needsScroll = [...(vigilActionButtons ?? [])].some(
-      (button) => !button.hidden && button.getBoundingClientRect().bottom > window.innerHeight,
-    );
-    vigilChoiceCue.hidden = !needsScroll;
-  });
+const vigilTrayController = createVigilTrayController({
+  window,
+  vigilChoice,
+  openVigilChoiceButton,
+  vigilChoiceCue,
+  vigilActionButtons,
+  scrollDialogueToNewestSection,
 });
 const deliverButton = document.querySelector("#deliverButton");
 const soundButton = document.querySelector("#soundButton");
@@ -1272,20 +1255,11 @@ const presentationOrchestrator = createPresentationOrchestrator({
     get syncReturnToneSurfaces() {
       return syncReturnToneSurfaces;
     },
-    get vigilActionButtons() {
-      return vigilActionButtons;
-    },
     get vigilChoice() {
       return vigilChoice;
     },
-    get vigilChoiceCue() {
-      return vigilChoiceCue;
-    },
-    get vigilChoiceExpanded() {
-      return vigilChoiceExpanded;
-    },
-    set vigilChoiceExpanded(value) {
-      vigilChoiceExpanded = value;
+    updateVigilTray({ visible }) {
+      vigilTrayController.update({ visible });
     },
   },
 });
