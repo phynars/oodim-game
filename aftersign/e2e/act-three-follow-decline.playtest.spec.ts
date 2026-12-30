@@ -1,12 +1,10 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { playRoute } from "./helpers/route";
-import { actOneEnd } from "./helpers/routes";
+import { actThreeChildChoice } from "./helpers/routes";
 import {
   PHONE,
-  CONTINUE_TO_ACT_TWO,
   TEST_TIMEOUT,
   WAIT,
-  tap,
   tapVisible,
   trackPendingSaves,
   closeAfterSavesSettle,
@@ -24,17 +22,7 @@ test.describe("Act III follow/decline (#3705)", () => {
   const reachDelivered = async (page: Page, branch: "read-name" | "pocket-unread") => {
     const id = `${branch}-${Date.now()}`;
     const url = `/aftersign/?slot=act-three-follow-${id}&player=e2e-${id}`;
-    await playRoute(page, url, actOneEnd("blunt", "archive-decoy", "keep-official-record", "take"), { inViewport: true });
-    await tap(page, CONTINUE_TO_ACT_TWO);
-    const opening = page.locator('[data-act-two-opening-id="episode-two-act-two-take-opening"]');
-    await tapVisible(page, opening.getByRole("button", { name: /I know where to begin/ }));
-    await tapVisible(page, opening.getByRole("button", { name: "Enter the first door" }));
-    await tapVisible(page, page.getByRole("button", { name: "Step through the first door" }));
-    await tapVisible(page, page.getByRole("button", { name: branch === "read-name" ? "Read the name on the letter" : "Pocket it unread" }));
-    await tapVisible(page, page.getByRole("button", { name: "Carry the letter into Act III" }));
-    await tapVisible(page, page.getByRole("button", {
-      name: branch === "read-name" ? "Hand the clerk the letter you read" : "Give the Child the sealed letter",
-    }));
+    await playRoute(page, url, actThreeChildChoice("blunt", "archive-decoy", "keep-official-record", "take", branch), { inViewport: true });
     await expect(page.locator(`[data-act-three-reaction="${branch}"]`)).toBeVisible({ timeout: WAIT });
     return url;
   };
@@ -60,12 +48,9 @@ test.describe("Act III follow/decline (#3705)", () => {
       await tapVisible(page, page.getByRole("button", { name: label }));
       await expect(page.locator(`[data-act-three-child-response="${id}"]`)).toHaveText(line, { timeout: WAIT });
       await expect(page.getByText(other)).toHaveCount(0);
-      const finale = page.locator('[data-episode-two-completion-title="true"]');
-      await expect(finale).toHaveText("Episode 2 finale");
-      await expect(finale).toBeInViewport();
-      await expect(page.locator('[data-act-three-continuation="content-complete"]')).toContainText(
-        "This is the final screen for Episode 2. No further story yet; your progress is saved, so you can safely leave until the next episode.",
-      );
+      const opening = page.locator(`[data-episode-three-opening-id="episode-three-child-${id}-opening"]`);
+      await expect(opening).toBeVisible();
+      await expect(opening).toContainText(id === "follow" ? "You chose to follow the Child" : "You chose to decline the Child");
       // #3739: from the top of the page, every end-card control fits the
       // 844px fold and the "Scroll for more controls" cue is not shown.
       await page.evaluate(() => window.scrollTo(0, 0));
@@ -101,7 +86,7 @@ test.describe("Act III follow/decline (#3705)", () => {
       const restored = await freshPhonePage(browser);
       await restored.page.goto(url, { waitUntil: "load" });
       await expect(restored.page.locator(`[data-act-three-child-response="${id}"]`)).toHaveText(line, { timeout: WAIT });
-      await expect(restored.page.locator('[data-episode-two-completion-title="true"]')).toHaveText("Episode 2 finale");
+      await expect(restored.page.locator(`[data-episode-three-opening-id="episode-three-child-${id}-opening"]`)).toBeVisible();
       await expect(restored.page.getByRole("button", { name: "Follow the Child" })).toHaveCount(0);
       await expect(restored.page.getByRole("button", { name: "Decline and stay" })).toHaveCount(0);
       await restored.context.close();

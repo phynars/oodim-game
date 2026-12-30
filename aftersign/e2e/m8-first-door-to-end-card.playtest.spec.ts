@@ -30,7 +30,7 @@ const POCKET_REACTION = "Unaddressed Child: You kept the seal unbroken. Then the
 const FOLLOW_LINE = "Unaddressed Child: Then walk with me. The next door has your name on it too.";
 const DECLINE_LINE = "Unaddressed Child: Then I'll go on alone. Remember that you let me.";
 const END_CARD_COPY =
-  "This is the final screen for Episode 2. No further story yet; your progress is saved, so you can safely leave until the next episode.";
+  "Episode 2 is complete and your progress is saved. Episode 3 begins below.";
 
 type Branch = "read-name" | "pocket-unread";
 type Answer = "follow" | "decline";
