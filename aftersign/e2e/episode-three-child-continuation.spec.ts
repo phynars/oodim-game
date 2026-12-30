@@ -25,7 +25,7 @@ async function choose(page: Page, choice: "follow" | "decline", slot: string) {
 test.describe("Episode 3 Child continuation (#3766)", () => {
   test.use(PHONE);
 
-  test("opens Episode 3 only after a Child follow or decline tap", async ({ page }) => {
+  test("shows separate Child follow and decline controls at the Episode 2 finale", async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT);
     await reachFinale(page, `episode-three-controls-${Date.now()}`);
     await expect(page.getByRole("button", { name: FOLLOW })).toBeVisible();
