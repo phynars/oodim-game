@@ -232,8 +232,17 @@ export const renderEpisodeTwoNextBeat = (
                   : "The quiet corridor holds open for the road you chose.";
               },
             ), outcome);
-            episodeThree.append(title, childLine, io, controls);
-            scene.append(reaction, episodeThree);
+            episodeThree.append(title, io, controls);
+            const endCard = doc.createElement("p");
+            endCard.setAttribute("data-episode-two-end-card", "true");
+            const firstDoorLabel = FIRST_DOOR_LETTER_CHOICES.find((choice) => choice.id === step)?.label;
+            const childChoiceLabel = ACT_THREE_CHILD_CHOICES.find((choice) => choice.id === childChoice)?.label;
+            endCard.textContent = [
+              firstDoorLabel ? `First door: ${firstDoorLabel}.` : null,
+              `Delivery: ${delivery.controlLabel}.`,
+              childChoiceLabel ? `Follow or decline: ${childChoiceLabel}.` : null,
+            ].filter(Boolean).join(" ");
+            scene.append(reaction, childLine, completionTitle, completion, endCard, episodeThree);
           } else {
             const ask = doc.createElement("p");
             ask.setAttribute("data-act-three-child-ask", "true");

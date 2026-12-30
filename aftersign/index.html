@@ -892,6 +892,20 @@
           margin-top: 1px;
           padding-top: 0;
         }
+        /* #3766: the Episode 2 finale now also carries the Episode 3
+           opening; tighten its text spacing so the whole card, Replay and
+           Start fresh still fit a 390x844 phone without scrolling. */
+        .panel:has([data-episode-three-opening-id]) #episodeOneEnding p {
+          margin: 4px 0;
+        }
+        .panel:has([data-episode-three-opening-id]) #episodeOneEnding p:empty {
+          display: none;
+        }
+        .panel:has([data-episode-three-opening-id]) #episodeOneEnding h2 {
+          margin: 8px 0 4px;
+          font-size: 18px;
+          line-height: 1.2;
+        }
       }
 
       /* Inline label (no full-width row) so the separated section adds no
