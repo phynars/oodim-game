@@ -101,8 +101,19 @@ import {
   readAuthoritativeSave,
   writeAuthoritativeSave,
 } from "./server-authoritative-save.js";
-import { chooseIoReturningSessionLine } from "../packages/aftersign/src/ioReturningSession";
-import { getIoReturningSessionRecognitionLines } from "../apps/web/src/aftersign/ioReturningSessionLines.ts";
+import {
+  aftersignDeliveryCompleteLine,
+  aftersignPacketRecallLine,
+  aftersignPacketRecallToken,
+  aftersignRouteOutcomeLine,
+  buildIoContinueBeats,
+  chooseIoReturningSessionLine,
+  getIoReturningSessionRecognitionLines,
+  IO_RETURN_TONE_OPTIONS,
+  renderJobAcceptedAcknowledgement,
+  stampIoSecondPacketPointer,
+  stampPacketRecallLine,
+} from "./src/ioStoryAdapter.js";
 // Note (PR #1236): the direct import of `AFTERSIGN_NEXT_JOB_BEAT` was
 // removed here — the served-page handoff line is now sourced through
 // `buildIoContinueBeats(reason)[1].line` (see the import right below).
@@ -135,13 +146,7 @@ import { getIoReturningSessionRecognitionLines } from "../apps/web/src/aftersign
 // (before the real branches in `lineForBeat`) inverts the ordering and
 // reds the test. Same discipline as the npcMemoryDialogue comment
 // further down.
-import {
-  buildIoContinueBeats,
-  IO_RETURN_TONE_OPTIONS,
-} from "../apps/web/src/aftersign/story/ioContinueBeats.ts";
 import { servedIoDialogue } from "./src/ioServedDialogue.js";
-import { renderJobAcceptedAcknowledgement } from "../apps/web/src/aftersign/aftersignJobAcceptedRender.ts";
-import { stampIoSecondPacketPointer } from "../apps/web/src/aftersign/ioSecondPacketPointerRender.ts";
 // PR #1884 re-review (Mara Okonkwo) — Io's job-acceptance line, wired
 // into the served page as a SIBLING paragraph next to `#line` (same
 // discipline as `#ioSecondPacketPointer` above and `#ioReturnLine` /
@@ -154,10 +159,6 @@ import { stampIoSecondPacketPointer } from "../apps/web/src/aftersign/ioSecondPa
 // `aftersign/e2e/aftersign-job-take-feel.playtest.spec.ts` real-taps
 // the safe-delivery offer and pins the stamped line + jobId axis.
 import { stampIoRouteReturnLine } from "./src/ioRouteReturnRender.js";
-import { aftersignRouteOutcomeLine } from "../apps/web/src/aftersign/aftersignRouteOutcomeCopy.js";
-import { aftersignDeliveryCompleteLine } from "../apps/web/src/aftersign/aftersignDeliveryCompleteCopy.js";
-import { aftersignPacketRecallLine, aftersignPacketRecallToken } from "../apps/web/src/aftersign/aftersignPacketRecallCopy.js";
-import { stampPacketRecallLine } from "../apps/web/src/aftersign/aftersignPacketRecallRender.ts";
 import {
   stampAftersignBeat,
   stampAftersignChoice,
