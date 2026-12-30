@@ -49,6 +49,8 @@ test.describe("Episode 2 acknowledgement and delivery outcome (#3769)", () => {
     const opening = await openActTwo(page, "take");
     await tapVisible(page, opening.getByRole("button", { name: /I know where to begin/ }));
     await expect(opening.locator('[data-act-two-continuation="to-be-continued"]')).toContainText("The next story beat is waiting beyond the first door.", { timeout: WAIT });
+    await expect(opening).not.toContainText(/end of Episode 2 for now/i);
+    await expect(opening).not.toContainText(/No further story/i);
     await expectVisibleInViewport(page, opening.getByRole("button", { name: "Enter the first door" }));
   });
 });
