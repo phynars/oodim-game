@@ -1,22 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 import { playRoute } from "./helpers/route";
-import { actOneEnd } from "./helpers/routes";
-import { PHONE, CONTINUE_TO_ACT_TWO, TEST_TIMEOUT, WAIT, tap, tapVisible } from "./helpers/actTwoContinuation";
+import { actThreeChildChoice } from "./helpers/routes";
+import { PHONE, TEST_TIMEOUT, WAIT, tapVisible } from "./helpers/actTwoContinuation";
 
 const FOLLOW = "Follow the Child";
 const DECLINE = "Decline and stay";
+const EPISODE_TWO_COMPLETE = "Episode 2 is complete and your progress is saved. Episode 3 begins below.";
 
 async function reachFinale(page: Page, slot: string) {
   const url = `/aftersign/?slot=${slot}&player=${slot}`;
-  await playRoute(page, url, actOneEnd("blunt", "archive-decoy", "keep-official-record", "take"), { inViewport: true });
-  await tap(page, CONTINUE_TO_ACT_TWO);
-  const opening = page.locator('[data-act-two-opening-id="episode-two-act-two-take-opening"]');
-  await tapVisible(page, opening.getByRole("button", { name: /I know where to begin/ }));
-  await tapVisible(page, opening.getByRole("button", { name: "Enter the first door" }));
-  await tapVisible(page, page.getByRole("button", { name: "Step through the first door" }));
-  await tapVisible(page, page.getByRole("button", { name: "Read the name on the letter" }));
-  await tapVisible(page, page.getByRole("button", { name: "Carry the letter into Act III" }));
-  await tapVisible(page, page.getByRole("button", { name: "Hand the clerk the letter you read" }));
+  await playRoute(page, url, actThreeChildChoice("blunt", "archive-decoy", "keep-official-record", "take", "read-name"), { inViewport: true });
   await expect(page.getByRole("button", { name: FOLLOW })).toBeVisible({ timeout: WAIT });
   return url;
 }
@@ -32,11 +25,18 @@ async function choose(page: Page, choice: "follow" | "decline", slot: string) {
 test.describe("Episode 3 Child continuation (#3766)", () => {
   test.use(PHONE);
 
-  test("shows separate Child follow and decline controls at the Episode 2 finale", async ({ page }) => {
+  test("opens Episode 3 only after a Child follow or decline tap", async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT);
     await reachFinale(page, `episode-three-controls-${Date.now()}`);
     await expect(page.getByRole("button", { name: FOLLOW })).toBeVisible();
     await expect(page.getByRole("button", { name: DECLINE })).toBeVisible();
+    // Before the answer no Episode 3 opening exists; the tap creates it.
+    await expect(page.locator("[data-episode-three-opening-id]")).toHaveCount(0);
+    await tapVisible(page, page.getByRole("button", { name: FOLLOW }));
+    await expect(page.locator('[data-episode-three-opening-id="episode-three-child-follow-opening"]')).toBeVisible({ timeout: WAIT });
+    // The finale no longer claims there is no further story.
+    await expect(page.locator('[data-act-three-continuation="content-complete"]')).toHaveText(EPISODE_TWO_COMPLETE);
+    await expect(page.getByText(/No further story/)).toHaveCount(0);
   });
 
   test("follows the Child into the follow-specific Episode 3 opening", async ({ page }) => {

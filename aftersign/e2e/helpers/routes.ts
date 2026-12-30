@@ -519,6 +519,33 @@ export const actTwoEnd = (
   steps: toActTwoEnd(reason, maud, door, niko),
 });
 
+export type FirstDoorLetter = "read-name" | "pocket-unread";
+const ACT_THREE_SCENE: Record<FirstDoorLetter, string> = {
+  "read-name": "episode-two-act-three-read-name-delivery",
+  "pocket-unread": "episode-two-act-three-pocket-unread-delivery",
+};
+
+/** Episode 2 Act III: the letter is delivered and the Unaddressed Child's
+ *  Follow / Decline controls are on screen (the Act III finale choice). */
+export const actThreeChildChoice = (
+  reason: ReturnReason,
+  maud: MaudChoice,
+  door: DoorChoice,
+  niko: NikoAnswer,
+  letter: FirstDoorLetter,
+): Route => ({
+  name: `e2-act-three-child-choice--${reason}--${maud}--${door}--${niko}--${letter}`,
+  steps: [
+    ...toActTwoEnd(reason, maud, door, niko),
+    tap('[data-act-two-continuation="enter-first-door"]'),
+    tap('[data-episode-two-next-step="through-first-door"]'),
+    tap(`[data-first-door-letter="${letter}"]`),
+    tap('[data-act-three-continuation="enter"]'),
+    tap(`[data-act-three-delivery="${ACT_THREE_SCENE[letter]}"]`),
+    see('[data-act-three-child-choices="true"]'),
+  ],
+});
+
 /** The routes the specs use. checkpoints.spec.ts checks each one that has a
  *  committed fixture. Add a route here when a spec starts using it. */
 export const USED_ROUTES: Route[] = [
@@ -540,4 +567,6 @@ export const USED_ROUTES: Route[] = [
   episodeOneVigilEnd("kind", "spare-vigil"),
   actTwoEnd("blunt", "archive-decoy", "keep-official-record", "take"),
   actTwoEnd("blunt", "archive-decoy", "keep-official-record", "refuse"),
+  actThreeChildChoice("blunt", "archive-decoy", "keep-official-record", "take", "read-name"),
+  actThreeChildChoice("blunt", "archive-decoy", "keep-official-record", "take", "pocket-unread"),
 ];

@@ -1,12 +1,10 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { playRoute } from "./helpers/route";
-import { actOneEnd } from "./helpers/routes";
+import { actThreeChildChoice } from "./helpers/routes";
 import {
   PHONE,
-  CONTINUE_TO_ACT_TWO,
   TEST_TIMEOUT,
   WAIT,
-  tap,
   tapVisible,
   trackPendingSaves,
   closeAfterSavesSettle,
@@ -24,17 +22,7 @@ test.describe("Act III follow/decline (#3705)", () => {
   const reachDelivered = async (page: Page, branch: "read-name" | "pocket-unread") => {
     const id = `${branch}-${Date.now()}`;
     const url = `/aftersign/?slot=act-three-follow-${id}&player=e2e-${id}`;
-    await playRoute(page, url, actOneEnd("blunt", "archive-decoy", "keep-official-record", "take"), { inViewport: true });
-    await tap(page, CONTINUE_TO_ACT_TWO);
-    const opening = page.locator('[data-act-two-opening-id="episode-two-act-two-take-opening"]');
-    await tapVisible(page, opening.getByRole("button", { name: /I know where to begin/ }));
-    await tapVisible(page, opening.getByRole("button", { name: "Enter the first door" }));
-    await tapVisible(page, page.getByRole("button", { name: "Step through the first door" }));
-    await tapVisible(page, page.getByRole("button", { name: branch === "read-name" ? "Read the name on the letter" : "Pocket it unread" }));
-    await tapVisible(page, page.getByRole("button", { name: "Carry the letter into Act III" }));
-    await tapVisible(page, page.getByRole("button", {
-      name: branch === "read-name" ? "Hand the clerk the letter you read" : "Give the Child the sealed letter",
-    }));
+    await playRoute(page, url, actThreeChildChoice("blunt", "archive-decoy", "keep-official-record", "take", branch), { inViewport: true });
     await expect(page.locator(`[data-act-three-reaction="${branch}"]`)).toBeVisible({ timeout: WAIT });
     return url;
   };
