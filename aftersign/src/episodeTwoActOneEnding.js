@@ -13,8 +13,8 @@ const UNADDRESSED_CHILD_ANSWER_COPY = Object.freeze({
 });
 
 const UNADDRESSED_CHILD_RESPONSE_COPY = Object.freeze({
-  "i-dont-know": "Unaddressed Child: Then we begin by listening together.",
-  "i-know-where-to-begin": "Unaddressed Child: Then show me the first door.",
+  "i-dont-know": "Unaddressed Child: You said, \"I don't know.\" Then we begin by listening together.",
+  "i-know-where-to-begin": "Unaddressed Child: You said, \"I know where to begin.\" Then show me the first door.",
 });
 
 const UNADDRESSED_CHILD_CALL_COPY = Object.freeze({
@@ -275,6 +275,7 @@ export const renderEpisodeTwoNextBeat = (
  */
 export const actTwoOpeningForStory = ({ beat, story, delivery } = {}) => {
   const answer = story?.nikoShortcutAnswer;
+  const job = episodeTwoJobForStory(story);
   if (beat !== ACT_TWO_OPENING_BEATS[answer]) return null;
   const unaddressedChildAnswer = UNADDRESSED_CHILD_ANSWER_COPY[story?.unaddressedChildAnswer]
     ? story.unaddressedChildAnswer
@@ -282,6 +283,7 @@ export const actTwoOpeningForStory = ({ beat, story, delivery } = {}) => {
   return Object.freeze({
     id: beat,
     answer,
+    doorChoice: job?.doorChoice ?? null,
     copy: ACT_TWO_OPENING_COPY[answer],
     unaddressedChildAnswer,
     unaddressedChildCallAnswer: UNADDRESSED_CHILD_CALL_COPY[story?.unaddressedChildCallAnswer]
@@ -344,11 +346,12 @@ export const renderEpisodeTwoActTwoOpening = (
     response.textContent = UNADDRESSED_CHILD_RESPONSE_COPY[childAnswer];
     const endCard = doc.createElement("p");
     endCard.setAttribute("data-act-two-end-card", "true");
+    const job = episodeTwoJobForStory({ doorChoice: opening.doorChoice });
     endCard.textContent = [
-      `Act II complete. Shortcut answer: ${opening.answer}.`,
+      `Act II complete. Delivery confirmed: ${job?.name ?? "Unknown delivery"}. Shortcut answer: ${opening.answer}.`,
       `Unaddressed Child: Where do you begin? Your answer: ${childAnswer === "i-know-where-to-begin"
         ? opening.answer === "take" ? "I know where to begin by the quiet door." : "I know where to begin the long way."
-        : UNADDRESSED_CHILD_ANSWER_COPY[childAnswer]}`, 
+        : UNADDRESSED_CHILD_ANSWER_COPY[childAnswer]}`,
       opening.unaddressedChildCallAnswer
         ? `Unaddressed Child call: ${UNADDRESSED_CHILD_CALL_COPY[opening.unaddressedChildCallAnswer]}.`
         : null,
@@ -362,7 +365,7 @@ export const renderEpisodeTwoActTwoOpening = (
     completion.textContent = "Episode 2, Act II is complete.";
     const continued = doc.createElement("p");
     continued.setAttribute("data-act-two-continuation", "to-be-continued");
-    continued.textContent = "This is the end of Episode 2 for now. No further story is available yet; your progress is saved, and a future episode will continue from here.";
+    continued.textContent = "The next story beat is waiting beyond the first door. Your progress is saved; continue when you are ready.";
     const continueButton = doc.createElement("button");
     continueButton.type = "button";
     continueButton.textContent = "Enter the first door";
