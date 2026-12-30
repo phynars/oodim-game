@@ -227,6 +227,12 @@ test.describe("AFTERSIGN aftersign-job-take feel (phone tap)", () => {
     // STORY/STATE CONTRACT — one canonical acknowledgement is visible for
     // the selected job. This is the player-visible receipt; a second sibling
     // acknowledgement would make the count fail.
+    //
+    // #3765: served main.js now reaches `renderJobAcceptedAcknowledgement`
+    // through the local `aftersign/src/ioStoryAdapter.js` boundary instead
+    // of importing apps/web directly. If that adapter drops or misnames the
+    // re-export, the served module fails to load and this receipt (rendered
+    // by the adapter-supplied renderer after a real tap) never appears.
     const acknowledgement = page.locator(
       `[data-aftersign-job-take-ack="${SAFE_DELIVERY_JOB_ID}"]`,
     );

@@ -50,6 +50,12 @@ const ioDialogueResolverSource = readFileSync(
   "utf8",
 );
 
+// #3765: legacy Io-story imports are isolated behind this adapter.
+const ioStoryAdapterSource = readFileSync(
+  resolve(here, "../../../../aftersign/src/ioStoryAdapter.js"),
+  "utf8",
+);
+
 const RED_TAG_LINE =
   "Done. Red tag delivered to Saint Orra. She files it under your name. Come back, and she will know the courier who carried it.";
 const BLUE_PACKET_LINE =
@@ -119,8 +125,13 @@ describe("served delivery-complete wiring in aftersign/main.js", () => {
     // + call site AND assert the old inline ternary strings no
     // longer live in main.js — a future author who reverts the
     // extraction reds this test, not just a review.
-    expect(servedRendererSource).toContain(
-      'import { aftersignDeliveryCompleteLine } from "../apps/web/src/aftersign/aftersignDeliveryCompleteCopy.js";',
+    // #3765: main.js reaches the frozen copy through the local
+    // ioStoryAdapter boundary; the adapter re-exports the frozen module.
+    expect(servedRendererSource).toMatch(
+      /import \{[^}]*\baftersignDeliveryCompleteLine\b[^}]*\} from "\.\/src\/ioStoryAdapter\.js";/,
+    );
+    expect(ioStoryAdapterSource).toContain(
+      'export { aftersignDeliveryCompleteLine } from "../../apps/web/src/aftersign/aftersignDeliveryCompleteCopy.js";',
     );
     // #2783: the packet-delivered branch moved into
     // aftersign/src/ioDialogueResolver.js. main.js must inject the frozen
