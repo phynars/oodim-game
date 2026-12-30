@@ -98,6 +98,7 @@ test.describe("AFTERSIGN served audio", () => {
     const reset = page.locator(".slice-save-controls #resetButton");
     await tapVisible(reset);
     await expect(reset).toHaveText("Confirm start fresh");
+    await expect(page.locator("#resetWarning")).toHaveText("This erases your progress and resets your sound setting");
     await tapVisible(reset);
     await expect(reset).toHaveText("Start fresh");
     await expect(page.locator("#soundButton")).toHaveText("Enable music");

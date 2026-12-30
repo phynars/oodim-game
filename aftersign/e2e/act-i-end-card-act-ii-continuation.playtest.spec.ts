@@ -212,7 +212,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await expect(restoredPage.locator("#resetWarning")).toBeHidden();
       await tapVisible(restoredPage, restoredPage.locator("#resetButton"));
       await expect(restoredPage.locator("#resetButton")).toHaveText("Confirm start fresh");
-      await expect(restoredPage.locator("#resetWarning")).toHaveText("This erases your progress");
+      await expect(restoredPage.locator("#resetWarning")).toHaveText("This erases your progress and resets your sound setting");
       await expectVisibleInViewport(restoredPage, restoredPage.locator("#resetWarning"));
       await tapVisible(restoredPage, restoredPage.locator("#cancelResetButton"));
       await expect(restoredPage.locator("#resetWarning")).toBeHidden();
