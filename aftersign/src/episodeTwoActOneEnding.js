@@ -206,19 +206,34 @@ export const renderEpisodeTwoNextBeat = (
           completion.setAttribute("data-act-three-continuation", "content-complete");
           completion.textContent = "This is the final screen for Episode 2. No further story yet; your progress is saved, so you can safely leave until the next episode.";
           if (childChoice) {
+            const episodeThree = doc.createElement("section");
+            const openingId = `episode-three-child-${childChoice}-opening`;
+            episodeThree.setAttribute("data-episode-three-opening-id", openingId);
+            const title = doc.createElement("h2");
+            title.textContent = "Episode 3 — The next door";
             const childLine = doc.createElement("p");
             childLine.setAttribute("data-act-three-child-response", childChoice);
             childLine.textContent = ACT_THREE_CHILD_CHOICE_COPY[childChoice];
-            const endCard = doc.createElement("p");
-            endCard.setAttribute("data-episode-two-end-card", "true");
-            const firstDoorLabel = FIRST_DOOR_LETTER_CHOICES.find((choice) => choice.id === step)?.label;
-            const childChoiceLabel = ACT_THREE_CHILD_CHOICES.find((choice) => choice.id === childChoice)?.label;
-            endCard.textContent = [
-              firstDoorLabel ? `First door: ${firstDoorLabel}.` : null,
-              `Delivery: ${delivery.controlLabel}.`,
-              childChoiceLabel ? `Follow or decline: ${childChoiceLabel}.` : null,
-            ].filter(Boolean).join(" ");
-            scene.append(reaction, childLine, completionTitle, completion, endCard);
+            const io = doc.createElement("p");
+            io.setAttribute("data-episode-three-io-choice", childChoice);
+            io.textContent = childChoice === "follow"
+              ? "Io: You chose to follow the Child. The next door is open."
+              : "Io: You chose to decline the Child. The corridor is yours to keep.";
+            const controls = doc.createElement("div");
+            controls.setAttribute("data-episode-three-controls", childChoice);
+            const outcome = doc.createElement("p");
+            outcome.setAttribute("data-episode-three-control-outcome", childChoice);
+            controls.append(makeButton(
+              childChoice === "follow" ? "Enter the next door" : "Walk the quiet corridor",
+              { "data-episode-three-control": childChoice },
+              () => {
+                outcome.textContent = childChoice === "follow"
+                  ? "The next door opens onto a light you chose to share."
+                  : "The quiet corridor holds open for the road you chose.";
+              },
+            ), outcome);
+            episodeThree.append(title, childLine, io, controls);
+            scene.append(reaction, episodeThree);
           } else {
             const ask = doc.createElement("p");
             ask.setAttribute("data-act-three-child-ask", "true");
