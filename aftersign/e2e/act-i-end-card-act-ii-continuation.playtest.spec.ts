@@ -122,7 +122,9 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       const completion = opening.locator('[data-act-two-continuation="content-complete"]');
       await expect(completion).toHaveText("Episode 2, Act II is complete.");
       const continued = opening.locator('[data-act-two-continuation="to-be-continued"]');
-      await expect(continued).toHaveText("This is the end of Episode 2 for now. No further story is available yet; your progress is saved, and a future episode will continue from here.");
+      // #3769 — the Act II card no longer claims a false ending; it points at
+      // the visible "Enter the first door" continuation below.
+      await expect(continued).toHaveText("The next story beat is waiting beyond the first door. Your progress is saved; continue when you are ready.");
       await expectVisibleInViewport(page, continued);
       const endCard = opening.locator('[data-act-two-end-card="true"]');
       await expect(endCard).toContainText(`Shortcut answer: ${answer}`);
