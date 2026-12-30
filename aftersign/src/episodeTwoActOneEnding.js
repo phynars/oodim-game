@@ -277,7 +277,9 @@ export const renderEpisodeTwoNextBeat = (
   const title = doc.createElement("strong");
   title.textContent = "End of Episode 2, Act II";
   const copy = doc.createElement("p");
-  copy.textContent = "The Unaddressed Child leads you to a door with no name. This is the end of Episode 2 for now; no further story is available yet.";
+  // Product plan AC: a card that offers a forward control must not claim
+  // that no further story is available (false ending, run ccab473b).
+  copy.textContent = "The Unaddressed Child leads you to a door with no name. Your progress is saved; step through when you are ready to go on.";
   const outcome = doc.createElement("p");
   outcome.setAttribute("data-episode-two-continuation-outcome", "entered-first-door");
   outcome.textContent = "You enter the first door. Your progress is saved, and a future episode will continue from here.";

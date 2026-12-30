@@ -138,7 +138,9 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await tapVisible(page, continueBeyondActTwo);
       const nextBeat = page.locator('[data-episode-two-next-beat="true"]');
       await expect(nextBeat).toContainText("End of Episode 2, Act II");
-      await expect(nextBeat).toContainText("end of Episode 2 for now; no further story is available yet");
+      await expect(nextBeat).toContainText("step through when you are ready to go on");
+    await expect(nextBeat).not.toContainText(/no further story|end of Episode 2 for now/i);
+    await expect(nextBeat.getByRole("button", { name: "Step through the first door" })).toBeVisible();
       await expect(nextBeat.locator('[data-episode-two-continuation-outcome="entered-first-door"]'))
         .toHaveText("You enter the first door. Your progress is saved, and a future episode will continue from here.");
       // A new browser context has no in-memory game state, so this distinguishes
@@ -157,7 +159,8 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
       await restoredPage.goto(`/aftersign/?slot=act-two-${answer}-${id}&player=e2e-${id}`, { waitUntil: "load" });
       const restoredNextBeat = restoredPage.locator('[data-episode-two-next-beat="true"]');
       await expect(restoredNextBeat).toContainText("End of Episode 2, Act II", { timeout: WAIT });
-      await expect(restoredNextBeat).toContainText("end of Episode 2 for now; no further story is available yet");
+      await expect(restoredNextBeat).toContainText("step through when you are ready to go on");
+    await expect(restoredNextBeat).not.toContainText(/no further story|end of Episode 2 for now/i);
       await expect(restoredNextBeat.locator('[data-episode-two-continuation-outcome="entered-first-door"]'))
         .toHaveText("You enter the first door. Your progress is saved, and a future episode will continue from here.");
       // #3587 — the door end must offer a forward, non-rewinding step, not

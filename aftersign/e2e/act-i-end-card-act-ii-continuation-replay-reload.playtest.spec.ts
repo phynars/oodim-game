@@ -91,7 +91,7 @@ test.describe("Act I end-card Act II continuation (#3054)", () => {
     await tapVisible(page, opening.getByRole("button", { name: "Enter the first door" }));
     const ending = page.locator('[data-episode-two-next-beat="true"]');
     await expect(ending).toContainText("End of Episode 2, Act II", { timeout: WAIT });
-    await expect(ending).toContainText("end of Episode 2 for now");
+    await expect(ending).not.toContainText(/end of Episode 2 for now|no further story/i);
 
     const clearsBefore = saves.landedClears;
     await tapVisible(page, page.locator("#resetButton"));
