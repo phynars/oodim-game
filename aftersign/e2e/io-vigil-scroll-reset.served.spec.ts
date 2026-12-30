@@ -26,6 +26,8 @@ test.describe("Io-to-vigil screen transition", () => {
     await opener.tap();
 
     const vigil = page.locator("#vigilChoice");
+    await expect(opener).toHaveAttribute("aria-expanded", "true");
+    await expect(opener).toBeHidden();
     await expect(page.locator("#lightVigilButton")).toBeVisible({ timeout: WAIT_MS });
     // The route choices remain mounted at this beat, so this verifies the
     // tray pin moves the stale Io group out of the phone viewport.

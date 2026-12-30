@@ -724,7 +724,6 @@ export const createPresentationOrchestrator = ({
       const vigilVisible =
         isNextJobBeat
         && !rt.state.story.endingId;
-      if (!vigilVisible) rt.vigilChoiceExpanded = false;
       if (rt.vigilChoice.dataset.visible !== String(vigilVisible)) {
         rt.vigilChoice.dataset.visible = String(vigilVisible);
         // #3098: the tray is a reveal. Bring its controls into view on the
@@ -732,17 +731,7 @@ export const createPresentationOrchestrator = ({
         // who has scrolled by hand.
         if (vigilVisible) rt.scrollDialogueToNewestSection(rt.vigilChoice);
       }
-      if (rt.openVigilChoiceButton) {
-        rt.openVigilChoiceButton.hidden = !vigilVisible || rt.vigilChoiceExpanded;
-        rt.openVigilChoiceButton.setAttribute("aria-expanded", String(rt.vigilChoiceExpanded));
-      }
-      // #3639: opening the tray measures whether any action is below the
-      // phone viewport and sets the cue. Do not overwrite that result on a
-      // later render merely because the tray remains expanded.
-      if (rt.vigilChoiceCue && !rt.vigilChoiceExpanded) rt.vigilChoiceCue.hidden = true;
-      rt.vigilActionButtons?.forEach((button) => {
-        button.hidden = !rt.vigilChoiceExpanded;
-      });
+      rt.updateVigilTray({ visible: vigilVisible });
     }
 
     // #1372 — M-LOOP-E1: the ROUTE/RISK choice is only offered at
