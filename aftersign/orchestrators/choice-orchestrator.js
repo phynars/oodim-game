@@ -1,11 +1,14 @@
 // Owns the served `choose(choiceId)` choice handler (moved verbatim from main.js, #3567).
-// Every main.js binding it reads is injected through `deps`: main.js passes
+// Every main.js binding it reads is injected through grouped interfaces: main.js passes
 // getters (read at call time, so names declared later in main.js raise no
 // TDZ error) and setters for the main.js `let` bindings choose writes.
 // Interfaces are grouped by ownership. Access stays late-bound so main.js can
 // safely construct this orchestrator before every binding has been initialized.
-export const createChoiceOrchestrator = ({ state, choices, ui, persistence, episode }) => {
+export const createChoiceOrchestrator = ({ state: bindings, choices, ui, persistence, episode }) => {
   const choose = async (choiceId) => {
+  // `bindings` carries main.js `let` bindings (read and written through
+  // getters/setters) plus the live game `state` object.
+  const state = bindings.state;
   // Both ending cards are terminal. Maud's card deliberately leaves the
   // Unlit Door available, but no stale control from an earlier beat may
   // replace its recorded bell outcome after the name choice has committed.
@@ -31,13 +34,13 @@ export const createChoiceOrchestrator = ({ state, choices, ui, persistence, epis
   // Orra branches below GRANT it, so an Orra id rejected/handled by the
   // route controller can no longer grab the floor.
   if (choiceId !== "meet-orra" && choiceId !== "return-to-orra") {
-    state.orraHasDialogueFloor = false;
+    bindings.orraHasDialogueFloor = false;
   }
   if (choices.routeChoiceController.input.choose(choiceId)) return;
 
   if (choiceId === "deliver-packet") {
     if (state.scene.beat === "io-next-job") {
-      state.ioSecondPacketResponseLine = null;
+      bindings.ioSecondPacketResponseLine = null;
       state.packet = {
         delivered: false,
         route: null,
@@ -227,7 +230,7 @@ export const createChoiceOrchestrator = ({ state, choices, ui, persistence, epis
   if (choiceId === "meet-orra") {
     // `meet-orra` is retained as the normal adapter target for the rendered
     // first-contact control; it is not an assertion-surface-only test hook.
-    state.orraHasDialogueFloor = true;
+    bindings.orraHasDialogueFloor = true;
     // M-ORRA-E1 (#1173) — the visible `#meetOrraButton` dispatches this
     // first-contact choice through the same canonical adapter as the vigil
     // controls. We only stamp the first-contact line id — no memory fact
@@ -433,7 +436,7 @@ export const createChoiceOrchestrator = ({ state, choices, ui, persistence, epis
         // visible packet can be tapped before the alternate Deliver control.
         // Reset the job-local outcomes here too: otherwise that direct path
         // carries the blue packet's seal and route selection into the red tag.
-        state.ioSecondPacketResponseLine = null;
+        bindings.ioSecondPacketResponseLine = null;
         state.packet = {
           delivered: false,
           route: null,
@@ -452,8 +455,8 @@ export const createChoiceOrchestrator = ({ state, choices, ui, persistence, epis
           ui.packetButton.dataset.packetJob = "red-tag";
         }
       }
-      state.ioSecondPacketPointerChoiceId = selectedChoice.id;
-      state.ioSecondPacketResponseLine = selectedChoice.response;
+      bindings.ioSecondPacketPointerChoiceId = selectedChoice.id;
+      bindings.ioSecondPacketResponseLine = selectedChoice.response;
       state.npcs.io.lastLine = selectedChoice.response;
       state.npcs.io.lastLineMemoryRefs = [];
       persistence.markStateDirty();
@@ -686,7 +689,7 @@ export const createChoiceOrchestrator = ({ state, choices, ui, persistence, epis
   }
 
   if (choiceId === "return-to-orra") {
-    state.orraHasDialogueFloor = true;
+    bindings.orraHasDialogueFloor = true;
     const selected = choices.selectOrraRecognitionLine(state.npcs.orra.memory);
     state.npcs.orra.lastLineId = selected.lineId;
     state.npcs.orra.lastLine = choices.lineCopyForOrraLineId(selected.lineId);

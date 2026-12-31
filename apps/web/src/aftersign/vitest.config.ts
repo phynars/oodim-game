@@ -79,6 +79,8 @@ export default defineConfig({
       "aftersign/test/aftersignPacketOrchestrator.test.ts",
       // #3220 — orchestrators barrel re-exports every orchestrator module
       "aftersign/test/aftersignOrchestratorsBarrel.test.ts",
+      // #3781 — choice orchestrator consumes grouped main.js interfaces
+      "aftersign/test/choiceOrchestratorInterfaces.test.ts",
     ],
   },
 });

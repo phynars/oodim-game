@@ -460,7 +460,7 @@ test("Io's served line speaks the reply to the second-packet choice the player t
     '[data-aftersign-io-second-packet-pointer="accept-second-packet"]',
   );
   await expect(acceptedPointer).toBeVisible({ timeout: WAIT_MS });
-  await expect(acceptedPointer).toHaveText(/Take the second packet/);
+  await expect(acceptedPointer).toHaveText(/Second packet is yours/);
   await expect(page.locator("#line")).not.toContainText(askReply);
 });
 
