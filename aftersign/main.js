@@ -23,6 +23,7 @@ import { createDialogueScrollOrchestrator } from "./orchestrators/dialogue-scrol
 import { createLineOrchestrator } from "./orchestrators/dialogue/line-orchestrator.js";
 import { createEpisodeOrchestrator } from "./orchestrators/episode-orchestrator.js";
 import { createChoiceOrchestrator } from "./orchestrators/choice-orchestrator.js";
+import { sceneIdForMcontinueBeat } from "./src/mcontinueRoutingContract.js";
 import { createInitialState } from "./orchestrators/index.js";
 import {
   ROUTE_MEMORY_CONFIRMATION_ATTR,
@@ -1976,12 +1977,8 @@ const sceneIdForBeat = (beat) => {
     case "packet-offered":
     case "packet-delivered":
       return "kiosk";
-    case "io-return-recognition":
-    case "return-tone-choice":
-    case "io-next-job":
-      return "io-return";
     default:
-      return null;
+      return sceneIdForMcontinueBeat(beat);
   }
 };
 

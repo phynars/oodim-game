@@ -62,6 +62,10 @@ test.describe("AFTERSIGN M-CONTINUE visible continuation", () => {
     await expect(toneChoice, "return-tone button should stay visible after recognition").toBeVisible({
       timeout: WAIT_MS,
     });
+    await expect(
+      page.locator('button[data-choice-id="ask-for-next-job"]'),
+      "next-job control must not be exposed before the player chooses a return tone",
+    ).toHaveCount(0);
     await toneChoice.tap();
     await waitForBeat("return-tone-choice");
 

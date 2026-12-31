@@ -1,4 +1,5 @@
 // Owns the served `choose(choiceId)` choice handler (moved verbatim from main.js, #3567).
+import { MCONTINUE_BEATS, mcontinueNextBeat } from "../src/mcontinueRoutingContract.js";
 // #3781: main.js passes grouped interfaces by value. `state` is the live game
 // state object; `bindings` holds explicit setters for the main.js `let`
 // bindings choose writes; `choices`, `ui`, `persistence` and `episode` hold
@@ -318,7 +319,7 @@ export const createChoiceOrchestrator = ({ state, bindings, choices, ui, persist
     state.interaction.pendingReturnReason = null;
     const pendingDownAt = state.interaction.pendingReturnDownAt ?? null;
     state.interaction.pendingReturnDownAt = null;
-    if (state.scene.beat !== "io-return-recognition") {
+    if (state.scene.beat !== MCONTINUE_BEATS.RECOGNITION) {
       return;
     }
     const enteredAt = state.interaction.recognitionEnteredAt;
@@ -349,7 +350,7 @@ export const createChoiceOrchestrator = ({ state, bindings, choices, ui, persist
     // This was the fresh run's first deliberate return tone. Subsequent
     // recognition beats in this run may use only facts minted after reset.
     state.story.freshStartRecognition = false;
-    episode.setBeat("return-tone-choice");
+    episode.setBeat(mcontinueNextBeat(MCONTINUE_BEATS.RECOGNITION));
     // #1234: the tone the player just struck is marked "for later
     // episode use" in the script — persist it durably NOW, not at the
     // next incidental save. Without this, the last write was
@@ -367,7 +368,7 @@ export const createChoiceOrchestrator = ({ state, bindings, choices, ui, persist
     // next-job beat authored in `packages/aftersign/next-job-beat.js`.
     // The trigger literal on the beat module (`after-return-tone-choice`)
     // is the contract this branch honors — same posture, same gate.
-    if (state.scene.beat !== "return-tone-choice") {
+    if (state.scene.beat !== MCONTINUE_BEATS.RETURN_TONE) {
       return;
     }
     // Io's handoff is a promise attached to the packet already on the
@@ -401,7 +402,7 @@ export const createChoiceOrchestrator = ({ state, bindings, choices, ui, persist
         ui.packetButton.dataset.packetJob = "red-tag";
       }
     }
-    episode.setBeat("io-next-job");
+    episode.setBeat(mcontinueNextBeat(MCONTINUE_BEATS.RETURN_TONE));
     await persistence.forceSave();
     persistence.publishState();
     return;
