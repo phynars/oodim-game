@@ -39,20 +39,24 @@ test.describe("Episode 3 Child continuation (#3766)", () => {
     await expect(page.getByText(/No further story/)).toHaveCount(0);
   });
 
-  test("follows the Child into the follow-specific Episode 3 opening", async ({ page }) => {
+  test("marks the follow continuation as saved and pending without inventing a choice", async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT);
     const { opening } = await choose(page, "follow", `episode-three-follow-${Date.now()}`);
-    await expect(opening).toContainText("You chose to follow the Child");
-    await tapVisible(page, opening.getByRole("button", { name: "Enter the next door" }));
-    await expect(opening.locator('[data-episode-three-control-outcome="follow"]')).toHaveText("The next door opens onto a light you chose to share.");
+    const control = opening.getByRole("button", { name: "Enter the next door" });
+    await tapVisible(page, control);
+    await expect(opening.locator('[data-episode-three-control-outcome="follow"]')).toHaveText("You followed the Child to the next door. Your progress is saved; Episode 3 continues in a future drop.");
+    await expect(opening).not.toContainText("chose to share");
+    await expect(control).toBeDisabled();
   });
 
-  test("declines the Child into the decline-specific Episode 3 opening", async ({ page }) => {
+  test("marks the decline continuation as saved and pending without inventing a choice", async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT);
     const { opening } = await choose(page, "decline", `episode-three-decline-${Date.now()}`);
-    await expect(opening).toContainText("You chose to decline the Child");
-    await tapVisible(page, opening.getByRole("button", { name: "Walk the quiet corridor" }));
-    await expect(opening.locator('[data-episode-three-control-outcome="decline"]')).toHaveText("The quiet corridor holds open for the road you chose.");
+    const control = opening.getByRole("button", { name: "Walk the quiet corridor" });
+    await tapVisible(page, control);
+    await expect(opening.locator('[data-episode-three-control-outcome="decline"]')).toHaveText("You declined the Child and kept the quiet corridor. Your progress is saved; Episode 3 continues in a future drop.");
+    await expect(opening).not.toContainText("chose to share");
+    await expect(control).toBeDisabled();
   });
 
   test("keeps Io recall bounded to the selected Child answer", async ({ page }) => {

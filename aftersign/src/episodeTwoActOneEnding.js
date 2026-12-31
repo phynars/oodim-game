@@ -144,7 +144,9 @@ export const renderEpisodeTwoNextBeat = (
     button.addEventListener("click", () => {
       if (button.disabled) return;
       button.disabled = true;
-      Promise.resolve(onClick?.()).finally(() => { button.disabled = false; });
+      Promise.resolve(onClick?.()).then((keepDisabled) => {
+        if (keepDisabled !== true) button.disabled = false;
+      }, () => { button.disabled = false; });
     });
     return button;
   };
@@ -225,15 +227,17 @@ export const renderEpisodeTwoNextBeat = (
             controls.setAttribute("data-episode-three-controls", childChoice);
             const outcome = doc.createElement("p");
             outcome.setAttribute("data-episode-three-control-outcome", childChoice);
-            controls.append(makeButton(
+            const controlButton = makeButton(
               childChoice === "follow" ? "Enter the next door" : "Walk the quiet corridor",
               { "data-episode-three-control": childChoice },
               () => {
                 outcome.textContent = childChoice === "follow"
-                  ? "The next door opens onto a light you chose to share."
-                  : "The quiet corridor holds open for the road you chose.";
+                  ? "You followed the Child to the next door. Your progress is saved; Episode 3 continues in a future drop."
+                  : "You declined the Child and kept the quiet corridor. Your progress is saved; Episode 3 continues in a future drop.";
+                return true;
               },
-            ), outcome);
+            );
+            controls.append(controlButton, outcome);
             episodeThree.append(title, io, controls);
             const endCard = doc.createElement("p");
             endCard.setAttribute("data-episode-two-end-card", "true");
