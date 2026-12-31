@@ -81,6 +81,8 @@ export default defineConfig({
       "aftersign/test/aftersignOrchestratorsBarrel.test.ts",
       // #3781 — choice orchestrator consumes grouped main.js interfaces
       "aftersign/test/choiceOrchestratorInterfaces.test.ts",
+      // #3791 — Pac-Man swipe never cancels a non-cancelable touchend
+      "pacman/src/game/input.test.ts",
     ],
   },
 });
