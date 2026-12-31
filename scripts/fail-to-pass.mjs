@@ -207,7 +207,7 @@ async function plan() {
   if (d.fail) process.exit(1);
 }
 
-const PW_CONFIGS = ["aftersign/playwright.pure.config.ts", "aftersign/playwright.config.ts"];
+const PW_CONFIGS = ["aftersign/playwright.pure.config.ts", "aftersign/playwright.config.ts", "pacman/playwright.config.ts"];
 const VITEST_CONFIG = "apps/web/src/aftersign/vitest.config.ts";
 
 function discover(file) {
