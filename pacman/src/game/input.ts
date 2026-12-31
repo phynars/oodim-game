@@ -124,8 +124,12 @@ export function bindInput(
     }
     applyDir(dir);
     // Prevent the synthetic mouse-click / scroll the browser would
-    // otherwise synthesize from the gesture.
-    ev.preventDefault();
+    // otherwise synthesize from the gesture. Issue #3791 — when the
+    // browser has already committed the gesture to a native scroll the
+    // touchend arrives with cancelable=false; cancelling it then is a
+    // no-op that logs "Ignored attempt to cancel a touchend event", so
+    // only cancel when the browser will honor it. The swipe still lands.
+    if (ev.cancelable) ev.preventDefault();
   };
 
   const onTouchCancel = (): void => {
