@@ -166,7 +166,9 @@ export const attachRuntimeInputAdapters = ({
   });
 
   packetButton.addEventListener("pointerup", (event) => {
-    event.preventDefault();
+    // A native scroll can own the release; canceling that non-cancelable
+    // pointerup causes the browser's "Ignored attempt" console warning.
+    if (event.cancelable) event.preventDefault();
     if (window.__game && typeof window.__game.applyTapConfirmFeel === "function") {
       window.__game.applyTapConfirmFeel("packet");
     }
