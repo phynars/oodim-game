@@ -906,6 +906,23 @@
           font-size: 18px;
           line-height: 1.2;
         }
+        /* #3785: the Episode 3 opening adds a named location and a longer
+           Io recall line; keep its copy compact so Start fresh still fits
+           the 844px fold. */
+        [data-episode-three-opening-id] p,
+        #episodeOneEnding p[data-episode-two-end-card] {
+          font-size: 13px;
+          line-height: 1.3;
+        }
+        .panel:has([data-episode-three-opening-id]) #episodeOneEnding [data-episode-three-opening-id] h2 {
+          margin: 6px 0 2px;
+          font-size: 15px;
+        }
+        [data-episode-three-opening-id] p[data-episode-three-location] {
+          margin: 0 0 2px;
+          font-size: 12px;
+          letter-spacing: 0.04em;
+        }
       }
 
       /* Inline label (no full-width row) so the separated section adds no
