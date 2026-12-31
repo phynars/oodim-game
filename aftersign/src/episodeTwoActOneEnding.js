@@ -263,7 +263,17 @@ export const renderEpisodeTwoNextBeat = (
             );
             controls.append(controlButton, outcome);
             episodeThree.append(title, location, io, controls);
-            scene.append(reaction, childLine, completionTitle, completion, episodeThree);
+            // #3734: the Episode 2 ending card keeps every tapped choice label.
+            const endCard = doc.createElement("p");
+            endCard.setAttribute("data-episode-two-end-card", "true");
+            const firstDoorLabel = FIRST_DOOR_LETTER_CHOICES.find((choice) => choice.id === step)?.label;
+            const childChoiceLabel = ACT_THREE_CHILD_CHOICES.find((choice) => choice.id === childChoice)?.label;
+            endCard.textContent = [
+              firstDoorLabel ? `First door: ${firstDoorLabel}.` : null,
+              `Delivery: ${delivery.controlLabel}.`,
+              childChoiceLabel ? `Follow or decline: ${childChoiceLabel}.` : null,
+            ].filter(Boolean).join(" ");
+            scene.append(reaction, childLine, completionTitle, completion, endCard, episodeThree);
           } else {
             const ask = doc.createElement("p");
             ask.setAttribute("data-act-three-child-ask", "true");
