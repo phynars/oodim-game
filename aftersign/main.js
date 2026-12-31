@@ -2155,155 +2155,165 @@ const POST_ENDING_CHOICE_IDS = new Set([
   "choose-return-tone",
 ]);
 const choiceOrchestrator = createChoiceOrchestrator({
-  get ACT_TWO_DOOR_CHOICE_IDS() {
-    return ACT_TWO_DOOR_CHOICE_IDS;
-  },
-  get IO_RETURN_TONE_OPTIONS() {
-    return IO_RETURN_TONE_OPTIONS;
-  },
-  get ORRA_FIRST_CONTACT_LINE_ID() {
-    return ORRA_FIRST_CONTACT_LINE_ID;
-  },
-  get ORRA_RETURN_LINE_BY_ACTION() {
-    return ORRA_RETURN_LINE_BY_ACTION;
-  },
-  get POST_ENDING_CHOICE_IDS() {
-    return POST_ENDING_CHOICE_IDS;
-  },
-  get RECOGNITION_SETTLE_MS() {
-    return RECOGNITION_SETTLE_MS;
-  },
-  get SECOND_ACTION() {
-    return SECOND_ACTION;
-  },
-  get acknowledgeRouteButton() {
-    return acknowledgeRouteButton;
-  },
-  get actionForOrraChoice() {
-    return actionForOrraChoice;
-  },
-  get advance() {
-    return advance;
-  },
-  get beginEpisodeTwo() {
-    return beginEpisodeTwo;
-  },
-  get buildOrraRecognitionMemoryFact() {
-    return buildOrraRecognitionMemoryFact;
-  },
-  get choose() {
-    return choose;
-  },
-  get clearVisibleRouteSelections() {
-    return clearVisibleRouteSelections;
-  },
-  get deliverButton() {
-    return deliverButton;
-  },
-  get deliverPacket() {
-    return deliverPacket;
-  },
-  get firstPacketSealedForIoFinal() {
-    return firstPacketSealedForIoFinal;
-  },
-  get forceSave() {
-    return forceSave;
-  },
-  get ioLedgerLine() {
-    return ioLedgerLine;
-  },
+  state: {
   get ioSecondPacketPointerChoiceId() {
-    return ioSecondPacketPointerChoiceId;
-  },
+      return ioSecondPacketPointerChoiceId;
+    },
   set ioSecondPacketPointerChoiceId(value) {
-    ioSecondPacketPointerChoiceId = value;
-  },
+      ioSecondPacketPointerChoiceId = value;
+    },
   get ioSecondPacketResponseLine() {
-    return ioSecondPacketResponseLine;
-  },
+      return ioSecondPacketResponseLine;
+    },
   set ioSecondPacketResponseLine(value) {
-    ioSecondPacketResponseLine = value;
-  },
-  get latestOrraRecognitionMemory() {
-    return latestOrraRecognitionMemory;
-  },
-  get lineCopyForOrraLineId() {
-    return lineCopyForOrraLineId;
-  },
-  get markStateDirty() {
-    return markStateDirty;
-  },
+      ioSecondPacketResponseLine = value;
+    },
   get orraHasDialogueFloor() {
-    return orraHasDialogueFloor;
-  },
+      return orraHasDialogueFloor;
+    },
   set orraHasDialogueFloor(value) {
-    orraHasDialogueFloor = value;
-  },
-  get orraPaybackActionForDelivery() {
-    return orraPaybackActionForDelivery;
-  },
-  get orraPaybackEndingBeat() {
-    return orraPaybackEndingBeat;
-  },
-  get packetButton() {
-    return packetButton;
-  },
-  get persistAuthoritative() {
-    return persistAuthoritative;
-  },
-  get publishEpisodeOneEndingToWindowGame() {
-    return publishEpisodeOneEndingToWindowGame;
-  },
-  get publishState() {
-    return publishState;
-  },
-  get renderEpisodeOneEnding() {
-    return renderEpisodeOneEnding;
-  },
-  get renderMaudBellArchive() {
-    return renderMaudBellArchive;
-  },
-  get renderSaintOrraEndingRecall() {
-    return renderSaintOrraEndingRecall;
-  },
-  get renderText() {
-    return renderText;
-  },
-  get resetSliceSave() {
-    return resetSliceSave;
-  },
-  get resolveEpisodeOneEnding() {
-    return resolveEpisodeOneEnding;
-  },
-  get resolveIoFinalDialogue() {
-    return resolveIoFinalDialogue;
-  },
-  get routeChoiceController() {
-    return routeChoiceController;
-  },
-  get scrollDialogueToNewestSection() {
-    return scrollDialogueToNewestSection;
-  },
-  get selectOrraRecognitionLine() {
-    return selectOrraRecognitionLine;
-  },
-  get servedIoDialogue() {
-    return servedIoDialogue;
-  },
-  get sessionId() {
-    return sessionId;
-  },
-  get setBeat() {
-    return setBeat;
-  },
-  get skipRouteButton() {
-    return skipRouteButton;
-  },
-  get stampIoSecondPacketPointer() {
-    return stampIoSecondPacketPointer;
-  },
+      orraHasDialogueFloor = value;
+    },
   get state() {
-    return state;
+      return state;
+    },
+  },
+  choices: {
+  get ACT_TWO_DOOR_CHOICE_IDS() {
+      return ACT_TWO_DOOR_CHOICE_IDS;
+    },
+  get IO_RETURN_TONE_OPTIONS() {
+      return IO_RETURN_TONE_OPTIONS;
+    },
+  get ORRA_FIRST_CONTACT_LINE_ID() {
+      return ORRA_FIRST_CONTACT_LINE_ID;
+    },
+  get ORRA_RETURN_LINE_BY_ACTION() {
+      return ORRA_RETURN_LINE_BY_ACTION;
+    },
+  get POST_ENDING_CHOICE_IDS() {
+      return POST_ENDING_CHOICE_IDS;
+    },
+  get RECOGNITION_SETTLE_MS() {
+      return RECOGNITION_SETTLE_MS;
+    },
+  get SECOND_ACTION() {
+      return SECOND_ACTION;
+    },
+  get actionForOrraChoice() {
+      return actionForOrraChoice;
+    },
+  get choose() {
+      return choose;
+    },
+  get firstPacketSealedForIoFinal() {
+      return firstPacketSealedForIoFinal;
+    },
+  get latestOrraRecognitionMemory() {
+      return latestOrraRecognitionMemory;
+    },
+  get lineCopyForOrraLineId() {
+      return lineCopyForOrraLineId;
+    },
+  get orraPaybackActionForDelivery() {
+      return orraPaybackActionForDelivery;
+    },
+  get orraPaybackEndingBeat() {
+      return orraPaybackEndingBeat;
+    },
+  get resolveEpisodeOneEnding() {
+      return resolveEpisodeOneEnding;
+    },
+  get resolveIoFinalDialogue() {
+      return resolveIoFinalDialogue;
+    },
+  get routeChoiceController() {
+      return routeChoiceController;
+    },
+  get selectOrraRecognitionLine() {
+      return selectOrraRecognitionLine;
+    },
+  get servedIoDialogue() {
+      return servedIoDialogue;
+    },
+  },
+  ui: {
+  get acknowledgeRouteButton() {
+      return acknowledgeRouteButton;
+    },
+  get clearVisibleRouteSelections() {
+      return clearVisibleRouteSelections;
+    },
+  get deliverButton() {
+      return deliverButton;
+    },
+  get ioLedgerLine() {
+      return ioLedgerLine;
+    },
+  get packetButton() {
+      return packetButton;
+    },
+  get renderEpisodeOneEnding() {
+      return renderEpisodeOneEnding;
+    },
+  get renderMaudBellArchive() {
+      return renderMaudBellArchive;
+    },
+  get renderSaintOrraEndingRecall() {
+      return renderSaintOrraEndingRecall;
+    },
+  get renderText() {
+      return renderText;
+    },
+  get scrollDialogueToNewestSection() {
+      return scrollDialogueToNewestSection;
+    },
+  get skipRouteButton() {
+      return skipRouteButton;
+    },
+  get stampIoSecondPacketPointer() {
+      return stampIoSecondPacketPointer;
+    },
+  },
+  persistence: {
+  get forceSave() {
+      return forceSave;
+    },
+  get markStateDirty() {
+      return markStateDirty;
+    },
+  get persistAuthoritative() {
+      return persistAuthoritative;
+    },
+  get publishState() {
+      return publishState;
+    },
+  },
+  episode: {
+  get advance() {
+      return advance;
+    },
+  get beginEpisodeTwo() {
+      return beginEpisodeTwo;
+    },
+  get buildOrraRecognitionMemoryFact() {
+      return buildOrraRecognitionMemoryFact;
+    },
+  get deliverPacket() {
+      return deliverPacket;
+    },
+  get publishEpisodeOneEndingToWindowGame() {
+      return publishEpisodeOneEndingToWindowGame;
+    },
+  get resetSliceSave() {
+      return resetSliceSave;
+    },
+  get sessionId() {
+      return sessionId;
+    },
+  get setBeat() {
+      return setBeat;
+    },
   },
 });
 const choose = (...a) => choiceOrchestrator.choose(...a);
