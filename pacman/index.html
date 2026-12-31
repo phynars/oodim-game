@@ -184,6 +184,40 @@
       #dpad [data-dir="down"] {
         grid-area: down;
       }
+      /* Terminal controls are DOM, rather than canvas pixels, so they
+         remain discoverable and tappable after a loss. */
+      #game-over-actions {
+        display: none;
+        gap: 12px;
+      }
+      #game-over-actions[data-visible="true"] {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+      }
+      #game-over-message {
+        flex-basis: 100%;
+        margin: 0;
+        text-align: center;
+        color: #ffd76a;
+        font-size: 20px;
+        font-weight: bold;
+      }
+      #game-over-actions button {
+        min-width: 120px;
+        min-height: 44px;
+        border: 1px solid #ffd76a;
+        border-radius: 8px;
+        background: #111;
+        color: #ffd76a;
+        font: inherit;
+        cursor: pointer;
+      }
+      #game-over-actions button:active {
+        background: #2121de;
+        color: #fff;
+      }
     </style>
   </head>
   <body>
@@ -205,6 +239,11 @@
       </div>
     </div>
     <canvas id="game" width="448" height="496"></canvas>
+    <div id="game-over-actions" aria-label="Game over actions" data-visible="false">
+      <p id="game-over-message" role="status">Game over</p>
+      <button type="button" id="play-again">Play again</button>
+      <button type="button" id="back-to-menu">Back to menu</button>
+    </div>
     <!-- On-screen d-pad. data-dir attributes are the contract with
          src/game/input.ts; the input module listens for pointerdown
          on this container and reads data-dir to dispatch the same
