@@ -55,8 +55,11 @@ describe("io-next-job durability wiring", () => {
       "if (choiceId === \"return-to-orra\") {",
     );
 
+    // #3789: the next-job beat can be set via the M-CONTINUE routing
+    // contract (`mcontinueNextBeat(MCONTINUE_BEATS.RETURN_TONE)`, which
+    // resolves to "io-next-job") or via the literal beat id.
     expect(choiceBlock).toMatch(
-      /(?:setBeat|episode\.setBeat)\("io-next-job"\);\s+await (?:forceSave|persistence\.forceSave)\(\);/,
+      /(?:setBeat|episode\.setBeat)\((?:"io-next-job"|MCONTINUE_BEATS\.NEXT_JOB|mcontinueNextBeat\(MCONTINUE_BEATS\.RETURN_TONE\))\);\s+await (?:forceSave|persistence\.forceSave)\(\);/,
     );
   });
 
