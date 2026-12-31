@@ -105,6 +105,29 @@ export const ACT_THREE_CHILD_CHOICE_COPY = Object.freeze({
 });
 export const isActThreeChildChoice = (value) => Object.hasOwn(ACT_THREE_CHILD_CHOICE_COPY, value ?? "");
 
+const EPISODE_THREE_OPENINGS = Object.freeze({
+  "read-name:follow": Object.freeze({
+    location: "Night Post — lamp window",
+    io: "Io: At the Night Post, you read the name on the letter. You chose to follow the Child. The courier is back; the next door is open.",
+    nextStep: "The courier sets a fresh letter beneath the lamp. Its address is waiting for your next delivery.",
+  }),
+  "read-name:decline": Object.freeze({
+    location: "Night Post — return desk",
+    io: "Io: At the Night Post, you read the name on the letter. You chose to decline the Child. The courier is back; the quiet corridor is yours to keep.",
+    nextStep: "The courier places a fresh letter on the return desk. Its address is waiting for your next delivery.",
+  }),
+  "pocket-unread:follow": Object.freeze({
+    location: "Night Post — sealed-letter rack",
+    io: "Io: At the Night Post, you pocketed the letter unread. You chose to follow the Child. The courier is back; the next door is open.",
+    nextStep: "The courier hangs a sealed letter on the rack. Its address is waiting for your next delivery.",
+  }),
+  "pocket-unread:decline": Object.freeze({
+    location: "Night Post — quiet corridor desk",
+    io: "Io: At the Night Post, you pocketed the letter unread. You chose to decline the Child. The courier is back; the quiet corridor is yours to keep.",
+    nextStep: "The courier leaves a sealed letter at the quiet corridor desk. Its address is waiting for your next delivery.",
+  }),
+});
+
 export const renderEpisodeTwoNextBeat = (
   doc,
   { answer, firstDoorStep, actThreeEntered, letterDeliveredSceneId, actThreeChildChoice },
@@ -210,45 +233,37 @@ export const renderEpisodeTwoNextBeat = (
           // must not tell the player there is no further story.
           completion.textContent = "Episode 2 is complete and your progress is saved. Episode 3 begins below.";
           if (childChoice) {
+            const childLine = doc.createElement("p");
+            childLine.setAttribute("data-act-three-child-response", childChoice);
+            childLine.textContent = ACT_THREE_CHILD_CHOICE_COPY[childChoice];
+            const opening = EPISODE_THREE_OPENINGS[`${step}:${childChoice}`];
             const episodeThree = doc.createElement("section");
             const openingId = `episode-three-child-${childChoice}-opening`;
             episodeThree.setAttribute("data-episode-three-opening-id", openingId);
             const title = doc.createElement("h2");
-            title.textContent = "Episode 3 — The next door";
-            const childLine = doc.createElement("p");
-            childLine.setAttribute("data-act-three-child-response", childChoice);
-            childLine.textContent = ACT_THREE_CHILD_CHOICE_COPY[childChoice];
+            title.textContent = "Episode 3 — The courier returns";
+            const location = doc.createElement("p");
+            location.setAttribute("data-episode-three-location", `${step}-${childChoice}`);
+            location.textContent = opening.location;
             const io = doc.createElement("p");
             io.setAttribute("data-episode-three-io-choice", childChoice);
-            io.textContent = childChoice === "follow"
-              ? "Io: You chose to follow the Child. The next door is open."
-              : "Io: You chose to decline the Child. The corridor is yours to keep.";
+            io.textContent = opening.io;
             const controls = doc.createElement("div");
             controls.setAttribute("data-episode-three-controls", childChoice);
             const outcome = doc.createElement("p");
             outcome.setAttribute("data-episode-three-control-outcome", childChoice);
             const controlButton = makeButton(
-              childChoice === "follow" ? "Enter the next door" : "Walk the quiet corridor",
+              childChoice === "follow" ? "Meet the courier at the lamp" : "Meet the courier at the desk",
               { "data-episode-three-control": childChoice },
               () => {
-                outcome.textContent = childChoice === "follow"
-                  ? "You followed the Child to the next door. Your progress is saved; Episode 3 continues in a future drop."
-                  : "You declined the Child and kept the quiet corridor. Your progress is saved; Episode 3 continues in a future drop.";
+                host.replaceChildren(episodeThree);
+                outcome.textContent = `${opening.nextStep} Episode 3 continues in a future drop.`;
                 return true;
               },
             );
             controls.append(controlButton, outcome);
-            episodeThree.append(title, io, controls);
-            const endCard = doc.createElement("p");
-            endCard.setAttribute("data-episode-two-end-card", "true");
-            const firstDoorLabel = FIRST_DOOR_LETTER_CHOICES.find((choice) => choice.id === step)?.label;
-            const childChoiceLabel = ACT_THREE_CHILD_CHOICES.find((choice) => choice.id === childChoice)?.label;
-            endCard.textContent = [
-              firstDoorLabel ? `First door: ${firstDoorLabel}.` : null,
-              `Delivery: ${delivery.controlLabel}.`,
-              childChoiceLabel ? `Follow or decline: ${childChoiceLabel}.` : null,
-            ].filter(Boolean).join(" ");
-            scene.append(reaction, childLine, completionTitle, completion, endCard, episodeThree);
+            episodeThree.append(title, location, io, controls);
+            scene.append(reaction, childLine, completionTitle, completion, episodeThree);
           } else {
             const ask = doc.createElement("p");
             ask.setAttribute("data-act-three-child-ask", "true");

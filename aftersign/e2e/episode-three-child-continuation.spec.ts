@@ -7,15 +7,20 @@ const FOLLOW = "Follow the Child";
 const DECLINE = "Decline and stay";
 const EPISODE_TWO_COMPLETE = "Episode 2 is complete and your progress is saved. Episode 3 begins below.";
 
-async function reachFinale(page: Page, slot: string) {
+async function reachFinale(page: Page, slot: string, firstDoorChoice: "read-name" | "pocket-unread" = "read-name") {
   const url = `/aftersign/?slot=${slot}&player=${slot}`;
-  await playRoute(page, url, actThreeChildChoice("blunt", "archive-decoy", "keep-official-record", "take", "read-name"), { inViewport: true });
+  await playRoute(page, url, actThreeChildChoice("blunt", "archive-decoy", "keep-official-record", "take", firstDoorChoice), { inViewport: true });
   await expect(page.getByRole("button", { name: FOLLOW })).toBeVisible({ timeout: WAIT });
   return url;
 }
 
-async function choose(page: Page, choice: "follow" | "decline", slot: string) {
-  const url = await reachFinale(page, slot);
+async function choose(
+  page: Page,
+  choice: "follow" | "decline",
+  slot: string,
+  firstDoorChoice: "read-name" | "pocket-unread" = "read-name",
+) {
+  const url = await reachFinale(page, slot, firstDoorChoice);
   await tapVisible(page, page.getByRole("button", { name: choice === "follow" ? FOLLOW : DECLINE }));
   const opening = page.locator(`[data-episode-three-opening-id="episode-three-child-${choice}-opening"]`);
   await expect(opening).toBeVisible({ timeout: WAIT });
@@ -42,9 +47,10 @@ test.describe("Episode 3 Child continuation (#3766)", () => {
   test("marks the follow continuation as saved and pending without inventing a choice", async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT);
     const { opening } = await choose(page, "follow", `episode-three-follow-${Date.now()}`);
-    const control = opening.getByRole("button", { name: "Enter the next door" });
+    const control = opening.getByRole("button", { name: "Meet the courier at the lamp" });
     await tapVisible(page, control);
-    await expect(opening.locator('[data-episode-three-control-outcome="follow"]')).toHaveText("You followed the Child to the next door. Your progress is saved; Episode 3 continues in a future drop.");
+    await expect(page.locator('[data-episode-two-completion-title="true"]')).toHaveCount(0);
+    await expect(opening.locator('[data-episode-three-control-outcome="follow"]')).toHaveText(/The courier sets a fresh letter beneath the lamp.*Episode 3 continues in a future drop\./);
     await expect(opening).not.toContainText("chose to share");
     await expect(control).toBeDisabled();
   });
@@ -52,23 +58,22 @@ test.describe("Episode 3 Child continuation (#3766)", () => {
   test("marks the decline continuation as saved and pending without inventing a choice", async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT);
     const { opening } = await choose(page, "decline", `episode-three-decline-${Date.now()}`);
-    const control = opening.getByRole("button", { name: "Walk the quiet corridor" });
+    const control = opening.getByRole("button", { name: "Meet the courier at the desk" });
     await tapVisible(page, control);
-    await expect(opening.locator('[data-episode-three-control-outcome="decline"]')).toHaveText("You declined the Child and kept the quiet corridor. Your progress is saved; Episode 3 continues in a future drop.");
+    await expect(page.locator('[data-episode-two-completion-title="true"]')).toHaveCount(0);
+    await expect(opening.locator('[data-episode-three-control-outcome="decline"]')).toHaveText(/The courier places a fresh letter on the return desk.*Episode 3 continues in a future drop\./);
     await expect(opening).not.toContainText("chose to share");
     await expect(control).toBeDisabled();
   });
 
-  test("keeps Io recall bounded to the selected Child answer", async ({ page }) => {
+  test("opens distinct named Night Post scenes that recall both stored choices by visible phone taps", async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT * 2);
-    for (const [choice, expected, absent] of [
-      ["follow", "Io: You chose to follow the Child. The next door is open.", "decline the Child"],
-      ["decline", "Io: You chose to decline the Child. The corridor is yours to keep.", "follow the Child"],
-    ] as const) {
-      const { opening } = await choose(page, choice, `episode-three-io-${choice}-${Date.now()}`);
-      await expect(opening.locator(`[data-episode-three-io-choice="${choice}"]`)).toHaveText(expected);
-      await expect(opening).not.toContainText(absent);
-    }
+    const follow = await choose(page, "follow", `episode-three-io-follow-${Date.now()}`, "read-name");
+    await expect(follow.opening.locator('[data-episode-three-location="read-name-follow"]')).toHaveText("Night Post — lamp window");
+    await expect(follow.opening.locator('[data-episode-three-io-choice="follow"]')).toHaveText(/read the name on the letter\. You chose to follow the Child/);
+    const decline = await choose(page, "decline", `episode-three-io-decline-${Date.now()}`, "pocket-unread");
+    await expect(decline.opening.locator('[data-episode-three-location="pocket-unread-decline"]')).toHaveText("Night Post — quiet corridor desk");
+    await expect(decline.opening.locator('[data-episode-three-io-choice="decline"]')).toHaveText(/pocketed the letter unread\. You chose to decline the Child/);
   });
 
   test("restores the selected Episode 3 Child opening after reload", async ({ page }) => {
@@ -76,7 +81,7 @@ test.describe("Episode 3 Child continuation (#3766)", () => {
     const { url } = await choose(page, "decline", `episode-three-reload-${Date.now()}`);
     await page.reload({ waitUntil: "load" });
     await expect(page.locator('[data-episode-three-opening-id="episode-three-child-decline-opening"]')).toBeVisible({ timeout: WAIT });
-    await expect(page.locator('[data-episode-three-io-choice="decline"]')).toContainText("You chose to decline the Child");
+    await expect(page.locator('[data-episode-three-io-choice="decline"]')).toContainText("read the name on the letter. You chose to decline the Child");
     await expect(page).toHaveURL(url);
   });
 
