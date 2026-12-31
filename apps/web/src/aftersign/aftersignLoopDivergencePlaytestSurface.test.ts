@@ -124,12 +124,13 @@ describe("AFTERSIGN M-LOOP divergence played acceptance surface", () => {
   });
 
   it("keeps packet-seal choices behind the route-choice controller boundary", () => {
-    // #3567: `choose` lives in the choice orchestrator (main.js bindings read
-    // through `deps.`); pin main.js plus that orchestrator, `deps.` stripped.
+    // #3567/#3781: `choose` lives in the choice orchestrator (main.js bindings
+    // read through the grouped `choices.` interface, formerly `deps.`); pin
+    // main.js plus that orchestrator, with the interface prefix stripped.
     const main = `${readFileSync(SERVED_MAIN_PATH, "utf8")}\n${readFileSync(
       join(REPO_ROOT, "aftersign", "orchestrators", "choice-orchestrator.js"),
       "utf8",
-    ).replace(/\bdeps\./g, "")}`;
+    ).replace(/\b(?:deps|choices)\./g, "")}`;
     const controller = readFileSync(
       join(REPO_ROOT, "aftersign", "src", "interactions", "routeChoiceController.js"),
       "utf8",

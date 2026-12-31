@@ -23,12 +23,14 @@ const NEXT_JOB = "io-next-job";
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // A transition is wired when a handler gates on `scene.beat !== from`
-// and the next `deps.setBeat(...)` after that gate targets `to`.
+// and the next `setBeat(...)` after that gate targets `to`. #3781: the
+// orchestrator reads `state.scene.beat` and calls `episode.setBeat` through
+// grouped interfaces (formerly `deps.state…` / `deps.setBeat`).
 const transition = (from: string, to: string) =>
   new RegExp(
-    `deps\\.state\\.scene\\.beat !== "${escape(from)}"\\)\\s*\\{\\s*return;\\s*\\}`
-      + `(?:(?!deps\\.setBeat\\()[\\s\\S])*`
-      + `deps\\.setBeat\\("${escape(to)}"\\)`,
+    `\\bstate\\.scene\\.beat !== "${escape(from)}"\\)\\s*\\{\\s*return;\\s*\\}`
+      + `(?:(?!setBeat\\()[\\s\\S])*`
+      + `(?:deps|episode)\\.setBeat\\("${escape(to)}"\\)`,
   );
 
 // Deadline: 2026-08-22. Founder bar from docs/flagship/BRIEF.md:
