@@ -324,6 +324,7 @@ export const actTwoOpeningForStory = ({ beat, story, delivery } = {}) => {
     deliveryOutcome: typeof delivery?.outcome === "string" && delivery.outcome !== "unknown"
       ? delivery.outcome
       : null,
+    deliveryName: "Episode 1 blue packet",
     continued: story?.episodeTwoActTwoContinued === true,
     firstDoorStep: isFirstDoorStep(story?.episodeTwoFirstDoorStep) ? story.episodeTwoFirstDoorStep : null,
     actThreeEntered: story?.episodeTwoActThreeEntered === true,
@@ -387,7 +388,7 @@ export const renderEpisodeTwoActTwoOpening = (
       opening.unaddressedChildCallAnswer
         ? `Unaddressed Child call: ${UNADDRESSED_CHILD_CALL_COPY[opening.unaddressedChildCallAnswer]}.`
         : null,
-      opening.deliveryOutcome ? `Delivery outcome: ${opening.deliveryOutcome}.` : null,
+      opening.deliveryOutcome ? `${opening.deliveryName ?? "Delivery"} outcome: ${opening.deliveryOutcome}.` : null,
     ].filter(Boolean).join(" ");
     const completionTitle = doc.createElement("h2");
     completionTitle.setAttribute("data-act-two-completion-title", "true");
@@ -420,11 +421,20 @@ export const renderEpisodeTwoActTwoOpening = (
     const callQuestion = doc.createElement("p");
     callQuestion.textContent = "Unaddressed Child: Will you follow the call?";
     child.append(callQuestion);
+    if (opening.unaddressedChildCallAnswer) {
+      const acknowledgement = doc.createElement("p");
+      acknowledgement.setAttribute("data-unaddressed-child-call-response", "true");
+      acknowledgement.textContent = `You said you would ${opening.unaddressedChildCallAnswer}.`;
+      child.append(acknowledgement);
+    }
     for (const [answerId, label] of Object.entries(UNADDRESSED_CHILD_CALL_COPY)) {
       const choice = doc.createElement("button");
       choice.type = "button";
       choice.textContent = label;
       choice.setAttribute("data-unaddressed-child-call-answer", answerId);
+      const selected = answerId === opening.unaddressedChildCallAnswer;
+      choice.setAttribute("aria-pressed", String(selected));
+      choice.disabled = Boolean(opening.unaddressedChildCallAnswer);
       choice.style.pointerEvents = "auto";
       choice.style.minHeight = "44px";
       choice.addEventListener("click", () => onUnaddressedChildCallAnswer?.(answerId));

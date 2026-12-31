@@ -60,6 +60,35 @@ test.describe("Unaddressed Child answer (#3055, moved to Act II by #3067)", () =
     }
   });
 
+  test("acknowledges a Follow tap before the Child answer and names the Episode 1 blue packet outcome", async ({ page }) => {
+    test.setTimeout(240_000);
+    const { slot, player } = ids("follow-acknowledgement");
+    await reachChild(page, slot, player);
+    await chooseNikoTakeAndContinue(page);
+    const follow = page.locator('button[data-unaddressed-child-call-answer="follow"]');
+    await follow.tap();
+    await expect(page.locator('[data-unaddressed-child-call-response="true"]'))
+      .toHaveText("You said you would follow.", { timeout: 300 });
+    await expect(follow).toBeDisabled();
+    await expect(follow).toHaveAttribute("aria-pressed", "true");
+    await tap(page, 'button[data-unaddressed-child-answer="i-dont-know"]');
+    await expect(page.locator('[data-act-two-end-card="true"]'))
+      .toContainText("Episode 1 blue packet outcome: sealed", { timeout: WAIT_MS });
+  });
+
+  test("acknowledges a Decline tap and marks its choice selected", async ({ page }) => {
+    test.setTimeout(240_000);
+    const { slot, player } = ids("decline-acknowledgement");
+    await reachChild(page, slot, player);
+    await chooseNikoTakeAndContinue(page);
+    const decline = page.locator('button[data-unaddressed-child-call-answer="decline"]');
+    await decline.tap();
+    await expect(page.locator('[data-unaddressed-child-call-response="true"]'))
+      .toHaveText("You said you would decline.", { timeout: 300 });
+    await expect(decline).toBeDisabled();
+    await expect(decline).toHaveAttribute("aria-pressed", "true");
+  });
+
   test("persists each tapped Unaddressed Child answer in the authoritative slot save", async ({ page, browser }) => {
     test.setTimeout(300_000);
     for (const [id] of ANSWERS) {
