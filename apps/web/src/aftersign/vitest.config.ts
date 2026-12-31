@@ -83,8 +83,6 @@ export default defineConfig({
       "aftersign/test/choiceOrchestratorInterfaces.test.ts",
       // #3791 — Pac-Man swipe never cancels a non-cancelable touchend
       "pacman/src/game/input.test.ts",
-      // #3792 — Pac-Man loss reveals visible game-over message + recovery buttons
-      "pacman/src/gameOverActions.test.ts",
     ],
   },
 });

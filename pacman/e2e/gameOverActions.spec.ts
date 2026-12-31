@@ -68,6 +68,10 @@ async function expectInViewport(page: Page, selector: string): Promise<void> {
   expect(box!.height).toBeGreaterThan(0);
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(vp.width);
+  // Vertical bounds too: a control pushed below the fold is the #3792
+  // dead end again, even though Playwright still calls it "visible".
+  expect(box!.y).toBeGreaterThanOrEqual(0);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(vp.height);
 }
 
 test("390×844: after Lives 0, game-over message and recovery buttons are visible", async ({
@@ -92,7 +96,7 @@ test("390×844: tapping Play again restarts a fresh game", async ({ page }) => {
   await reachLost(page);
 
   const playAgain = page.getByRole("button", { name: "Play again" });
-  await playAgain.scrollIntoViewIfNeeded();
+  await expectInViewport(page, "#play-again");
   await Promise.all([page.waitForEvent("load"), playAgain.tap()]);
 
   await page.waitForFunction(() => Boolean(window.__pac));
@@ -111,7 +115,7 @@ test("390×844: tapping Back to menu leaves the game for the menu", async ({
   await reachLost(page);
 
   const backToMenu = page.getByRole("button", { name: "Back to menu" });
-  await backToMenu.scrollIntoViewIfNeeded();
+  await expectInViewport(page, "#back-to-menu");
   // The menu lives at the site root (game.oodim.com/). The local vite
   // preview serves only /pacman/ and redirects / back to it, so assert the
   // top-level navigation request the tap issues, not the final URL.
