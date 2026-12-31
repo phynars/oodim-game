@@ -437,11 +437,11 @@ test("asking what changed retires that button but keeps the red tag takeable (#2
   await expect(page.locator("#packetButton")).toHaveText("Red tag — Saint Orra · Keep the seal");
 });
 
-// #3567: choose lives in aftersign/orchestrators/choice-orchestrator.js and
-// writes Io's second-packet reply back into main.js `let` bindings through
-// setter deps. If a setter were missing or the binding copied by value, the
-// tapped reply would never reach Io's served line or the pointer stamp.
-test("Io's served line speaks the reply to the second-packet choice the player tapped (#3567)", async ({ page }) => {
+// #3567/#3781: choose lives in aftersign/orchestrators/choice-orchestrator.js
+// and gets its state interface from main.js. If the grouped state interface
+// loses a setter or copies a binding by value, the tapped reply never reaches
+// Io's served line or its pointer stamp.
+test("Io's served line speaks the reply to the second-packet choice the player tapped (#3567, #3781)", async ({ page }) => {
   test.setTimeout(150_000);
   await page.setViewportSize(PHONE_VIEWPORT);
   const id = `second-packet-reply-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -456,9 +456,11 @@ test("Io's served line speaks the reply to the second-packet choice the player t
   await expect(page.locator("#line")).toContainText(askReply, { timeout: WAIT_MS });
 
   await tapChoice(page, "accept-second-packet");
-  await expect(
-    page.locator('[data-aftersign-io-second-packet-pointer="accept-second-packet"]'),
-  ).toBeVisible({ timeout: WAIT_MS });
+  const acceptedPointer = page.locator(
+    '[data-aftersign-io-second-packet-pointer="accept-second-packet"]',
+  );
+  await expect(acceptedPointer).toBeVisible({ timeout: WAIT_MS });
+  await expect(acceptedPointer).toHaveText(/Second packet is yours/);
   await expect(page.locator("#line")).not.toContainText(askReply);
 });
 

@@ -55,7 +55,9 @@ describe("io-next-job durability wiring", () => {
       "if (choiceId === \"return-to-orra\") {",
     );
 
-    expect(choiceBlock).toMatch(/setBeat\("io-next-job"\);\s+await forceSave\(\);/);
+    expect(choiceBlock).toMatch(
+      /(?:setBeat|episode\.setBeat)\("io-next-job"\);\s+await (?:forceSave|persistence\.forceSave)\(\);/,
+    );
   });
 
   it("restores a matching parked stamp back to the next-job beat", () => {
