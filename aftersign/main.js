@@ -140,13 +140,6 @@ import {
 // only from the packages/aftersign next-job-beat module. This closes
 // the "beat the served page never imports" gap Soren flagged on the
 // first draft.
-//
-// Source-order guard: this comment deliberately avoids naming the beat
-// ids literally — mcontinueReachableBeats.test.ts asserts source-order
-// by `indexOf` on the raw beat-id strings, so a literal quote up here
-// (before the real branches in `lineForBeat`) inverts the ordering and
-// reds the test. Same discipline as the npcMemoryDialogue comment
-// further down.
 import { servedIoDialogue } from "./src/ioServedDialogue.js";
 // PR #1884 re-review (Mara Okonkwo) — Io's job-acceptance line, wired
 // into the served page as a SIBLING paragraph next to `#line` (same
@@ -205,12 +198,6 @@ import {
 // renders `ioMemoryResponseLinesFor(...)` into `#line`, satisfying
 // Soren's "wire it into served dialogue plus a tap-driven e2e"
 // requirement on PR #1228.
-//
-// Source-order invariant: the reachable-beats graph is asserted by a
-// pure test (see apps/web/src/aftersign/mcontinueReachableBeats.test.ts)
-// against beat-id occurrences in this file — this comment deliberately
-// avoids naming those ids so the invariant is anchored solely by their
-// real occurrences inside `lineForBeat()` below, not by comment text.
 import { ioMemoryResponseLinesFor } from "./src/npcMemoryDialogue.js";
 // Shipped consumer of the NPC memory-recall dialogue module (PR #1343 —
 // Soren's second review). The vitest harness surface at
@@ -224,16 +211,6 @@ import { ioMemoryResponseLinesFor } from "./src/npcMemoryDialogue.js";
 // that beat also renders the recall assertion text into `#line`.
 // Sibling `aftersign/e2e/npc-memory-recall-dialogue-served.spec.ts`
 // drives the served page and asserts the assertion text is present.
-//
-// Source-order guard: this comment deliberately AVOIDS naming the
-// beat ids literally (`io-return-recognition`, `return-tone-choice`,
-// the handoff beat), because
-// `apps/web/src/aftersign/mcontinueReachableBeats.test.ts` asserts
-// their order in this file by `String.indexOf` on the raw beat-id
-// strings. A literal quote up here — before the real branches in
-// `lineForBeat()` below — inverts the ordering and reds the test.
-// Same discipline as the `ioMemoryResponseLinesFor` and
-// `ioContinueBeats` comments right above.
 import { findAftersignNpcMemoryRecallLine } from "../apps/web/src/aftersign/npcMemoryRecallDialogue.ts";
 // #2446 — SHIPPED CONSUMER of the third remembering NPC
 // (red-tag-recipient). Each symbol below has a load-bearing call in

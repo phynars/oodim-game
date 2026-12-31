@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { createChoiceOrchestrator } from "../../../../aftersign/orchestrators/choice-orchestrator.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
@@ -10,12 +11,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 // Read both sources so each pinned assertion checks the module that
 // actually owns it.
 const mainSource = readFileSync(resolve(here, "../../../../aftersign/main.js"), "utf8");
-// #3567 moved `choose` verbatim into the choice orchestrator, which reads
-// main.js bindings through `deps.`; the choice pin reads both, `deps.` stripped.
-const choiceSource = `${mainSource}\n${readFileSync(
-  resolve(here, "../../../../aftersign/orchestrators/choice-orchestrator.js"),
-  "utf8",
-).replace(/\bdeps\./g, "")}`;
 const saveHandlersSource = `${mainSource}\n${readFileSync(
   resolve(here, "../../../../aftersign/orchestrators/persistence-orchestrator.js"),
   "utf8",
@@ -48,19 +43,82 @@ describe("io-next-job durability wiring", () => {
     expect(payloadBlock).toContain("revision: state.save.revision");
   });
 
-  it("force-saves immediately after the player asks Io for the next job", () => {
-    const choiceBlock = extractBlock(
-      choiceSource,
-      "if (choiceId === \"ask-for-next-job\") {",
-      "if (choiceId === \"return-to-orra\") {",
-    );
+  it("force-saves immediately after the player asks Io for the next job", async () => {
+    // #3789: drive the real choice handler instead of matching its source.
+    const calls: string[] = [];
+    const state = {
+      story: { endingId: null, maudBellArchiveEndingId: null },
+      scene: { beat: "return-tone-choice" },
+      player: { secondPacketHandoffAccepted: false },
+      delivery: { id: "blue-packet", outcome: "unknown" },
+      packet: { delivered: true },
+      interaction: {},
+      save: { revision: 0 },
+    };
+    const { choose } = createChoiceOrchestrator({
+      state,
+      bindings: { setOrraHasDialogueFloor: () => {} },
+      choices: {
+        ACT_TWO_DOOR_CHOICE_IDS: new Set(),
+        POST_ENDING_CHOICE_IDS: new Set(),
+        routeChoiceController: { input: { choose: () => false } },
+        actionForOrraChoice: () => null,
+      },
+      ui: { packetButton: null },
+      persistence: {
+        forceSave: async () => {
+          calls.push(`forceSave@${state.scene.beat}`);
+        },
+        publishState: () => calls.push("publishState"),
+      },
+      episode: {
+        setBeat: (beat: string) => {
+          calls.push(`setBeat:${beat}`);
+          state.scene.beat = beat;
+        },
+      },
+    });
 
-    // #3789: the next-job beat can be set via the M-CONTINUE routing
-    // contract (`mcontinueNextBeat(MCONTINUE_BEATS.RETURN_TONE)`, which
-    // resolves to "io-next-job") or via the literal beat id.
-    expect(choiceBlock).toMatch(
-      /(?:setBeat|episode\.setBeat)\((?:"io-next-job"|MCONTINUE_BEATS\.NEXT_JOB|mcontinueNextBeat\(MCONTINUE_BEATS\.RETURN_TONE\))\);\s+await (?:forceSave|persistence\.forceSave)\(\);/,
-    );
+    await choose("ask-for-next-job");
+
+    expect(state.scene.beat).toBe("io-next-job");
+    expect(calls.slice(0, 2)).toEqual([
+      "setBeat:io-next-job",
+      "forceSave@io-next-job",
+    ]);
+  });
+
+  it("ignores ask-for-next-job before a return tone is chosen", async () => {
+    const setBeat = vi.fn();
+    const forceSave = vi.fn();
+    const state = {
+      story: { endingId: null, maudBellArchiveEndingId: null },
+      scene: { beat: "io-return-recognition" },
+      player: {},
+      delivery: null,
+      packet: null,
+      interaction: {},
+      save: { revision: 0 },
+    };
+    const { choose } = createChoiceOrchestrator({
+      state,
+      bindings: { setOrraHasDialogueFloor: () => {} },
+      choices: {
+        ACT_TWO_DOOR_CHOICE_IDS: new Set(),
+        POST_ENDING_CHOICE_IDS: new Set(),
+        routeChoiceController: { input: { choose: () => false } },
+        actionForOrraChoice: () => null,
+      },
+      ui: { packetButton: null },
+      persistence: { forceSave, publishState: () => {} },
+      episode: { setBeat },
+    });
+
+    await choose("ask-for-next-job");
+
+    expect(setBeat).not.toHaveBeenCalled();
+    expect(forceSave).not.toHaveBeenCalled();
+    expect(state.scene.beat).toBe("io-return-recognition");
   });
 
   it("restores a matching parked stamp back to the next-job beat", () => {
