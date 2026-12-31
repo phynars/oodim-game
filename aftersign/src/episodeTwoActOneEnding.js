@@ -105,6 +105,17 @@ export const ACT_THREE_CHILD_CHOICE_COPY = Object.freeze({
 });
 export const isActThreeChildChoice = (value) => Object.hasOwn(ACT_THREE_CHILD_CHOICE_COPY, value ?? "");
 
+const EPISODE_THREE_OPENINGS = Object.freeze({
+  follow: Object.freeze({
+    "read-name": Object.freeze({ location: "Night Post — Lamp Window", nextStep: "The Child opens the Night Post's lamp-window door. Inside, the letter's ink catches the light." }),
+    "pocket-unread": Object.freeze({ location: "Night Post — Sealed-Letter Desk", nextStep: "The Child leads you to the Night Post's sealed-letter desk. The unbroken seal warms in your satchel." }),
+  }),
+  decline: Object.freeze({
+    "read-name": Object.freeze({ location: "Quiet Corridor — Registry Arch", nextStep: "You walk beneath the Registry Arch. Behind you, the Child's footsteps fade toward the Night Post." }),
+    "pocket-unread": Object.freeze({ location: "Quiet Corridor — Unsent Alcove", nextStep: "You enter the Unsent Alcove. The sealed letter stays close while the corridor settles around you." }),
+  }),
+});
+
 export const renderEpisodeTwoNextBeat = (
   doc,
   { answer, firstDoorStep, actThreeEntered, letterDeliveredSceneId, actThreeChildChoice },
@@ -212,33 +223,35 @@ export const renderEpisodeTwoNextBeat = (
           if (childChoice) {
             const episodeThree = doc.createElement("section");
             const openingId = `episode-three-child-${childChoice}-opening`;
+            const opening = EPISODE_THREE_OPENINGS[childChoice][step];
             episodeThree.setAttribute("data-episode-three-opening-id", openingId);
+            episodeThree.setAttribute("data-episode-three-location", opening.location);
             const title = doc.createElement("h2");
-            title.textContent = "Episode 3 — The next door";
+            title.textContent = "Episode 3 — The next night";
+            const location = doc.createElement("p");
+            location.setAttribute("data-episode-three-location", "true");
+            location.textContent = opening.location;
             const childLine = doc.createElement("p");
             childLine.setAttribute("data-act-three-child-response", childChoice);
             childLine.textContent = ACT_THREE_CHILD_CHOICE_COPY[childChoice];
             const io = doc.createElement("p");
             io.setAttribute("data-episode-three-io-choice", childChoice);
-            io.textContent = childChoice === "follow"
-              ? "Io: You chose to follow the Child. The next door is open."
-              : "Io: You chose to decline the Child. The corridor is yours to keep.";
+            const firstDoorChoiceLabel = FIRST_DOOR_LETTER_CHOICES.find((choice) => choice.id === step)?.label;
+            io.textContent = `Io: You chose to ${childChoice} the Child after you chose to ${firstDoorChoiceLabel?.toLowerCase() ?? step}. At the ${opening.location}, that choice decides where the next night begins.`;
             const controls = doc.createElement("div");
             controls.setAttribute("data-episode-three-controls", childChoice);
             const outcome = doc.createElement("p");
             outcome.setAttribute("data-episode-three-control-outcome", childChoice);
             const controlButton = makeButton(
-              childChoice === "follow" ? "Enter the next door" : "Walk the quiet corridor",
+              childChoice === "follow" ? "Enter the Night Post" : "Walk into the corridor",
               { "data-episode-three-control": childChoice },
               () => {
-                outcome.textContent = childChoice === "follow"
-                  ? "You followed the Child to the next door. Your progress is saved; Episode 3 continues in a future drop."
-                  : "You declined the Child and kept the quiet corridor. Your progress is saved; Episode 3 continues in a future drop.";
+                outcome.textContent = `${opening.nextStep} Your progress is saved; Episode 3 continues in a future drop.`;
                 return true;
               },
             );
             controls.append(controlButton, outcome);
-            episodeThree.append(title, io, controls);
+            episodeThree.append(title, location, io, controls);
             const endCard = doc.createElement("p");
             endCard.setAttribute("data-episode-two-end-card", "true");
             const firstDoorLabel = FIRST_DOOR_LETTER_CHOICES.find((choice) => choice.id === step)?.label;
