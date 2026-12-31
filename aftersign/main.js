@@ -2154,166 +2154,72 @@ const POST_ENDING_CHOICE_IDS = new Set([
   "return-to-io",
   "choose-return-tone",
 ]);
+// Minimum wall-clock ms the recognition beat must be settled before a
+// `choose-return-tone` tap is accepted. Sized well under one 60Hz frame
+// budget (16.6ms) so a human tap never notices the gate, but comfortably
+// above the pointer/click event ordering skew a single gesture produces
+// as `setBeat("io-return-recognition")` re-renders the button tree.
+const RECOGNITION_SETTLE_MS = 120;
+
+// #3781: values already initialized here are passed directly. Functions that
+// main.js declares further down are passed as stable call-time callbacks, and
+// the three main.js `let` bindings choose writes get explicit setters.
 const choiceOrchestrator = createChoiceOrchestrator({
-  state: {
-  get ioSecondPacketPointerChoiceId() {
-      return ioSecondPacketPointerChoiceId;
-    },
-  set ioSecondPacketPointerChoiceId(value) {
-      ioSecondPacketPointerChoiceId = value;
-    },
-  get ioSecondPacketResponseLine() {
-      return ioSecondPacketResponseLine;
-    },
-  set ioSecondPacketResponseLine(value) {
-      ioSecondPacketResponseLine = value;
-    },
-  get orraHasDialogueFloor() {
-      return orraHasDialogueFloor;
-    },
-  set orraHasDialogueFloor(value) {
-      orraHasDialogueFloor = value;
-    },
-  get state() {
-      return state;
-    },
+  state,
+  bindings: {
+    setIoSecondPacketPointerChoiceId: (value) => { ioSecondPacketPointerChoiceId = value; },
+    setIoSecondPacketResponseLine: (value) => { ioSecondPacketResponseLine = value; },
+    setOrraHasDialogueFloor: (value) => { orraHasDialogueFloor = value; },
   },
   choices: {
-  get ACT_TWO_DOOR_CHOICE_IDS() {
-      return ACT_TWO_DOOR_CHOICE_IDS;
-    },
-  get IO_RETURN_TONE_OPTIONS() {
-      return IO_RETURN_TONE_OPTIONS;
-    },
-  get ORRA_FIRST_CONTACT_LINE_ID() {
-      return ORRA_FIRST_CONTACT_LINE_ID;
-    },
-  get ORRA_RETURN_LINE_BY_ACTION() {
-      return ORRA_RETURN_LINE_BY_ACTION;
-    },
-  get POST_ENDING_CHOICE_IDS() {
-      return POST_ENDING_CHOICE_IDS;
-    },
-  get RECOGNITION_SETTLE_MS() {
-      return RECOGNITION_SETTLE_MS;
-    },
-  get SECOND_ACTION() {
-      return SECOND_ACTION;
-    },
-  get actionForOrraChoice() {
-      return actionForOrraChoice;
-    },
-  get choose() {
-      return choose;
-    },
-  get firstPacketSealedForIoFinal() {
-      return firstPacketSealedForIoFinal;
-    },
-  get latestOrraRecognitionMemory() {
-      return latestOrraRecognitionMemory;
-    },
-  get lineCopyForOrraLineId() {
-      return lineCopyForOrraLineId;
-    },
-  get orraPaybackActionForDelivery() {
-      return orraPaybackActionForDelivery;
-    },
-  get orraPaybackEndingBeat() {
-      return orraPaybackEndingBeat;
-    },
-  get resolveEpisodeOneEnding() {
-      return resolveEpisodeOneEnding;
-    },
-  get resolveIoFinalDialogue() {
-      return resolveIoFinalDialogue;
-    },
-  get routeChoiceController() {
-      return routeChoiceController;
-    },
-  get selectOrraRecognitionLine() {
-      return selectOrraRecognitionLine;
-    },
-  get servedIoDialogue() {
-      return servedIoDialogue;
-    },
+    ACT_TWO_DOOR_CHOICE_IDS,
+    IO_RETURN_TONE_OPTIONS,
+    ORRA_FIRST_CONTACT_LINE_ID,
+    ORRA_RETURN_LINE_BY_ACTION,
+    POST_ENDING_CHOICE_IDS,
+    RECOGNITION_SETTLE_MS,
+    SECOND_ACTION,
+    actionForOrraChoice,
+    firstPacketSealedForIoFinal: () => firstPacketSealedForIoFinal(),
+    latestOrraRecognitionMemory,
+    lineCopyForOrraLineId,
+    orraPaybackActionForDelivery,
+    orraPaybackEndingBeat,
+    resolveEpisodeOneEnding,
+    resolveIoFinalDialogue,
+    routeChoiceController,
+    selectOrraRecognitionLine,
+    servedIoDialogue,
   },
   ui: {
-  get acknowledgeRouteButton() {
-      return acknowledgeRouteButton;
-    },
-  get clearVisibleRouteSelections() {
-      return clearVisibleRouteSelections;
-    },
-  get deliverButton() {
-      return deliverButton;
-    },
-  get ioLedgerLine() {
-      return ioLedgerLine;
-    },
-  get packetButton() {
-      return packetButton;
-    },
-  get renderEpisodeOneEnding() {
-      return renderEpisodeOneEnding;
-    },
-  get renderMaudBellArchive() {
-      return renderMaudBellArchive;
-    },
-  get renderSaintOrraEndingRecall() {
-      return renderSaintOrraEndingRecall;
-    },
-  get renderText() {
-      return renderText;
-    },
-  get scrollDialogueToNewestSection() {
-      return scrollDialogueToNewestSection;
-    },
-  get skipRouteButton() {
-      return skipRouteButton;
-    },
-  get stampIoSecondPacketPointer() {
-      return stampIoSecondPacketPointer;
-    },
+    acknowledgeRouteButton,
+    clearVisibleRouteSelections: () => clearVisibleRouteSelections(),
+    deliverButton,
+    ioLedgerLine,
+    packetButton,
+    renderEpisodeOneEnding,
+    renderMaudBellArchive,
+    renderSaintOrraEndingRecall,
+    renderText,
+    scrollDialogueToNewestSection,
+    skipRouteButton,
+    stampIoSecondPacketPointer,
   },
   persistence: {
-  get forceSave() {
-      return forceSave;
-    },
-  get markStateDirty() {
-      return markStateDirty;
-    },
-  get persistAuthoritative() {
-      return persistAuthoritative;
-    },
-  get publishState() {
-      return publishState;
-    },
+    forceSave: () => forceSave(),
+    markStateDirty,
+    persistAuthoritative,
+    publishState,
   },
   episode: {
-  get advance() {
-      return advance;
-    },
-  get beginEpisodeTwo() {
-      return beginEpisodeTwo;
-    },
-  get buildOrraRecognitionMemoryFact() {
-      return buildOrraRecognitionMemoryFact;
-    },
-  get deliverPacket() {
-      return deliverPacket;
-    },
-  get publishEpisodeOneEndingToWindowGame() {
-      return publishEpisodeOneEndingToWindowGame;
-    },
-  get resetSliceSave() {
-      return resetSliceSave;
-    },
-  get sessionId() {
-      return sessionId;
-    },
-  get setBeat() {
-      return setBeat;
-    },
+    advance: () => advance(),
+    beginEpisodeTwo,
+    buildOrraRecognitionMemoryFact,
+    deliverPacket: (...args) => deliverPacket(...args),
+    publishEpisodeOneEndingToWindowGame,
+    resetSliceSave: (...args) => resetSliceSave(...args),
+    sessionId,
+    setBeat,
   },
 });
 const choose = (...a) => choiceOrchestrator.choose(...a);
@@ -2515,12 +2421,6 @@ let recognitionClockOwner = null;
 // publish has a seam to hook onto without touching call sites.
 let deliveryRecognitionTimeout = null;
 
-// Minimum wall-clock ms the recognition beat must be settled before a
-// `choose-return-tone` tap is accepted. Sized well under one 60Hz frame
-// budget (16.6ms) so a human tap never notices the gate, but comfortably
-// above the pointer/click event ordering skew a single gesture produces
-// as `setBeat("io-return-recognition")` re-renders the button tree.
-const RECOGNITION_SETTLE_MS = 120;
 
 const recognitionBeatOrchestrator = createRecognitionBeatOrchestrator({
   state, markStateDirty, recognitionFeedbackEnvelopeAt,
