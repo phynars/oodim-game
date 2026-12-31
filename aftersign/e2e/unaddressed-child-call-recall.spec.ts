@@ -70,7 +70,7 @@ test.describe("Unaddressed Child call recall (#3668)", () => {
     await expect(card).toContainText("Shortcut answer: take.", { timeout: WAIT_MS });
     await expect(card).toContainText("Your answer: I don't know.");
     await expect(card).toContainText("Unaddressed Child call: Follow.");
-    await expect(card).toContainText("Delivery outcome: sealed.");
+    await expect(card).toContainText("Episode 1 blue packet outcome: sealed.");
   });
 
   test("restores the recorded Unaddressed Child call answer on the Episode 2 end card in a fresh browser context", async ({ page, browser }) => {
@@ -121,7 +121,7 @@ test.describe("Unaddressed Child call recall (#3668)", () => {
     const card = page.locator('[data-act-two-end-card="true"]');
     await expect(card).toBeVisible({ timeout: WAIT_MS });
     await expect(card).toContainText("Your answer: I don't know.");
-    await expect(card).toContainText("Delivery outcome: sealed.");
+    await expect(card).toContainText("Episode 1 blue packet outcome: sealed.");
     await expect(card).not.toContainText("Unaddressed Child call:");
     await expect(card).not.toContainText(/because|so that|therefore/i);
   });
