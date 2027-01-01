@@ -132,6 +132,17 @@ return {
       && ["follow", "decline"].includes(stored?.story?.episodeTwoActThreeChildChoice)
         ? stored.story.episodeTwoActThreeChildChoice
         : null,
+    episodeThreeSceneId: (() => {
+      const choice = stored?.story?.episodeTwoActThreeChildChoice;
+      const step = stored?.story?.episodeTwoFirstDoorStep;
+      const sceneId = stored?.story?.episodeThreeSceneId;
+      const expected = step === "read-name"
+        ? choice === "follow" ? "episode-three-follow-lamp" : choice === "decline" ? "episode-three-decline-return-desk" : null
+        : step === "pocket-unread"
+          ? choice === "follow" ? "episode-three-follow-sealed-letter-rack" : choice === "decline" ? "episode-three-decline-quiet-corridor-desk" : null
+          : null;
+      return sceneId === expected ? sceneId : null;
+    })(),
   },
   delivery: {
     // #2267: restore the saved job so a reload after "Ask for next job"

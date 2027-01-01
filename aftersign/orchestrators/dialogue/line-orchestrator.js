@@ -129,6 +129,22 @@ export const createLineOrchestrator = (deps) => {
             isCurrent: () => deps.state.story.episodeTwoLetterDeliveredSceneId === sceneId,
           });
         },
+        onEnterEpisodeThree: async (sceneId) => {
+          const choice = deps.state.story.episodeTwoActThreeChildChoice;
+          const step = deps.state.story.episodeTwoFirstDoorStep;
+          const expected = step === "read-name"
+            ? choice === "follow" ? "episode-three-follow-lamp" : choice === "decline" ? "episode-three-decline-return-desk" : null
+            : step === "pocket-unread"
+              ? choice === "follow" ? "episode-three-follow-sealed-letter-rack" : choice === "decline" ? "episode-three-decline-quiet-corridor-desk" : null
+              : null;
+          if (!deps.state.story.episodeTwoLetterDeliveredSceneId || sceneId !== expected) return;
+          await persistActTwoTransition({
+            snapshot: () => deps.state.story.episodeThreeSceneId ?? null,
+            mutate: () => { deps.state.story.episodeThreeSceneId = sceneId; },
+            restore: (previous) => { deps.state.story.episodeThreeSceneId = previous; },
+            isCurrent: () => deps.state.story.episodeThreeSceneId === sceneId,
+          });
+        },
         // #3705 — Follow / Decline the Unaddressed Child after delivery.
         onActThreeChildChoice: async (choiceId) => {
           if (
