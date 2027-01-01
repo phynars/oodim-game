@@ -5,7 +5,8 @@ import { PHONE, TEST_TIMEOUT, WAIT, tapVisible } from "./helpers/actTwoContinuat
 
 const FOLLOW = "Follow the Child";
 const DECLINE = "Decline and stay";
-const EPISODE_TWO_COMPLETE = "Episode 2 is complete and your progress is saved. Episode 3 begins below.";
+const EPISODE_TWO_COMPLETE = "Episode 2 is complete and your progress is saved. Episode 3 is coming.";
+const ENDING = '[data-episode-three-ending="true"]';
 
 async function reachFinale(page: Page, slot: string, firstDoorChoice: "read-name" | "pocket-unread" = "read-name") {
   const url = `/aftersign/?slot=${slot}&player=${slot}`;
@@ -44,16 +45,34 @@ test.describe("Episode 3 Child continuation (#3766)", () => {
     await expect(page.getByText(/No further story/)).toHaveCount(0);
   });
 
-  test("shows the unavailable-state message after a visible lamp-control tap", async ({ page }) => {
+  test("shows the Episode 2 ending up front, before any courier-control tap", async ({ page }) => {
+    test.setTimeout(TEST_TIMEOUT);
+    const { opening } = await choose(page, "follow", `episode-three-ending-first-${Date.now()}`);
+    const control = opening.getByRole("button", { name: "Meet the courier at the lamp" });
+    await expect(control).toBeVisible();
+    // No courier tap yet: the ending is already stated and on screen.
+    await expect(page.locator(ENDING)).toHaveCount(1);
+    await expect(page.locator(ENDING)).toHaveText(EPISODE_TWO_COMPLETE);
+    await expect(page.locator(ENDING)).toBeVisible();
+    await expect(opening.locator('[data-episode-three-control-outcome="follow"]')).toHaveText("");
+    // No copy promises a playable Episode 3 below the finale.
+    await expect(page.locator("body")).not.toContainText("Episode 3 begins below");
+    await expect(page.locator("body")).not.toContainText("Episode 3 is not available yet.");
+  });
+
+  test("keeps a single, consistent ending after a visible lamp-control tap", async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT);
     const { opening } = await choose(page, "follow", `episode-three-follow-${Date.now()}`);
     const control = opening.getByRole("button", { name: "Meet the courier at the lamp" });
     await tapVisible(page, control);
     await expect(page.locator('[data-episode-two-completion-title="true"]')).toHaveText("Episode 2 finale");
     await expect(opening.locator('[data-episode-three-control-outcome="follow"]')).toHaveText(
-      "The courier sets a fresh letter beneath the lamp. Its address is waiting for your next delivery. Episode 3 is not available yet.",
+      "The courier sets a fresh letter beneath the lamp. Its address is waiting for your next delivery.",
     );
-    await expect(opening).not.toContainText("chose to share");
+    await expect(page.locator(ENDING)).toHaveCount(1);
+    await expect(page.locator(ENDING)).toHaveText(EPISODE_TWO_COMPLETE);
+    await expect(page.locator("body")).not.toContainText("Episode 3 begins below");
+    await expect(page.locator("body")).not.toContainText("Episode 3 is not available yet.");
     await expect(control).toBeDisabled();
   });
 
@@ -62,7 +81,8 @@ test.describe("Episode 3 Child continuation (#3766)", () => {
     const { opening } = await choose(page, "decline", `episode-three-decline-${Date.now()}`);
     const control = opening.getByRole("button", { name: "Meet the courier at the desk" });
     await tapVisible(page, control);
-    await expect(opening.locator('[data-episode-three-control-outcome="decline"]')).toHaveText(/The courier places a fresh letter on the return desk.*Episode 3 is not available yet\./);
+    await expect(opening.locator('[data-episode-three-control-outcome="decline"]')).toHaveText(/The courier places a fresh letter on the return desk/);
+    await expect(page.locator(ENDING)).toHaveText(EPISODE_TWO_COMPLETE);
     await expect(opening).not.toContainText("chose to share");
     await expect(control).toBeDisabled();
   });
@@ -82,12 +102,12 @@ test.describe("Episode 3 Child continuation (#3766)", () => {
     const follow = await choose(page, "follow", `episode-three-pocket-follow-${Date.now()}`, "pocket-unread");
     await tapVisible(page, follow.opening.getByRole("button", { name: "Meet the courier at the lamp" }));
     await expect(follow.opening.locator('[data-episode-three-control-outcome="follow"]')).toHaveText(
-      "The courier hangs a sealed letter on the rack. Its address is waiting for your next delivery. Episode 3 is not available yet.",
+      "The courier hangs a sealed letter on the rack. Its address is waiting for your next delivery.",
     );
     const decline = await choose(page, "decline", `episode-three-pocket-decline-${Date.now()}`, "pocket-unread");
     await tapVisible(page, decline.opening.getByRole("button", { name: "Meet the courier at the desk" }));
     await expect(decline.opening.locator('[data-episode-three-control-outcome="decline"]')).toHaveText(
-      "The courier leaves a sealed letter at the quiet corridor desk. Its address is waiting for your next delivery. Episode 3 is not available yet.",
+      "The courier leaves a sealed letter at the quiet corridor desk. Its address is waiting for your next delivery.",
     );
   });
 
