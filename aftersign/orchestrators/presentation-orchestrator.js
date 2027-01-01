@@ -1,5 +1,11 @@
 // Presentation-only DOM wiring for the served AFTERSIGN surface.
 // Dependencies are injected so this module neither owns game state nor audio.
+import {
+  createImpactBurstDomSync,
+  createMusicButtonPresenter,
+  observeHudClearance,
+  wireMusicButton,
+} from "./presentation-dom.js";
 // #3718: one label map for the delivery control, used by every beat that
 // shows it, so a board job never reads as the generic "Deliver packet".
 const DELIVERY_ACTION_LABELS = {
@@ -22,67 +28,15 @@ export const createPresentationOrchestrator = ({
   // binding renderText reads, resolved at call time.
   renderTextDeps: rt,
 }) => {
-  const syncImpactBurstDom = (particles) => {
-    if (!impactBurstOverlay) return;
-    const children = impactBurstOverlay.children;
-    while (children.length < particles.length) {
-      const node = document.createElement("div");
-      node.className = "impact-burst-particle";
-      impactBurstOverlay.appendChild(node);
-    }
-    while (children.length > particles.length) {
-      impactBurstOverlay.removeChild(children[children.length - 1]);
-    }
-    for (let i = 0; i < particles.length; i += 1) {
-      const particle = particles[i];
-      const node = children[i];
-      node.style.transform = `translate3d(${particle.x}px, ${particle.y}px, 0) scale(${particle.scale})`;
-      node.style.opacity = String(particle.alpha);
-    }
-  };
-
-  const syncMusicButton = ({ started, muted }) => {
-    if (!soundButton) return;
-    const label = started ? (muted ? "Unmute music" : "Mute music") : "Enable music";
-    soundButton.textContent = label;
-    soundButton.setAttribute("aria-label", label);
-  };
-
-  let soundButtonHandler = null;
-  let soundButtonPendingClick = false;
-  soundButton?.addEventListener("click", () => {
-    if (soundButtonHandler) soundButtonHandler();
-    else soundButtonPendingClick = true;
+  const syncImpactBurstDom = createImpactBurstDomSync({ document, impactBurstOverlay });
+  const { syncMusicButton } = createMusicButtonPresenter({ soundButton });
+  const wireSoundButton = wireMusicButton({
+    soundButton,
+    getAudioController,
+    getMusicState,
+    syncMusicButton,
   });
-
-  const wireSoundButton = () => {
-    soundButtonHandler = () => {
-      const controller = getAudioController();
-      if (getMusicState().musicStarted) void controller.toggleMusic();
-      else void controller.enableMusic().then((started) => {
-        if (started) syncMusicButton({ started: true, muted: false });
-      });
-    };
-    if (soundButtonPendingClick) {
-      soundButtonPendingClick = false;
-      soundButtonHandler();
-    }
-  };
-
-  const observeHudClearance = () => {
-    const hud = document.querySelector(".hud");
-    if (!hud || typeof window.ResizeObserver !== "function") return;
-    const applyHudClearance = (heightPx) => {
-      document.documentElement.style.setProperty("--aftersign-hud-height", `${Math.ceil(heightPx)}px`);
-    };
-    applyHudClearance(hud.offsetHeight);
-    new window.ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const boxSize = entry.borderBoxSize?.[0];
-        applyHudClearance(boxSize ? boxSize.blockSize : entry.target.offsetHeight);
-      }
-    }).observe(hud);
-  };
+  const observeHudClearanceForPresentation = () => observeHudClearance({ document, window });
 
   // #3544: moved verbatim from main.js; main.js bindings read through `rt`.
   const renderText = () => {
@@ -1663,5 +1617,11 @@ export const createPresentationOrchestrator = ({
     rt.setTextContentIfChanged(rt.stateReadout, `story: ${rt.state.scene.beat} · packet ${packetStatus} · route ${routeMemory} · memory: ${memoryStatus} · player ${rt.state.player.x.toFixed(1)},${rt.state.player.z.toFixed(1)}`);
   };
 
-  return { syncImpactBurstDom, syncMusicButton, wireSoundButton, observeHudClearance, renderText };
+  return {
+    syncImpactBurstDom,
+    syncMusicButton,
+    wireSoundButton,
+    observeHudClearance: observeHudClearanceForPresentation,
+    renderText,
+  };
 };

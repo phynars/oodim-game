@@ -92,6 +92,17 @@ async function reachNextJobFromBoot(page: Page): Promise<void> {
 test.describe("AFTERSIGN — board offer after a completed red-tag delivery (#3605)", () => {
   test.use({ viewport: PHONE_VIEWPORT, hasTouch: true, isMobile: true });
 
+  test("music control switches from enable to mute after a player tap", async ({ page }) => {
+    const slot = `presentation-music-control-${Date.now()}`;
+    await page.goto(`/aftersign/?slot=${slot}`, { waitUntil: "load" });
+    await waitForReady(page);
+
+    const enableMusic = page.getByRole("button", { name: "Enable music" });
+    await expect(enableMusic).toBeVisible();
+    await enableMusic.tap();
+    await expect(page.getByRole("button", { name: "Mute music" })).toBeVisible();
+  });
+
   test("armed-only red tag: board offer after delivery does not replay the red tag", async ({
     page,
   }) => {
