@@ -267,7 +267,12 @@ export const renderEpisodeTwoNextBeat = (
               { "data-episode-three-next-control": childChoice },
               () => {
                 beat.textContent = "The courier marks the address for the road ahead.";
-                control.textContent = "Continue to the next delivery";
+                // #3813 F1: no greyed-out dead-end control. The next delivery
+                // is not playable yet, so say so honestly in place of the button.
+                const marker = doc.createElement("p");
+                marker.setAttribute("data-episode-three-to-be-continued", "true");
+                marker.textContent = "To be continued — the next delivery is not playable yet.";
+                control.replaceWith(marker);
                 return true;
               },
             );

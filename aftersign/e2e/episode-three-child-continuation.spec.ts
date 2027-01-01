@@ -92,7 +92,12 @@ test.describe("Episode 3 Child continuation (#3766)", () => {
     await expect(scene).not.toContainText(/Coming soon|is coming/);
     await tapVisible(page, scene.getByRole("button", { name: "Read the courier's fresh letter" }));
     await expect(scene.locator('[data-episode-three-next-beat]')).toHaveText("The courier marks the address for the road ahead.");
-    await expect(scene.getByRole("button", { name: "Continue to the next delivery" })).toBeVisible();
+    // #3813 F1: the first tap must not leave a disabled dead-end control.
+    await expect(scene.locator('[data-episode-three-to-be-continued="true"]'))
+      .toHaveText("To be continued — the next delivery is not playable yet.");
+    await expect(scene.locator('[data-episode-three-to-be-continued="true"]')).toBeInViewport();
+    await expect(scene.locator("button:disabled")).toHaveCount(0);
+    await expect(scene.getByRole("button")).toHaveCount(0);
     await page.goto(url);
     await expect(page.locator('[data-episode-three-scene-id="episode-three-follow-lamp"]')).toBeVisible({ timeout: WAIT });
   });
