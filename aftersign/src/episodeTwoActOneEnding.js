@@ -105,37 +105,46 @@ export const ACT_THREE_CHILD_CHOICE_COPY = Object.freeze({
 });
 export const isActThreeChildChoice = (value) => Object.hasOwn(ACT_THREE_CHILD_CHOICE_COPY, value ?? "");
 
-const EPISODE_THREE_OPENINGS = Object.freeze({
+export const EPISODE_THREE_OPENINGS = Object.freeze({
   "read-name:follow": Object.freeze({
     location: "Night Post — lamp window",
     io: "Io: At the Night Post, you read the name on the letter. You chose to follow the Child. The courier is back; the next door is open.",
+    sceneId: "episode-three-follow-lamp",
+    controlLabel: "Read the courier's fresh letter",
     nextStep: "The courier sets a fresh letter beneath the lamp. Its address is waiting for your next delivery.",
   }),
   "read-name:decline": Object.freeze({
     location: "Night Post — return desk",
     io: "Io: At the Night Post, you read the name on the letter. You chose to decline the Child. The courier is back; the quiet corridor is yours to keep.",
+    sceneId: "episode-three-decline-return-desk",
+    controlLabel: "Read the courier's return-desk letter",
     nextStep: "The courier places a fresh letter on the return desk. Its address is waiting for your next delivery.",
   }),
   "pocket-unread:follow": Object.freeze({
     location: "Night Post — sealed-letter rack",
     io: "Io: At the Night Post, you pocketed the letter unread. You chose to follow the Child. The courier is back; the next door is open.",
+    sceneId: "episode-three-follow-sealed-letter-rack",
+    controlLabel: "Read the courier's sealed-rack letter",
     nextStep: "The courier hangs a sealed letter on the rack. Its address is waiting for your next delivery.",
   }),
   "pocket-unread:decline": Object.freeze({
     location: "Night Post — quiet corridor desk",
     io: "Io: At the Night Post, you pocketed the letter unread. You chose to decline the Child. The courier is back; the quiet corridor is yours to keep.",
+    sceneId: "episode-three-decline-quiet-corridor-desk",
+    controlLabel: "Read the courier's corridor-desk letter",
     nextStep: "The courier leaves a sealed letter at the quiet corridor desk. Its address is waiting for your next delivery.",
   }),
 });
 
 export const renderEpisodeTwoNextBeat = (
   doc,
-  { answer, firstDoorStep, actThreeEntered, letterDeliveredSceneId, actThreeChildChoice },
+  { answer, firstDoorStep, actThreeEntered, letterDeliveredSceneId, actThreeChildChoice, episodeThreeSceneId },
   onReplayActTwo,
   onFirstDoorStep,
   onEnterActThree,
   onDeliverLetter,
   onActThreeChildChoice,
+  onEnterEpisodeThree,
 ) => {
   const host = doc?.getElementById("episodeOneEnding");
   if (!host) return null;
@@ -143,7 +152,7 @@ export const renderEpisodeTwoNextBeat = (
   const delivery = ACT_THREE_DELIVERY[step] ?? null;
   const delivered = delivery?.sceneId === letterDeliveredSceneId;
   const childChoice = delivered && isActThreeChildChoice(actThreeChildChoice) ? actThreeChildChoice : null;
-  const actThreeState = delivery ? `${actThreeEntered === true}:${delivered}:${childChoice ?? "none"}` : "none";
+  const actThreeState = delivery ? `${actThreeEntered === true}:${delivered}:${childChoice ?? "none"}:${episodeThreeSceneId ?? "none"}` : "none";
   const existing = host.querySelector?.('[data-episode-two-next-beat="true"]');
   if (
     existing
@@ -234,8 +243,37 @@ export const renderEpisodeTwoNextBeat = (
           // ending is stated up front, not revealed by the courier control.
           completion.setAttribute("data-episode-three-ending", "true");
           // Kept as short as the old line: the #3739 end card must fit 844px.
-          completion.textContent = "Episode 2 is complete and your progress is saved. Episode 3 is coming.";
-          if (childChoice) {
+          completion.textContent = "Episode 2 is complete and your progress is saved.";
+          if (episodeThreeSceneId && childChoice) {
+            const childLine = doc.createElement("p");
+            childLine.setAttribute("data-act-three-child-response", childChoice);
+            childLine.textContent = ACT_THREE_CHILD_CHOICE_COPY[childChoice];
+            const opening = EPISODE_THREE_OPENINGS[`${step}:${childChoice}`];
+            const episodeThree = doc.createElement("section");
+            episodeThree.setAttribute("data-episode-three-scene-id", episodeThreeSceneId);
+            const title = doc.createElement("h2");
+            title.textContent = "Episode 3 — The courier returns";
+            const location = doc.createElement("p");
+            location.setAttribute("data-episode-three-location", `${step}-${childChoice}`);
+            location.textContent = opening.location;
+            const io = doc.createElement("p");
+            io.setAttribute("data-episode-three-io-choice", childChoice);
+            io.textContent = opening.io;
+            const beat = doc.createElement("p");
+            beat.setAttribute("data-episode-three-next-beat", "true");
+            beat.textContent = opening.nextStep;
+            const control = makeButton(
+              opening.controlLabel,
+              { "data-episode-three-next-control": childChoice },
+              () => {
+                beat.textContent = "The courier marks the address for the road ahead.";
+                control.textContent = "Continue to the next delivery";
+                return true;
+              },
+            );
+            episodeThree.append(title, location, io, beat, control);
+            scene.append(reaction, childLine, episodeThree);
+          } else if (childChoice) {
             const childLine = doc.createElement("p");
             childLine.setAttribute("data-act-three-child-response", childChoice);
             childLine.textContent = ACT_THREE_CHILD_CHOICE_COPY[childChoice];
@@ -244,7 +282,7 @@ export const renderEpisodeTwoNextBeat = (
             const openingId = `episode-three-child-${childChoice}-opening`;
             episodeThree.setAttribute("data-episode-three-opening-id", openingId);
             const title = doc.createElement("h2");
-            title.textContent = "Coming soon: The courier returns";
+            title.textContent = "Episode 2 finale";
             const location = doc.createElement("p");
             location.setAttribute("data-episode-three-location", `${step}-${childChoice}`);
             location.textContent = opening.location;
@@ -253,18 +291,12 @@ export const renderEpisodeTwoNextBeat = (
             io.textContent = opening.io;
             const controls = doc.createElement("div");
             controls.setAttribute("data-episode-three-controls", childChoice);
-            const outcome = doc.createElement("p");
-            outcome.setAttribute("data-episode-three-control-outcome", childChoice);
             const controlButton = makeButton(
               childChoice === "follow" ? "Meet the courier at the lamp" : "Meet the courier at the desk",
               { "data-episode-three-control": childChoice },
-              () => {
-                outcome.textContent = opening.nextStep;
-                controlButton.disabled = true;
-                return true;
-              },
+              () => onEnterEpisodeThree?.(opening.sceneId),
             );
-            controls.append(controlButton, outcome);
+            controls.append(controlButton);
             episodeThree.append(title, location, io, controls);
             // #3734: the Episode 2 ending card keeps every tapped choice label.
             const endCard = doc.createElement("p");
@@ -361,6 +393,9 @@ export const actTwoOpeningForStory = ({ beat, story, delivery } = {}) => {
       : null,
     actThreeChildChoice: isActThreeChildChoice(story?.episodeTwoActThreeChildChoice)
       ? story.episodeTwoActThreeChildChoice
+      : null,
+    episodeThreeSceneId: typeof story?.episodeThreeSceneId === "string"
+      ? story.episodeThreeSceneId
       : null,
   });
 };

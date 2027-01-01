@@ -124,6 +124,10 @@ export const createPersistHelpers = ({
       ...(["follow", "decline"].includes(state.story?.episodeTwoActThreeChildChoice)
         ? { episodeTwoActThreeChildChoice: state.story.episodeTwoActThreeChildChoice }
         : {}),
+      ...(["episode-three-follow-lamp", "episode-three-decline-return-desk", "episode-three-follow-sealed-letter-rack", "episode-three-decline-quiet-corridor-desk"]
+        .includes(state.story?.episodeThreeSceneId)
+        ? { episodeThreeSceneId: state.story.episodeThreeSceneId }
+        : {}),
     },
     memory: clone(state.npcs.io.memory),
     npcs: {
