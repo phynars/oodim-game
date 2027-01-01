@@ -256,8 +256,8 @@ export const renderEpisodeTwoNextBeat = (
               childChoice === "follow" ? "Meet the courier at the lamp" : "Meet the courier at the desk",
               { "data-episode-three-control": childChoice },
               () => {
-                host.replaceChildren(episodeThree);
-                outcome.textContent = `${opening.nextStep} Episode 3 continues in a future drop.`;
+                outcome.textContent = `${opening.nextStep} Episode 3 is not available yet.`;
+                controlButton.disabled = true;
                 return true;
               },
             );
