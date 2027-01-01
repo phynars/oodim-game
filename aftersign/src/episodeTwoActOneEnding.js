@@ -256,7 +256,8 @@ export const renderEpisodeTwoNextBeat = (
               childChoice === "follow" ? "Meet the courier at the lamp" : "Meet the courier at the desk",
               { "data-episode-three-control": childChoice },
               () => {
-                outcome.textContent = `${opening.nextStep} Episode 3 is not available yet.`;
+                outcome.setAttribute("data-episode-three-ending", "true");
+                outcome.textContent = `${opening.nextStep} You have reached the end of Episode 2. Episode 3 will continue this story.`;
                 controlButton.disabled = true;
                 return true;
               },
