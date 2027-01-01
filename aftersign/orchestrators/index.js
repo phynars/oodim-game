@@ -29,6 +29,7 @@ export * from "./boot-screen.js";
 export * from "./boot-session.js";
 export * from "./persistence-orchestrator.js";
 export * from "./presentation-orchestrator.js";
+export * from "./beat-text-renderer.js";
 export * from "./publish-orchestrator.js";
 export * from "./scene-orchestrator.js";
 export * from "./voice-orchestrator.js";

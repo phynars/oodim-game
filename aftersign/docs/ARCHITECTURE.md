@@ -76,6 +76,9 @@ module-level globals of its own:
   `createSavePersistenceOrchestrator`): save, restore and reset.
 - `presentation-orchestrator.js` (`createPresentationOrchestrator`): the
   presentation of served dialogue and offers.
+  It composes `presentation-dom.js` (impact burst, music button, HUD
+  clearance) and `beat-text-renderer.js` (`createBeatTextRenderer`, the
+  per-frame beat/dialogue `renderText`), and owns no DOM rendering itself.
 - `publish-orchestrator.js` (`createPublishOrchestrator`): publishing the
   `window.__game` state.
 - `dialogue-scroll-orchestrator.js` (`createDialogueScrollOrchestrator`) and

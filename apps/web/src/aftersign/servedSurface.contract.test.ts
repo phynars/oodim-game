@@ -29,7 +29,7 @@ const readServedAftersignFile = (relativePath: string) =>
 const readServedAftersignInputAdaptersSource = () =>
   readServedAftersignFile("src/runtime/inputAdapters.js");
 
-// #3544: renderText moved into orchestrators/presentation-orchestrator.js, where
+// #3544: renderText moved into orchestrators/beat-text-renderer.js (#3799), where
 // it reads main.js bindings through `rt.`. Render pins read the served source
 // (main.js plus that orchestrator, `rt.` stripped) so they still pin the same code.
 // #3570: the frame tick and deliverPacket moved into the packet runtime in
@@ -41,7 +41,7 @@ const readServedPacketRuntimeSource = (): string =>
 // #3687: the boot state literal moved into src/runtime/initialState.js
 // (createInitialState(stored, ...)); restore pins read it with main.js.
 const readServedRenderSource = (): string =>
-  `${readServedAftersignFile("main.js")}\n${readServedAftersignFile("orchestrators/presentation-orchestrator.js").replace(/\brt\./g, "")}\n${readServedAftersignFile("src/runtime/initialState.js")}`;
+  `${readServedAftersignFile("main.js")}\n${readServedAftersignFile("orchestrators/beat-text-renderer.js").replace(/\brt\./g, "")}\n${readServedAftersignFile("src/runtime/initialState.js")}`;
 
 describe("Aftersign served surface contract", () => {
   it("boots the served vertical slice through its module entrypoint", () => {
@@ -73,7 +73,14 @@ describe("Aftersign served surface contract", () => {
     expect(main).toContain("const renderText = () => presentationOrchestrator.renderText();");
     expect(main).not.toContain("const renderText = () => {");
     expect(main).toContain("renderTextDeps: {");
-    expect(orchestrator).toContain("  const renderText = () => {");
+    // #3799: the renderer body lives in beat-text-renderer.js; the
+    // orchestrator only composes it.
+    const renderer = readServedAftersignFile("orchestrators/beat-text-renderer.js");
+    expect(renderer).toContain("export const createBeatTextRenderer");
+    expect(renderer).toContain("  const renderText = () => {");
+    expect(orchestrator).toContain('from "./beat-text-renderer.js"');
+    expect(orchestrator).toContain("createBeatTextRenderer({ document, window, renderTextDeps: rt })");
+    expect(orchestrator).not.toContain("  const renderText = () => {");
     expect(orchestrator).toMatch(/return \{[^}]*\brenderText\b[^}]*\};/);
   });
 
