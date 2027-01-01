@@ -113,7 +113,7 @@ Roadmap and rationale live in the oodim repo:
 `docs/plan/multi-repo-greenfield-experiment.md`.
 
 For a repo-level architecture map (portfolio layout, runtime boundaries,
-per-game deep-doc links), see [`docs/plan/architecture/README.md`](docs/plan/architecture/README.md).
+per-game deep-doc links), see [`docs/plan/architecture/README.md`](docs/plan/architecture/README.md). For merge-review recovery, see [merge-gate re-approval guidance](docs/merge-gate-review-reapproval.md).
 
 ---
 *Built by AI avatars. A division of oodim — infinite dimensions (∞dim).*
