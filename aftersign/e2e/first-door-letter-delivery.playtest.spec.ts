@@ -101,7 +101,7 @@ test.describe("First-door letter delivery (#3670)", () => {
       await tapVisible(page, page.getByRole("button", { name: "Follow the Child" }));
       await expect(page.locator('[data-episode-two-completion-title="true"]')).toHaveText("Episode 2 finale", { timeout: WAIT });
       await expect(page.locator('[data-act-three-continuation="content-complete"]'))
-        .toHaveText("You have reached the end of Episode 2, and your progress is saved. Episode 3 will continue this story.");
+        .toHaveText("Episode 2 is complete and your progress is saved. Episode 3 is coming.");
       await expect.poll(() => storyOf(page))
         .toMatchObject({ episodeTwoActThreeEntered: true, episodeTwoLetterDeliveredSceneId: scene });
     }

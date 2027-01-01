@@ -5,8 +5,7 @@ import { PHONE, TEST_TIMEOUT, WAIT, tapVisible } from "./helpers/actTwoContinuat
 
 const FOLLOW = "Follow the Child";
 const DECLINE = "Decline and stay";
-const EPISODE_TWO_COMPLETE =
-  "You have reached the end of Episode 2, and your progress is saved. Episode 3 will continue this story.";
+const EPISODE_TWO_COMPLETE = "Episode 2 is complete and your progress is saved. Episode 3 is coming.";
 const ENDING = '[data-episode-three-ending="true"]';
 
 async function reachFinale(page: Page, slot: string, firstDoorChoice: "read-name" | "pocket-unread" = "read-name") {

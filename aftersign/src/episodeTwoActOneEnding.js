@@ -233,7 +233,8 @@ export const renderEpisodeTwoNextBeat = (
           // the player must see where the story stops before any tap: the
           // ending is stated up front, not revealed by the courier control.
           completion.setAttribute("data-episode-three-ending", "true");
-          completion.textContent = "You have reached the end of Episode 2, and your progress is saved. Episode 3 will continue this story.";
+          // Kept as short as the old line: the #3739 end card must fit 844px.
+          completion.textContent = "Episode 2 is complete and your progress is saved. Episode 3 is coming.";
           if (childChoice) {
             const childLine = doc.createElement("p");
             childLine.setAttribute("data-act-three-child-response", childChoice);
@@ -243,7 +244,7 @@ export const renderEpisodeTwoNextBeat = (
             const openingId = `episode-three-child-${childChoice}-opening`;
             episodeThree.setAttribute("data-episode-three-opening-id", openingId);
             const title = doc.createElement("h2");
-            title.textContent = "Coming in Episode 3: The courier returns";
+            title.textContent = "Coming soon: The courier returns";
             const location = doc.createElement("p");
             location.setAttribute("data-episode-three-location", `${step}-${childChoice}`);
             location.textContent = opening.location;
