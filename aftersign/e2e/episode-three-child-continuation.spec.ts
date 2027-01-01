@@ -92,7 +92,16 @@ test.describe("Episode 3 Child continuation (#3766)", () => {
     await expect(scene).not.toContainText(/Coming soon|is coming/);
     await tapVisible(page, scene.getByRole("button", { name: "Read the courier's fresh letter" }));
     await expect(scene.locator('[data-episode-three-next-beat]')).toHaveText("The courier marks the address for the road ahead.");
-    // #3813 F1: the first tap must not leave a disabled dead-end control.
+    // #3812 AC4: the first tap gives new text AND a new, enabled control;
+    // no "to be continued" marker yet.
+    const setOut = scene.getByRole("button", { name: "Set out for the marked address" });
+    await expect(setOut).toBeVisible();
+    await expect(setOut).toBeEnabled();
+    await expect(scene.getByRole("button", { name: "Read the courier's fresh letter" })).toHaveCount(0);
+    await expect(scene.locator('[data-episode-three-to-be-continued="true"]')).toHaveCount(0);
+    await tapVisible(page, setOut);
+    await expect(scene.locator('[data-episode-three-next-beat]')).toHaveText("You tuck the letter away and step toward the marked address.");
+    // Only after that beat: an honest marker, no disabled dead-end control.
     await expect(scene.locator('[data-episode-three-to-be-continued="true"]'))
       .toHaveText("To be continued — the next delivery is not playable yet.");
     await expect(scene.locator('[data-episode-three-to-be-continued="true"]')).toBeInViewport();
