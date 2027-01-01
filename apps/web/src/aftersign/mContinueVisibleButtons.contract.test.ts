@@ -5,11 +5,11 @@ import { describe, expect, it } from "vitest";
 const REPO_ROOT = process.cwd();
 const AFTERSIGN_MAIN = join(REPO_ROOT, "aftersign", "main.js");
 
-// #3544: renderText moved into orchestrators/presentation-orchestrator.js, where
+// #3544/#3799: renderText moved into orchestrators/beat-text-renderer.js, where
 // it reads main.js bindings through `rt.`. Render pins read the served source
 // (main.js plus that orchestrator, `rt.` stripped) so they still pin the same code.
 function readAftersignMain(): string {
-  const orchestrator = readFileSync(join(REPO_ROOT, "aftersign", "orchestrators", "presentation-orchestrator.js"), "utf8");
+  const orchestrator = readFileSync(join(REPO_ROOT, "aftersign", "orchestrators", "beat-text-renderer.js"), "utf8");
   return `${readFileSync(AFTERSIGN_MAIN, "utf8")}\n${orchestrator.replace(/\brt\./g, "")}`;
 }
 

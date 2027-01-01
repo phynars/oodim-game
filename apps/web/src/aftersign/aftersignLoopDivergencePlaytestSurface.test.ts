@@ -14,11 +14,11 @@ function findRepoRoot(start: string): string {
 const REPO_ROOT = findRepoRoot(process.cwd());
 const AFTERSIGN_E2E_DIR = join(REPO_ROOT, "aftersign", "e2e");
 const SERVED_MAIN_PATH = join(REPO_ROOT, "aftersign", "main.js");
-// #3544: renderText moved into orchestrators/presentation-orchestrator.js, where
+// #3544/#3799: renderText moved into orchestrators/beat-text-renderer.js, where
 // it reads main.js bindings through `rt.`. Render pins read the served source
 // (main.js plus that orchestrator, `rt.` stripped) so they still pin the same code.
 const readServedRenderSource = (): string =>
-  `${readFileSync(SERVED_MAIN_PATH, "utf8")}\n${readFileSync(join(REPO_ROOT, "aftersign", "orchestrators", "presentation-orchestrator.js"), "utf8").replace(/\brt\./g, "")}`;
+  `${readFileSync(SERVED_MAIN_PATH, "utf8")}\n${readFileSync(join(REPO_ROOT, "aftersign", "orchestrators", "beat-text-renderer.js"), "utf8").replace(/\brt\./g, "")}`;
 const PACKET_OFFER_CONTROLLER_PATH = join(
   REPO_ROOT,
   "aftersign",
