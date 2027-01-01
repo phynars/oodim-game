@@ -229,9 +229,11 @@ export const renderEpisodeTwoNextBeat = (
           completionTitle.textContent = "Episode 2 finale";
           const completion = doc.createElement("p");
           completion.setAttribute("data-act-three-continuation", "content-complete");
-          // #3766 — the finale is followed by the Episode 3 opening, so it
-          // must not tell the player there is no further story.
-          completion.textContent = "Episode 2 is complete and your progress is saved. Episode 3 begins below.";
+          // #3766 — the finale must not claim there is no further story, and
+          // the player must see where the story stops before any tap: the
+          // ending is stated up front, not revealed by the courier control.
+          completion.setAttribute("data-episode-three-ending", "true");
+          completion.textContent = "You have reached the end of Episode 2, and your progress is saved. Episode 3 will continue this story.";
           if (childChoice) {
             const childLine = doc.createElement("p");
             childLine.setAttribute("data-act-three-child-response", childChoice);
@@ -241,7 +243,7 @@ export const renderEpisodeTwoNextBeat = (
             const openingId = `episode-three-child-${childChoice}-opening`;
             episodeThree.setAttribute("data-episode-three-opening-id", openingId);
             const title = doc.createElement("h2");
-            title.textContent = "Episode 3 — The courier returns";
+            title.textContent = "Coming in Episode 3: The courier returns";
             const location = doc.createElement("p");
             location.setAttribute("data-episode-three-location", `${step}-${childChoice}`);
             location.textContent = opening.location;
@@ -256,8 +258,7 @@ export const renderEpisodeTwoNextBeat = (
               childChoice === "follow" ? "Meet the courier at the lamp" : "Meet the courier at the desk",
               { "data-episode-three-control": childChoice },
               () => {
-                outcome.setAttribute("data-episode-three-ending", "true");
-                outcome.textContent = `${opening.nextStep} You have reached the end of Episode 2. Episode 3 will continue this story.`;
+                outcome.textContent = opening.nextStep;
                 controlButton.disabled = true;
                 return true;
               },
