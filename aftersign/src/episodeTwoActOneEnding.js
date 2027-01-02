@@ -280,10 +280,10 @@ export const renderEpisodeTwoNextBeat = (
                     ending.setAttribute("data-episode-three-to-be-continued", "true");
                     const marker = doc.createElement("p");
                     marker.textContent = "End of the playable story — the next delivery is not playable yet.";
-                    // PR #3815 F2: a real restart — clears and re-saves the
-                    // run (resetSliceSave), not a link that reloads the save.
+                    // A real restart clears and re-saves the entire run
+                    // (resetSliceSave), rather than starting another delivery.
                     const freshStart = makeButton(
-                      "Start a fresh delivery",
+                      "Start a new game",
                       { "data-episode-three-fresh-start": "true" },
                       () => onFreshStart?.(),
                     );
