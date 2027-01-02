@@ -101,13 +101,14 @@ test.describe("Episode 3 Child continuation (#3766)", () => {
     await expect(scene.locator('[data-episode-three-to-be-continued="true"]')).toHaveCount(0);
     await tapVisible(page, setOut);
     await expect(scene.locator('[data-episode-three-next-beat]')).toHaveText("You tuck the letter away and step toward the marked address.");
-    // The reported terminal beat must name the end and visibly route the player forward.
+    // The terminal beat must name the end and label the whole-game restart honestly:
+    // with the old label, this assertion fails even though the reset implementation remains.
     const ending = scene.locator('[data-episode-three-to-be-continued="true"]');
-    await expect(ending).toHaveText("End of the playable story — the next delivery is not playable yet.Start a fresh delivery");
+    await expect(ending).toHaveText("End of the playable story — the next delivery is not playable yet.Start a new game");
     await expect(ending).toBeInViewport();
     await expect(scene.locator("button:disabled")).toHaveCount(0);
-    // The only control left is the real way forward.
-    const freshStart = ending.getByRole("button", { name: "Start a fresh delivery" });
+    // The only control left is the real whole-game restart.
+    const freshStart = ending.getByRole("button", { name: "Start a new game" });
     await expect(scene.getByRole("button")).toHaveCount(1);
     await expect(freshStart).toBeVisible();
     await expect(freshStart).toBeEnabled();
@@ -117,9 +118,9 @@ test.describe("Episode 3 Child continuation (#3766)", () => {
     await expect(restored).toBeVisible({ timeout: WAIT });
     await tapVisible(page, restored.getByRole("button", { name: "Read the courier's fresh letter" }));
     await tapVisible(page, restored.getByRole("button", { name: "Set out for the marked address" }));
-    // PR #3815 F1: the tap must clear the run, not merely navigate. Same slot,
-    // same player id: Episode 3 must be gone live AND after a reload.
-    await tapVisible(page, restored.getByRole("button", { name: "Start a fresh delivery" }));
+    // The visible whole-game restart must clear the run, not merely navigate.
+    // Same slot, same player id: Episode 3 must be gone live AND after a reload.
+    await tapVisible(page, restored.getByRole("button", { name: "Start a new game" }));
     const storyState = () => page.evaluate(() => {
       const story = (window as unknown as { __game?: { story?: Record<string, unknown> } }).__game?.story ?? {};
       return {
