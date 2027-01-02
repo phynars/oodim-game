@@ -1643,6 +1643,7 @@ const lineOrchestrator = createLineOrchestrator({
     get renderSaintOrraEndingRecall() { return renderSaintOrraEndingRecall; },
     get renderText() { return renderText; },
     get resetSliceSave() { return resetSliceSave; },
+    get forceSave() { return forceSave; },
     get resolveEpisodeOneEnding() { return resolveEpisodeOneEnding; },
     get resolveEpisodeTwoActOneOrchestration() { return resolveEpisodeTwoActOneOrchestration; },
     get resolveIoDialogue() { return resolveIoDialogue; },

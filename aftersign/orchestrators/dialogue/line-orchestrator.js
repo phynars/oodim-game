@@ -145,6 +145,13 @@ export const createLineOrchestrator = (deps) => {
             isCurrent: () => deps.state.story.episodeThreeSceneId === sceneId,
           });
         },
+        // PR #3815 F2: the Episode 3 terminal beat's "Start a fresh delivery"
+        // clears the run like a confirmed Start fresh and saves it, so a
+        // reload of the same slot opens the fresh run, not Episode 3.
+        onFreshStart: async () => {
+          await deps.resetSliceSave({ coldRecognition: true });
+          await deps.forceSave();
+        },
         // #3705 — Follow / Decline the Unaddressed Child after delivery.
         onActThreeChildChoice: async (choiceId) => {
           if (

@@ -101,14 +101,45 @@ test.describe("Episode 3 Child continuation (#3766)", () => {
     await expect(scene.locator('[data-episode-three-to-be-continued="true"]')).toHaveCount(0);
     await tapVisible(page, setOut);
     await expect(scene.locator('[data-episode-three-next-beat]')).toHaveText("You tuck the letter away and step toward the marked address.");
-    // Only after that beat: an honest marker, no disabled dead-end control.
-    await expect(scene.locator('[data-episode-three-to-be-continued="true"]'))
-      .toHaveText("To be continued — the next delivery is not playable yet.");
-    await expect(scene.locator('[data-episode-three-to-be-continued="true"]')).toBeInViewport();
+    // The reported terminal beat must name the end and visibly route the player forward.
+    const ending = scene.locator('[data-episode-three-to-be-continued="true"]');
+    await expect(ending).toHaveText("End of the playable story — the next delivery is not playable yet.Start a fresh delivery");
+    await expect(ending).toBeInViewport();
     await expect(scene.locator("button:disabled")).toHaveCount(0);
-    await expect(scene.getByRole("button")).toHaveCount(0);
+    // The only control left is the real way forward.
+    const freshStart = ending.getByRole("button", { name: "Start a fresh delivery" });
+    await expect(scene.getByRole("button")).toHaveCount(1);
+    await expect(freshStart).toBeVisible();
+    await expect(freshStart).toBeEnabled();
+    // Before the tap, a reload of this same save restores Episode 3.
     await page.goto(url);
-    await expect(page.locator('[data-episode-three-scene-id="episode-three-follow-lamp"]')).toBeVisible({ timeout: WAIT });
+    const restored = page.locator('[data-episode-three-scene-id="episode-three-follow-lamp"]');
+    await expect(restored).toBeVisible({ timeout: WAIT });
+    await tapVisible(page, restored.getByRole("button", { name: "Read the courier's fresh letter" }));
+    await tapVisible(page, restored.getByRole("button", { name: "Set out for the marked address" }));
+    // PR #3815 F1: the tap must clear the run, not merely navigate. Same slot,
+    // same player id: Episode 3 must be gone live AND after a reload.
+    await tapVisible(page, restored.getByRole("button", { name: "Start a fresh delivery" }));
+    const storyState = () => page.evaluate(() => {
+      const story = (window as unknown as { __game?: { story?: Record<string, unknown> } }).__game?.story ?? {};
+      return {
+        episodeThreeSceneId: story.episodeThreeSceneId ?? null,
+        childChoice: story.episodeTwoActThreeChildChoice ?? null,
+        actOneEnded: story.episodeTwoActOneEnded === true,
+      };
+    });
+    const fresh = { episodeThreeSceneId: null, childChoice: null, actOneEnded: false };
+    await expect(page.locator("[data-episode-three-scene-id]")).toHaveCount(0, { timeout: WAIT });
+    await expect(page.locator('[data-episode-two-next-beat="true"]')).toHaveCount(0);
+    await expect.poll(storyState, { timeout: WAIT }).toEqual(fresh);
+    await page.goto(url);
+    await expect.poll(
+      () => page.evaluate(() => Boolean((window as unknown as { __game?: { scene?: { ready?: boolean } } }).__game?.scene?.ready)),
+      { timeout: WAIT },
+    ).toBe(true);
+    await expect(page.locator("[data-episode-three-scene-id]")).toHaveCount(0);
+    await expect(page.locator('[data-episode-two-next-beat="true"]')).toHaveCount(0);
+    await expect.poll(storyState, { timeout: WAIT }).toEqual(fresh);
   });
 
   test("reaches both Child continuations by visible 390x844 taps", async ({ page }) => {
