@@ -139,6 +139,9 @@ test.describe("AFTERSIGN release notes (#3399)", () => {
 
     await startButton.click();
     await expect(startScreen).toBeHidden();
+    // The visible start button is the boot-composition boundary: a player
+    // tap must still un-gate the HUD after the initializer delegates it.
+    await expect(page.locator("[data-start-gated]")).toHaveCount(0);
   });
 
   // #3520 review F1 — the reported path: the shift is already running (Enable
