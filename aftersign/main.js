@@ -1370,16 +1370,21 @@ const {
   beginButton,
   navigator,
   params,
-  onPlayerMemoryReadFailure: (err) => {
-    // Non-fatal by design: warn (not error) under a non-boot prefix so the
-    // e2e boot-error filter ("[aftersign boot]" console.error) never trips
-    // when a preview deploy has no /player-memory route (404).
-    // eslint-disable-next-line no-console
-    console.warn("[aftersign player-memory] read unavailable; using save memory", err);
-  },
+  onPlayerMemoryReadFailure: reportPlayerMemoryReadFailure,
 });
 
 beginButton.addEventListener("click", dismissStartScreen);
+
+// Recognition facts are owned by player-memory, independently of the full
+// authoritative save. An unavailable endpoint never blocks a playable boot.
+// Hoisted function declaration: initializeBootSession above calls it.
+function reportPlayerMemoryReadFailure(err) {
+  // Non-fatal by design: warn (not error) under a non-boot prefix so the
+  // e2e boot-error filter ("[aftersign boot]" console.error) never trips
+  // when a preview deploy has no /player-memory route (404).
+  // eslint-disable-next-line no-console
+  console.warn("[aftersign player-memory] read unavailable; using save memory", err);
+}
 const packetIntent = new PacketIntentController();
 
 // #2446 — module-scoped slice state that tracks the third
