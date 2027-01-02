@@ -15,7 +15,7 @@ import { trustedCourierOffers } from "./helpers/routes";
 // independently pinned player-visible copy. Together the tests tap all authored
 // job IDs (checked against AFTERSIGN_JOB_ACCEPTED_JOB_IDS at the end), so a job
 // that falls back to generic copy, uses another job's copy, or duplicates its
-// receipt reds here.
+// receipt reds here. Played coverage for #3816 (tests only; no runtime change).
 
 const WAIT_MS = 10_000;
 const COLD_START_MS = 90_000;
