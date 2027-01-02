@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { servedIoDialogue } from "../src/ioServedDialogue.js";
 import { AFTERSIGN_JOB_ACCEPTED_JOB_IDS } from "../src/ioLoopCopy.js";
 import {
   selectIoJobOffers,
@@ -10,20 +9,33 @@ import { returnToIoAfterDelivery } from "./helpers/returnToIo";
 import { playRoute } from "./helpers/route";
 import { trustedCourierOffers } from "./helpers/routes";
 
-// AFTERSIGN — every selected job answers through the served Io dialogue
-// adapter (#3524). Each test plays real taps to a `packet-offered` beat,
-// taps the rendered `#job-offer-<jobId>` button, and asserts the single
-// `#jobTakeAckLine` paragraph carries
-// `servedIoDialogue.jobAcceptedAcknowledgement(jobId)`. Together the tests
-// tap all authored job IDs (checked against AFTERSIGN_JOB_ACCEPTED_JOB_IDS
-// at the end), so a job that falls back to the generic line, or an adapter
-// that drifts from what ships, reds here.
+// AFTERSIGN — every selected job answers through the served acknowledgement
+// surface. Each test plays real taps to a `packet-offered` beat, taps the
+// rendered `#job-offer-<jobId>` button, and asserts the single receipt against
+// independently pinned player-visible copy. Together the tests tap all authored
+// job IDs (checked against AFTERSIGN_JOB_ACCEPTED_JOB_IDS at the end), so a job
+// that falls back to generic copy, uses another job's copy, or duplicates its
+// receipt reds here. Played coverage for #3816 (tests only; no runtime change).
 
 const WAIT_MS = 10_000;
 const COLD_START_MS = 90_000;
 const LONG_LOOP_MS = 200_000;
 
 const tappedJobIds = new Set<string>();
+
+// These player-visible receipts are pinned independently of the runtime
+// resolver. A broken mapping in the served adapter must fail this spec rather
+// than teaching the assertion the same incorrect result.
+const EXPECTED_ACKNOWLEDGEMENT_BY_JOB_ID: Record<string, string> = {
+  "job-safe-delivery": "The lit stair, then. Keep the seal closed. Return with it whole; I will know you chose care.",
+  "job-sealed-return": "Bring the sealed return by the back stair. Its witness stays intact because you chose to keep it closed.",
+  "job-private-ledger": "Carry the private ledger without a public name. I will know whether you kept its account in your own hands.",
+  "job-night-transfer": "Cross after the bell. Do not mistake the quiet for permission. When you return, I will remember that you chose the dark — and whether you let it choose your way home.",
+  "job-signed-receipt": "Get it in ink. A promise is lighter when someone has to carry it. I remember who made it answer.",
+  "job-low-risk-errand": "Stay where the light can find you. Bring back what it lets you keep. I remember caution.",
+  "job-redemption-route": "Pay it back. The account is still open because I left it open. I remember who returned.",
+  "job-wax-debt-repair": "Mend the wax debt before you take another seal. Bring the repair run home and I will mark the loss answered.",
+};
 
 interface GameWindow extends Window {
   __game?: {
@@ -93,13 +105,13 @@ async function tapOfferAndExpectAdapterAck(
   const preTapLineText = await readLineTextContent(page);
   await offer.click();
 
-  const expected = servedIoDialogue.jobAcceptedAcknowledgement(jobId);
+  const expected = EXPECTED_ACKNOWLEDGEMENT_BY_JOB_ID[jobId];
   expect(
     expected,
-    `${jobId} must have authored acknowledgement copy, not the generic fallback`,
-  ).not.toBe(servedIoDialogue.jobAcceptedAcknowledgement("job-not-authored"));
+    `${jobId} must have independently pinned acknowledgement copy`,
+  ).toBeTruthy();
 
-  const ack = page.locator("#jobTakeAckLine");
+  const ack = page.locator(`[data-aftersign-job-take-ack="${jobId}"]`);
   await expect(
     ack,
     "exactly one canonical accepted-job paragraph must be present after the offer tap",
@@ -175,8 +187,7 @@ test.describe("AFTERSIGN Io job-accepted acknowledgement through the served dial
       "job-safe-delivery",
     );
     await tapOfferAndExpectAdapterAck(page, "job-safe-delivery");
-    const firstRunText =
-      servedIoDialogue.jobAcceptedAcknowledgement("job-safe-delivery");
+    const firstRunText = EXPECTED_ACKNOWLEDGEMENT_BY_JOB_ID["job-safe-delivery"];
 
     await sealPacket(page);
     await deliverAndLoop(page, "acknowledge-kiosk");
@@ -254,6 +265,9 @@ test.describe("AFTERSIGN Io job-accepted acknowledgement through the served dial
   });
 
   test("every authored job ID was tapped and acknowledged above", () => {
+    expect(Object.keys(EXPECTED_ACKNOWLEDGEMENT_BY_JOB_ID).sort()).toEqual(
+      [...AFTERSIGN_JOB_ACCEPTED_JOB_IDS].sort(),
+    );
     expect([...tappedJobIds].sort()).toEqual(
       [...AFTERSIGN_JOB_ACCEPTED_JOB_IDS].sort(),
     );
