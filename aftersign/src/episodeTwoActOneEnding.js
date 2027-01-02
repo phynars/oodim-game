@@ -275,10 +275,16 @@ export const renderEpisodeTwoNextBeat = (
                   { "data-episode-three-second-control": childChoice },
                   () => {
                     beat.textContent = "You tuck the letter away and step toward the marked address.";
+                    const ending = doc.createElement("section");
+                    ending.setAttribute("data-episode-three-to-be-continued", "true");
                     const marker = doc.createElement("p");
-                    marker.setAttribute("data-episode-three-to-be-continued", "true");
-                    marker.textContent = "To be continued — the next delivery is not playable yet.";
-                    setOut.replaceWith(marker);
+                    marker.textContent = "End of the playable story — the next delivery is not playable yet.";
+                    const freshStart = doc.createElement("a");
+                    freshStart.setAttribute("data-episode-three-fresh-start", "true");
+                    freshStart.href = "/aftersign/";
+                    freshStart.textContent = "Start a fresh delivery";
+                    ending.append(marker, freshStart);
+                    setOut.replaceWith(ending);
                     return true;
                   },
                 );

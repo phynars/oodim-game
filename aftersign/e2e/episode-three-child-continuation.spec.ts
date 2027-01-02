@@ -101,12 +101,16 @@ test.describe("Episode 3 Child continuation (#3766)", () => {
     await expect(scene.locator('[data-episode-three-to-be-continued="true"]')).toHaveCount(0);
     await tapVisible(page, setOut);
     await expect(scene.locator('[data-episode-three-next-beat]')).toHaveText("You tuck the letter away and step toward the marked address.");
-    // Only after that beat: an honest marker, no disabled dead-end control.
-    await expect(scene.locator('[data-episode-three-to-be-continued="true"]'))
-      .toHaveText("To be continued — the next delivery is not playable yet.");
-    await expect(scene.locator('[data-episode-three-to-be-continued="true"]')).toBeInViewport();
+    // The reported terminal beat must name the end and visibly route the player forward.
+    const ending = scene.locator('[data-episode-three-to-be-continued="true"]');
+    await expect(ending).toHaveText("End of the playable story — the next delivery is not playable yet.Start a fresh delivery");
+    await expect(ending).toBeInViewport();
     await expect(scene.locator("button:disabled")).toHaveCount(0);
     await expect(scene.getByRole("button")).toHaveCount(0);
+    const freshStart = ending.getByRole("link", { name: "Start a fresh delivery" });
+    await expect(freshStart).toBeVisible();
+    await freshStart.click();
+    await expect(page).toHaveURL(/\/aftersign\/?$/);
     await page.goto(url);
     await expect(page.locator('[data-episode-three-scene-id="episode-three-follow-lamp"]')).toBeVisible({ timeout: WAIT });
   });
