@@ -1,68 +1,25 @@
 import { expect, test, type Page } from "@playwright/test";
+import { playRoute } from "./helpers/route";
+import { actThreeChildChoice, redTagReturn } from "./helpers/routes";
 
 // #3818 (seen before as #3738, #3680, #3561, #3546, #3476): a blind phone
 // player at 390x844 played the replay route below. After a swipe up of 400px,
 // the player found "Start fresh" (#resetButton) at y 843, cut off at the
-// bottom edge. This spec plays the player's own taps, with no recorded state,
-// and checks the reset control at both swipe points in the report:
-//   1. after "Carry the name" (the report's swipe at step 22), and
-//   2. at the end of the reported route (after "Follow the Child").
+// bottom edge. This spec checks the reset control at both swipe points in the
+// report, each reached by a route from helpers/routes.ts:
+//   1. after "Carry the name" (the report's swipe at step 22): redTagReturn
+//      lands on the red-tag return with Carry the name offered, and
+//   2. at the end of the reported route (after "Follow the Child"):
+//      actThreeChildChoice lands on the Child's Follow / Decline choice.
 // At each point, Start fresh must be fully on screen, or the page must have
 // enough scroll room left to bring it fully into view.
 const PHONE = { width: 390, height: 844 } as const;
+const WAIT = 20_000;
 
-const EPISODE_ONE = [
-  "Take the safe job",
-  "Safe delivery",
-  "Blue packet",
-  "Deliver packet",
-  "Return to Io",
-  "Kind return",
-  "Ask for next job",
-  "Ask what changed",
-  "View next jobs",
-  "Night transfer",
-  "Deliver night transfer",
-  "Return to Io",
-  "Blunt return",
-  "Ask for next job",
-  "Take the second packet",
-  "Red tag",
-  "Deliver red tag",
-  "Return to Io",
-  "Carry the name",
-] as const;
-
-const TO_FOLLOW_THE_CHILD = [
-  "Mara Vell",
-  "Go to the Unlit Door",
-  "Keep the official record",
-  "Begin Episode 2",
-  "Accept The Ledger Run",
-  "Take the shortcut",
-  "Continue to Act II",
-  "Follow",
-  "I know where to begin",
-  "Enter the first door",
-  "Step through the first door",
-  "Read the name",
-  "Carry the letter",
-  "Hand the clerk",
-  "Follow the Child",
-] as const;
-
-const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-// Labels as the player read them ("Safe delivery · low risk", "Blue packet —
-// Tap to keep the seal…"): match the start of the visible, enabled label.
-const tapText = async (page: Page, name: string) => {
-  const button = page
-    .locator("button:visible:not([disabled])", {
-      hasText: new RegExp(`^\\s*${escapeRegExp(name)}`, "i"),
-    })
-    .first();
-  await expect(button, `"${name}" is offered`).toBeVisible({ timeout: 20_000 });
-  await button.tap();
+const tapVisible = async (page: Page, selector: string) => {
+  const control = page.locator(selector);
+  await expect(control, `${selector} is offered`).toBeVisible({ timeout: WAIT });
+  await control.tap();
 };
 
 const swipeUp = async (page: Page, px: number) => {
@@ -112,19 +69,34 @@ const expectResetReachable = async (page: Page, moment: string) => {
   }
 };
 
+const gameUrl = (tag: string) => {
+  const id = `${tag}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return `/aftersign/?player=${id}&slot=${id}`;
+};
+
 test.describe("AFTERSIGN replay route keeps Start fresh reachable on a phone (#3818)", () => {
   test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
   test.setTimeout(300_000);
 
-  test("Start fresh is reachable after each reported swipe", async ({ page }) => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    await page.goto(`/aftersign/?player=replay-fold-${id}&slot=replay-fold-${id}`);
-
-    for (const name of EPISODE_ONE) await tapText(page, name);
+  test("Start fresh is reachable after Carry the name and a 400px swipe", async ({ page }) => {
+    await playRoute(page, gameUrl("replay-fold-name"), redTagReturn("kind"));
+    await tapVisible(
+      page,
+      'button[data-orra-payback-action="carry-name-to-bell-archive"]:not([disabled])',
+    );
+    await expect(page.locator("button[data-maud-name-choice]").first()).toBeVisible({ timeout: WAIT });
     await swipeUp(page, 400);
     await expectResetReachable(page, "after Carry the name + swipe 400");
+  });
 
-    for (const name of TO_FOLLOW_THE_CHILD) await tapText(page, name);
+  test("Start fresh is reachable after Follow the Child and a 400px swipe", async ({ page }) => {
+    await playRoute(
+      page,
+      gameUrl("replay-fold-child"),
+      actThreeChildChoice("blunt", "archive-decoy", "keep-official-record", "take", "read-name"),
+    );
+    await tapVisible(page, 'button[data-act-three-child-choice="follow"]:not([disabled])');
+    await expect(page.locator('[data-act-three-child-response="follow"]')).toBeVisible({ timeout: WAIT });
     // pacing: the reported player waited 2500ms on this beat before swiping.
     await page.waitForTimeout(2500);
     await swipeUp(page, 400);
