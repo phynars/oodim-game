@@ -442,6 +442,9 @@ export const createSavePersistenceOrchestrator = (deps) => {
     deps.state.story.episodeTwoActThreeEntered = false;
     deps.state.story.episodeTwoLetterDeliveredSceneId = null;
     deps.state.story.episodeTwoActThreeChildChoice = null;
+    // PR #3815 F2: the Episode 3 scene is durable too; a fresh run must not
+    // restore it.
+    deps.state.story.episodeThreeSceneId = null;
     // #3046: Start fresh must also clear the visible route selections. The
     // receipt and reused-button affordances are module/DOM state rather than
     // durable state, so a fresh run cannot rely on a delivery id changing.

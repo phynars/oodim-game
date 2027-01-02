@@ -145,6 +145,7 @@ export const renderEpisodeTwoNextBeat = (
   onDeliverLetter,
   onActThreeChildChoice,
   onEnterEpisodeThree,
+  onFreshStart,
 ) => {
   const host = doc?.getElementById("episodeOneEnding");
   if (!host) return null;
@@ -279,10 +280,13 @@ export const renderEpisodeTwoNextBeat = (
                     ending.setAttribute("data-episode-three-to-be-continued", "true");
                     const marker = doc.createElement("p");
                     marker.textContent = "End of the playable story — the next delivery is not playable yet.";
-                    const freshStart = doc.createElement("a");
-                    freshStart.setAttribute("data-episode-three-fresh-start", "true");
-                    freshStart.href = "/aftersign/";
-                    freshStart.textContent = "Start a fresh delivery";
+                    // PR #3815 F2: a real restart — clears and re-saves the
+                    // run (resetSliceSave), not a link that reloads the save.
+                    const freshStart = makeButton(
+                      "Start a fresh delivery",
+                      { "data-episode-three-fresh-start": "true" },
+                      () => onFreshStart?.(),
+                    );
                     ending.append(marker, freshStart);
                     setOut.replaceWith(ending);
                     return true;
