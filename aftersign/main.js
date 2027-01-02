@@ -14,8 +14,7 @@ import { createJobOrchestrator } from "./orchestrators/job-orchestrator.js";
 import { createPublishOrchestrator } from "./orchestrators/publish-orchestrator.js";
 import { createPacketOrchestrator, createPacketRuntimeOrchestrator } from "./orchestrators/packet-orchestrator.js";
 import { createPacketReleaseOrchestrator } from "./orchestrators/packet-release.js";
-import { createBootScreenOrchestrator } from "./orchestrators/boot-screen.js";
-import { createBootSessionOrchestrator } from "./orchestrators/boot-session.js";
+import { initializeBootSession } from "./orchestrators/boot-session.js";
 import { createMovementOrchestrator } from "./orchestrators/movement-orchestrator.js";
 import { createPresentationOrchestrator } from "./orchestrators/presentation-orchestrator.js";
 import { createRecognitionBeatOrchestrator } from "./orchestrators/recognition-beat.js";
@@ -1338,21 +1337,21 @@ const startScreen = document.querySelector("#startScreen");
 const startScreenMessage = document.querySelector("#startScreenMessage");
 const beginButton = document.querySelector("#beginButton");
 const startGatedSurfaces = document.querySelectorAll("[data-start-gated]");
-const bootSessionOrchestrator = createBootSessionOrchestrator({
+const {
+  bootSession,
+  stored,
+  bootLoadFailed,
+  isContinuingSession,
+  durableIoMemory,
+  bootScreenOrchestrator,
+  dismissStartScreen,
+} = await initializeBootSession({
   createBootSession,
   playerId: bootstrapPlayerId,
   readAuthoritativeSave,
   readPlayerMemory,
   slot,
   onSaveReadFailure: reportBootReadFailure,
-  startScreenMessage,
-  beginButton,
-});
-const { bootSession, stored, bootLoadFailed, isContinuingSession } =
-  await bootSessionOrchestrator.restore();
-bootSessionOrchestrator.configureContinuingSession(isContinuingSession);
-
-const bootScreenOrchestrator = createBootScreenOrchestrator({
   get startScreen() { return startScreen; },
   get startGatedSurfaces() { return startGatedSurfaces; },
   get state() { return state; },
@@ -1367,28 +1366,20 @@ const bootScreenOrchestrator = createBootScreenOrchestrator({
   setResetConfirmationPending: (value) => { resetConfirmationPending = value; },
   getResetConfirmationTimeout: () => resetConfirmationTimeout,
   setResetConfirmationTimeout: (value) => { resetConfirmationTimeout = value; },
+  startScreenMessage,
+  beginButton,
+  navigator,
+  params,
+  onPlayerMemoryReadFailure: (err) => {
+    // Non-fatal by design: warn (not error) under a non-boot prefix so the
+    // e2e boot-error filter ("[aftersign boot]" console.error) never trips
+    // when a preview deploy has no /player-memory route (404).
+    // eslint-disable-next-line no-console
+    console.warn("[aftersign player-memory] read unavailable; using save memory", err);
+  },
 });
-const dismissStartScreen = () => bootScreenOrchestrator.dismissStartScreen();
 
 beginButton.addEventListener("click", dismissStartScreen);
-
-// Automated browsers (navigator.webdriver) drive the HUD directly from boot;
-// the existing served specs predate the start card. They skip it unless the
-// URL opts in with ?start=1 (the start-screen spec does). Players never run
-// under webdriver, so every real visit sees the card.
-if (navigator.webdriver === true && params.get("start") !== "1") {
-  dismissStartScreen();
-}
-
-// Recognition facts are owned by player-memory, independently of the full
-// authoritative save. An unavailable endpoint never blocks a playable boot.
-const durableIoMemory = await bootSessionOrchestrator.loadDurableIoMemory(bootSession, (err) => {
-  // Non-fatal by design: warn (not error) under a non-boot prefix so the
-  // e2e boot-error filter ("[aftersign boot]" console.error) never trips
-  // when a preview deploy has no /player-memory route (404).
-  // eslint-disable-next-line no-console
-  console.warn("[aftersign player-memory] read unavailable; using save memory", err);
-});
 const packetIntent = new PacketIntentController();
 
 // #2446 — module-scoped slice state that tracks the third
