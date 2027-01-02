@@ -66,8 +66,22 @@ const tapText = async (page: Page, name: string) => {
 };
 
 const swipeUp = async (page: Page, px: number) => {
+  const before = await page.evaluate(() => window.scrollY);
   await page.mouse.wheel(0, px);
-  await page.waitForTimeout(600);
+  // Quiesce on scroll state: the page has moved (or cannot move further)
+  // and scrollY is stable across two animation frames.
+  await page.waitForFunction(
+    (start) =>
+      new Promise<boolean>((resolve) => {
+        const doc = document.scrollingElement ?? document.documentElement;
+        const atEnd = doc.scrollTop + doc.clientHeight >= doc.scrollHeight - 1;
+        const y = window.scrollY;
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => resolve(window.scrollY === y && (y !== start || atEnd))),
+        );
+      }),
+    before,
+  );
 };
 
 const expectResetReachable = async (page: Page, moment: string) => {
@@ -110,10 +124,8 @@ test.describe("AFTERSIGN replay route keeps Start fresh reachable on a phone (#3
     await swipeUp(page, 400);
     await expectResetReachable(page, "after Carry the name + swipe 400");
 
-    for (const name of TO_FOLLOW_THE_CHILD) {
-      await tapText(page, name);
-      await page.waitForTimeout(300);
-    }
+    for (const name of TO_FOLLOW_THE_CHILD) await tapText(page, name);
+    // pacing: the reported player waited 2500ms on this beat before swiping.
     await page.waitForTimeout(2500);
     await swipeUp(page, 400);
     await expectResetReachable(page, "after Follow the Child + swipe 400");
