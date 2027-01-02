@@ -23,8 +23,14 @@ engine.start();
 const scoreEl = document.querySelector<HTMLElement>('[data-hud="score"]');
 const livesEl = document.querySelector<HTMLElement>('[data-hud="lives"]');
 const levelEl = document.querySelector<HTMLElement>('[data-hud="level"]');
+const gameOverActions = document.getElementById("game-over-actions");
+const playAgainButton = document.getElementById("play-again");
+const backToMenuButton = document.getElementById("back-to-menu");
 
-if (scoreEl && livesEl && levelEl) {
+playAgainButton?.addEventListener("click", () => window.location.reload());
+backToMenuButton?.addEventListener("click", () => window.location.assign("/"));
+
+if (scoreEl && livesEl && levelEl && gameOverActions) {
   const tickHud = (): void => {
     const s = window.__pac;
     if (s) {
@@ -37,6 +43,7 @@ if (scoreEl && livesEl && levelEl) {
       if (scoreEl.textContent !== score) scoreEl.textContent = score;
       if (livesEl.textContent !== lives) livesEl.textContent = lives;
       if (levelEl.textContent !== lvl) levelEl.textContent = lvl;
+      gameOverActions.dataset.visible = String(s.status === "lost");
     }
     requestAnimationFrame(tickHud);
   };
